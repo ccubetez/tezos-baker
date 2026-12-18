@@ -1,0 +1,73 @@
+# Tezos Baker
+
+[English](README.en.md) · **Español** · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
+
+**Tezos Baker te guía paso a paso para poner en marcha tu propio validador de Tezos en macOS o Linux, aunque no sepas programar.** En Tezos, un validador se llama *baker*. Comprueba los bloques y, cuando la red lo selecciona, confirma su validez o propone un bloque nuevo.
+
+La aplicación ejecuta Octez en tu equipo. El asistente revisa lo que ya tienes configurado, te indica el siguiente paso y te avisa cuando hay que esperar una confirmación de la red.
+
+![Pantalla de inicio con las opciones de configurar un baker local o supervisar uno en marcha](screenshots/welcome-es.png)
+
+> **Empieza en Shadownet.** Es la red de pruebas que viene seleccionada por defecto. En la versión 0.1.9, la compatibilidad con Mainnet es experimental. En Mainnet se usan XTZ reales. El proceso completo aún no se ha probado con fondos reales.
+
+## Instala la aplicación
+
+**¿Has descargado el ZIP de GitHub?** Contiene el código fuente. Para crear la aplicación, sigue las [instrucciones de compilación](#cómo-compilar-la-aplicación). Si ya tienes los paquetes de la versión 0.1.9, elige el que corresponda a tu sistema y verifica su [suma de comprobación SHA-256](SHA256SUMS.txt) antes de abrirlo.
+
+| Sistema | Paquete | Instalación |
+| --- | --- | --- |
+| macOS 14 o posterior, con Apple Silicon o Intel | `Tezos-Baker-0.1.9-macOS.zip` o `Tezos-Baker-0.1.9-macOS.tar.gz` | Descomprime el archivo y mueve Tezos Baker a Aplicaciones. Esta versión carece de firma Developer ID y de certificación notarial de Apple. |
+| Debian o Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Ábrelo con el instalador de paquetes del sistema. |
+| Debian o Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Ábrelo con el instalador de paquetes del sistema. |
+
+Si vas a actualizar, pulsa **Detener y salir** en la versión anterior y conserva la carpeta de datos. En la aplicación puedes elegir entre español, inglés, francés, japonés y ruso.
+
+## Elige el modo de configuración
+
+- **Configurar un baker local** abre el asistente. Puedes probar los dos primeros pasos sin tener un monedero.
+- **Ya tengo un baker en marcha** te permite supervisar una dirección pública mientras tu baker sigue funcionando. Este modo no importa claves, no firma operaciones ni transfiere el historial de firmas.
+
+## Pon en marcha tu primer baker de prueba
+
+1. **Equipo.** Conecta el equipo a la corriente y comprueba el espacio libre. Elige la carpeta de datos e instala Octez y los servicios del baker. En macOS, el instalador puede pedirte que instales bibliotecas de Homebrew.
+2. **Nodo de Tezos.** Para acelerar la primera sincronización, puedes usar una instantánea verificada. Si ya tienes una base de datos, inicia el nodo de la forma habitual. Espera a que la aplicación confirme la sincronización.
+3. **Cuenta.** Usa una cuenta aparte para las pruebas en la extensión de Temple para Chrome. Comprueba que tanto Temple como Tezos Baker muestran Shadownet. Conecta Temple o introduce tu dirección pública. Si necesitas fondos, pulsa **Obtener XTZ de prueba**. Si la cuenta figura como **Sin registrar**, delega en tu propia dirección desde Temple y espera hasta que el delegado aparezca como **Activo**.
+4. **Staking.** Compara los valores de **Staking propio** y **Poder de baking** con los mínimos que muestra el asistente. Si tienes que aumentar la cantidad de XTZ en staking, revisa y confirma la operación en Temple. Reserva algunos XTZ para las comisiones.
+5. **Clave de consenso.** Crea una clave local independiente. Antes de autorizar la asignación en Temple, comprueba que la clave pública de la solicitud coincide con la que muestra la aplicación. Si la activación está pendiente, espera a que la red la confirme. La cuenta atrás es una estimación. Solo tienes que asignar la clave una vez.
+6. **Servicios.** Pulsa **Iniciar DAL** para activar el nodo que comprueba la disponibilidad de los datos. Cuando tenga conexiones, pulsa **Desbloquear firmante**. Introduce la contraseña de la clave de consenso local en la ventana del sistema.
+7. **Iniciar el baking.** Asegúrate de que ningún otro baker pueda firmar por el mismo delegado. Pulsa **Iniciar baker**, revisa tu voto sobre Liquidity Baking y confirma. La aplicación espera a que Baker y Accuser confirmen el inicio y vuelve a comprobar el nodo y el firmante.
+
+**Nunca introduzcas en Tezos Baker la frase de recuperación ni la clave privada de tu monedero.** Conserva la dirección del delegado en tu monedero. No envíes XTZ a la dirección de la clave de consenso. Antes de aprobar una solicitud en Temple, comprueba la cuenta, la red y la operación.
+
+## Comprueba que tu baker participa en la red
+
+**Baker en marcha** indica que el proceso se ha iniciado. La red puede tardar en asignarte una tarea. En **Baker → Actividad de la dirección**, busca una atestación cuyo nivel de bloque sea superior al que tenía el nodo al iniciar el baker. Una atestación anterior no confirma la participación de esta sesión.
+
+Si un servicio se detiene, abre **Registro**. Anota el nombre del servicio, el código de salida o la señal y la recomendación de la aplicación. Conserva intacto el historial de firmas. Evita compartir registros completos, contraseñas o archivos del monedero.
+
+Mantén el equipo conectado a la corriente y a internet. **Evitar suspensión** ayuda a que el equipo siga funcionando durante los periodos de inactividad. Cerrar la tapa del portátil puede interrumpir el nodo. Para detener todos los servicios que gestiona la aplicación, pulsa **Detener y salir**.
+
+## ¿Ya tienes un validador en otro equipo?
+
+Empieza con el modo de supervisión. Esta versión no migra un baker en funcionamiento. Si dos bakers firman por el mismo delegado, puedes recibir una sanción. Consulta las [instrucciones de Octez](https://octez.tezos.com/docs/introduction/howtorun.html) antes de planificar el traslado.
+
+## Cómo compilar la aplicación
+
+El proyecto usa Go 1.27.5, Node.js 24 y Python 3. Para crear paquetes de Linux también necesitas `dpkg-deb`. La interfaz utiliza WebKitGTK en Linux y Cocoa con WKWebView en macOS.
+
+Abre una terminal en la carpeta del proyecto. Después de instalar las dependencias, ejecuta `npm run build` antes de los comandos de Go. Así se crea la carpeta `ui/dist`, cuyo contenido Go incorpora a la aplicación.
+
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+go mod verify
+go test -buildvcs=false ./...
+python3 scripts/package.py --target macos
+# Para crear paquetes de Debian, cambia macos por linux en el último comando.
+```
+
+Encontrarás los paquetes en `release/`. También puedes consultar la [guía completa en ruso](GUIDE.ru.md), los [requisitos del sistema en ruso](PLATFORMS.md), las [pruebas y limitaciones en ruso](TESTS.md) y los [avisos de terceros](../THIRD_PARTY_NOTICES.txt).
+
+[← Descripción general del proyecto](../README.md)

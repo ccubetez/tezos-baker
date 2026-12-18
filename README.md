@@ -1,59 +1,29 @@
 # Tezos Baker
 
-[English](docs/README.en.md) · [Подробная инструкция](docs/GUIDE.ru.md) · [Установка](docs/PLATFORMS.md) · [Проверки версии 0.1.9](docs/TESTS.md)
+[English](docs/README.en.md) · [Español](docs/README.es.md) · [Français](docs/README.fr.md) · [日本語](docs/README.ja.md) · [Русский](docs/README.ru.md)
 
-**Tezos Baker создан для тех, кто хочет запустить своего валидатора в сети Tezos на домашнем компьютере, даже если у них нет опыта программирования.** В Tezos такого валидатора называют *бейкером*. Он проверяет блоки и, когда сеть назначает ему задание, подтверждает их или предлагает новый блок.
+**Run your own Tezos validator on macOS or Linux.** Tezos Baker is a desktop app for people who want to participate in the Tezos network, even if they’ve never written code.
 
-Клиент для macOS и Linux проводит вас через настройку шаг за шагом. В окне приложения видно, что уже готово, чего нужно дождаться и какую кнопку нажать дальше. Узел и службы Octez работают на вашем компьютере.
+In Tezos, a validator is called a *baker*. When the network selects your baker, it can propose a new block or confirm a block proposed by another baker. The app runs the Tezos software on your computer and guides you through setup one step at a time.
 
-![Первый экран Tezos Baker с выбором между локальным запуском и наблюдением](docs/screenshots/welcome-ru.png)
+[Get started](docs/README.en.md#install-the-app) · [Follow the seven setup steps](docs/README.en.md#run-your-first-test-baker) · [Build from source](docs/README.en.md#build-from-source)
 
-> **Начните с Shadownet.** Это тестовая сеть, выбранная по умолчанию. В версии 0.1.9 поддержка Mainnet экспериментальная. На Mainnet используются реальные XTZ. Сквозная проверка с реальными средствами не проводилась.
+![Tezos Baker on Shadownet with options to set up a local baker or monitor an existing one](docs/screenshots/welcome-en.png)
 
-## Как начать
+## Choose how to start
 
-**Скачали ZIP с GitHub?** В нём исходный код. Чтобы получить приложение, следуйте [инструкции по сборке](docs/GUIDE.ru.md#сборка-из-исходников). Если у вас уже есть готовый пакет версии 0.1.9, переходите к установке.
+- **Try it without a wallet.** Select **Set up a local baker** and follow the first two steps. The app checks your computer, installs Octez and shows your node’s progress as it syncs with the network.
+- **Run a test baker.** Continue with a separate test account in the Temple browser extension. The wizard checks your stake, guides you through creating a local consensus key and shows when the network activates it. You decide when to start baking.
+- **Monitor an existing baker.** Select **I already run a baker** and enter its public address. You can keep your current baker online while you check its activity. Monitoring leaves your signing keys in place.
 
-Выберите [пакет для своего компьютера](docs/PLATFORMS.md). На macOS 14 и новее один архив подходит и для Apple Silicon, и для Intel. Для Debian и Ubuntu доступны пакеты `amd64` и `arm64`. Сборка для Mac без подписи Developer ID и нотариализации Apple. Перед установкой проверьте источник и [контрольную сумму](docs/SHA256SUMS.txt).
+## See what your baker is doing
 
-Откройте приложение, проверьте сеть в правом верхнем углу и выберите язык. Доступны русский, английский, испанский, французский и японский.
+The dashboard shows your node’s block height, network height, sync speed and disk usage. After startup, open **Baker → Address activity** to check for a new attestation, the record that your baker confirmed a block. Your first assignment can take time.
 
-- **Хочу попробовать.** Нажмите **«Запустить бейкер на этом компьютере»** и пройдите первые два шага. Для установки и синхронизации узла кошелёк не нужен.
-- **Хочу запустить валидатора.** Продолжите с третьего шага. Для этого сценария подготовьте отдельный тестовый аккаунт в расширении Temple для Chrome.
-- **У меня уже работает бейкер.** Выберите этот пункт и укажите публичный адрес. Режим наблюдения не переносит ключи и не подписывает операции. Действующий бейкер можно оставить включённым.
+> **Start on Shadownet**, the default test network. Mainnet support in version 0.1.9 is experimental and has not been tested end to end with real funds. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 
-## Семь шагов до запуска
+## About this repository
 
-| Шаг | Что сделать | Как понять, что всё получилось |
-| --- | --- | --- |
-| 1. Компьютер | Подключите питание, выберите папку с запасом места и установите Octez и службы бейкера. | Приложение завершило проверку и предлагает запустить узел. |
-| 2. Узел Tezos | При первом запуске выберите **«Использовать снимок»**, чтобы быстрее загрузить историю сети. Существующую базу можно открыть обычным запуском. | Появился статус **«Узел синхронизирован»**. |
-| 3. Аккаунт | Подключите Temple или введите публичный адрес. В Shadownet можно получить тестовые XTZ. Если адрес ещё не зарегистрирован, выберите в Temple ту же сеть и делегируйте на свой адрес. | Делегат отмечен как активный. |
-| 4. Стейк | Проверьте сумму, которую нужно закрепить за валидатором. При необходимости подтвердите стейкинг в Temple. Оставьте свободные XTZ на комиссии. | Собственный стейк и вес для получения заданий достигли порогов, показанных приложением. |
-| 5. Ключ консенсуса | Создайте отдельный ключ на компьютере и проверьте его назначение в Temple. Если ключ уже назначен, дождитесь активации. | Узел подтвердил, что локальный ключ активен. |
-| 6. Службы | Нажмите **«Запустить DAL»**. Эта служба проверяет доступность данных. После подключения нажмите **«Разблокировать подписант»** и введите пароль локального ключа в системном окне. | Обе службы готовы. |
-| 7. Запуск | Убедитесь, что другой бейкер не подписывает за этот адрес. Нажмите **«Запустить бейкер»**, выберите голос Liquidity Baking и подтвердите запуск. | После проверки Baker и Accuser появится **«Бейкер запущен»**. |
+GitHub’s **Code → Download ZIP** gives you the source code. To create a macOS app or a Debian or Ubuntu package, follow the [build instructions](docs/README.en.md#build-from-source). If you already have a packaged copy, see [installation](docs/README.en.md#install-the-app) and [checksums](docs/SHA256SUMS.txt).
 
-**Никогда не вводите в приложение фразу восстановления или приватный ключ кошелька.** Адрес делегата остаётся прежним. Не отправляйте XTZ на адрес ключа консенсуса. Перед подписанием сверьте сеть, адрес и действие в Temple. [Как проверить запрос кошелька](docs/SIGNER.md).
-
-## Как убедиться, что бейкер участвует в сети
-
-Откройте **«Бейкер» → «Участие адреса»**. Первого задания иногда приходится ждать. Когда появится аттестация, сравните её уровень с блоком на момент запуска. Старая аттестация не подтверждает участие новой сессии.
-
-| Что видно в приложении | Что делать |
-| --- | --- |
-| Идёт отсчёт до активации ключа | Дождитесь подтверждения узла. Повторять назначение в Temple не нужно. |
-| Узел синхронизирован, бейкер остановлен | Проверьте шаги 3–7. Синхронизация означает готовность узла. |
-| Появилось предупреждение об остановке | Нажмите **«Открыть журнал»**. Сохраните строку с именем процесса и кодом выхода. [Разбор ошибки на шаге 7](docs/GUIDE.ru.md#если-бейкер-остановился-на-шаге-7). |
-
-Для непрерывной работы оставьте компьютер подключённым к питанию и интернету. **Baking Mode** помогает избежать сна при бездействии. Закрытие крышки ноутбука может прервать работу. Для полного завершения выберите **«Остановить и выйти»**.
-
-## Если вы уже управляете валидатором
-
-Начните с наблюдения. Версия 0.1.9 не переносит историю подписей и ключи со старой машины. Одновременная работа двух бейкеров за одного делегата создаёт риск двойной подписи и штрафа. [Руководство Octez](https://octez.tezos.com/docs/introduction/howtorun.html) · [Профили и защита ключей](docs/SIGNER.md).
-
-## Дополнительные материалы
-
-- [Обновление, переключение сетей и устранение неполадок](docs/GUIDE.ru.md)
-- [Сборка из исходников](docs/GUIDE.ru.md#сборка-из-исходников) · [Проверки и ограничения](docs/TESTS.md)
-- [Документация Tezos и источники загрузок](docs/SOURCES.md) · [Лицензии сторонних компонентов](THIRD_PARTY_NOTICES.txt)
+[Third-party notices](THIRD_PARTY_NOTICES.txt) · [Test notes in Russian](docs/TESTS.md) · [Detailed guide in Russian](docs/GUIDE.ru.md)

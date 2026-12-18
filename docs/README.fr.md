@@ -1,0 +1,75 @@
+# Tezos Baker
+
+[English](README.en.md) · [Español](README.es.md) · **Français** · [日本語](README.ja.md) · [Русский](README.ru.md)
+
+**Tezos Baker vous aide à faire fonctionner votre propre validateur Tezos sur Mac ou Linux, même si vous n’avez jamais programmé.** Sur Tezos, un validateur s’appelle un *baker*. Il vérifie les blocs et, lorsque le réseau le sélectionne, atteste la validité d’un bloc ou en propose un nouveau.
+
+L’application exécute Octez sur votre ordinateur. L’assistant vérifie ce qui est déjà configuré, vous guide à chaque étape et vous indique quand attendre une confirmation du réseau.
+
+![Choix entre la configuration d’un baker local et le suivi d’un baker déjà en service](screenshots/welcome-fr.png)
+
+> **Commencez sur Shadownet.** Ce réseau de test est sélectionné par défaut. Dans la version 0.1.9, la prise en charge de Mainnet reste expérimentale. Les opérations sur Mainnet engagent de vrais XTZ. Le parcours complet n’a pas été testé avec des fonds réels.
+
+## Installer l’application
+
+**Vous avez téléchargé le ZIP du code source sur GitHub ?** Suivez les instructions pour [compiler l’application](#compilation). Si vous disposez déjà d’un paquet de la version 0.1.9, passez directement à l’installation.
+
+Choisissez le fichier adapté à votre ordinateur et vérifiez sa [somme de contrôle SHA-256](SHA256SUMS.txt) avant de l’ouvrir.
+
+| Système | Fichier | Installation |
+| --- | --- | --- |
+| macOS 14 ou version ultérieure, Apple Silicon ou Intel | `Tezos-Baker-0.1.9-macOS.zip` ou `Tezos-Baker-0.1.9-macOS.tar.gz` | Décompressez l’archive et déplacez Tezos Baker dans le dossier Applications. Cette version ne porte pas de signature Developer ID et n’a pas été notariée par Apple. |
+| Debian ou Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Ouvrez le fichier avec le gestionnaire de paquets de votre système. |
+| Debian ou Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Ouvrez le fichier avec le gestionnaire de paquets de votre système. |
+
+Pour une mise à jour, sélectionnez d’abord **Arrêter et quitter** dans l’ancienne version. Conservez votre dossier de données. L’interface est disponible en anglais, espagnol, français, japonais et russe.
+
+## Choisir un mode
+
+- **Configurer un baker local** lance l’assistant. Vous pouvez effectuer les deux premières étapes sans portefeuille.
+- **J’ai déjà un baker en service** permet de suivre l’activité d’une adresse publique. Laissez votre baker actuel en ligne. Le mode de suivi n’importe aucune clé, ne signe aucune opération et ne transfère pas l’historique des signatures.
+
+## Lancer votre premier baker sur Shadownet
+
+1. **Ordinateur.** Branchez votre ordinateur sur secteur et vérifiez l’espace libre. Choisissez un dossier de données, puis installez Octez et les services du baker. Sur macOS, l’installation peut nécessiter des bibliothèques Homebrew.
+2. **Nœud Tezos.** Pour accélérer la première synchronisation, choisissez **Utiliser un instantané** et vérifiez sa provenance. Si vous avez déjà une base de données, démarrez le nœud normalement. Attendez la confirmation de la synchronisation.
+3. **Compte.** Dans l’extension Temple pour Chrome, utilisez un compte distinct réservé aux tests. Vérifiez que Temple et Tezos Baker affichent tous les deux Shadownet. Connectez Temple ou saisissez votre adresse publique. Si besoin, cliquez sur **Obtenir des XTZ de test**. Si votre compte n’est pas encore inscrit comme délégué, déléguez à votre propre adresse dans Temple et attendez que le statut du délégué passe à **Actif**.
+4. **Staking.** Comparez votre mise personnelle et votre puissance de baking aux seuils affichés. Si nécessaire, cliquez sur **Staker avec Temple**, vérifiez le montant et confirmez l’opération dans Temple. Gardez des XTZ disponibles pour les frais.
+5. **Clé de consensus.** Créez une clé distincte sur votre ordinateur. Avant de confirmer son attribution, vérifiez que la clé publique affichée dans Temple correspond exactement à celle de l’application. Si l’activation est en attente, laissez le réseau la traiter. Le compte à rebours donne une estimation. Inutile de soumettre une seconde demande.
+6. **Services.** Cliquez sur **Démarrer le DAL**. Ce nœud vérifie la disponibilité des données. Une fois les connexions établies, cliquez sur **Déverrouiller le signataire** et saisissez le mot de passe de la clé de consensus locale dans la fenêtre du système.
+7. **Démarrer le baking.** Assurez-vous qu’aucun autre baker ne peut signer pour le même délégué. Cliquez sur **Démarrer le baker**, vérifiez votre vote sur le Liquidity Baking et confirmez. L’application attend que les services Baker et Accuser signalent leur démarrage, puis vérifie à nouveau le nœud et le signataire.
+
+**Ne saisissez jamais la phrase de récupération ni la clé privée de votre portefeuille dans Tezos Baker.** Conservez l’adresse du délégué dans votre portefeuille. N’envoyez aucun XTZ à l’adresse de la clé de consensus. Avant de signer, vérifiez toujours le compte, le réseau et l’opération dans Temple.
+
+## Vérifier la participation de votre baker
+
+Le message **Baker en service** confirme que le processus a démarré. Le réseau peut mettre du temps à vous attribuer une première tâche. Dans **Baker → Activité de l’adresse**, recherchez une attestation portant sur un bloc dont le numéro est supérieur à celui relevé au démarrage. Une attestation plus ancienne peut provenir d’une session précédente.
+
+Si un service s’arrête, cliquez sur **Ouvrir le journal**. Relevez le nom du service, le code de sortie ou le signal reçu et le conseil affiché. Préservez l’historique des signatures. Ne partagez ni journaux complets, ni mots de passe, ni fichiers de portefeuille.
+
+Gardez l’ordinateur branché et connecté à Internet. La fonction **Gestion de la veille** aide à éviter la mise en veille en cas d’inactivité. Rabattre l’écran d’un ordinateur portable peut interrompre le nœud. Pour arrêter tous les services gérés par l’application, choisissez **Arrêter et quitter**.
+
+## Votre validateur fonctionne déjà sur une autre machine ?
+
+Commencez par le mode de suivi. Cette version ne permet pas de migrer un baker actif. Si deux bakers signent pour le même délégué, vous risquez des pénalités. Consultez la [documentation d’Octez](https://octez.tezos.com/docs/introduction/howtorun.html) avant de préparer une migration.
+
+## Compilation
+
+Le projet utilise Go 1.27.5, Node.js 24 et Python 3. La création des paquets Linux nécessite aussi `dpkg-deb`. L’interface utilise WebKitGTK sous Linux et Cocoa avec WKWebView sous macOS.
+
+Ouvrez un terminal dans le dossier du projet. Après l’installation des dépendances, exécutez `npm run build` avant les commandes Go. Cette étape crée le dossier `ui/dist`, dont Go intègre le contenu à l’application.
+
+```sh
+npm ci
+npm run check
+npm test
+npm run build
+go mod verify
+go test -buildvcs=false ./...
+python3 scripts/package.py --target macos
+# Pour créer les paquets Debian, remplacez --target macos par --target linux.
+```
+
+Les paquets se trouvent dans `release/`. Consultez aussi le [guide complet en russe](GUIDE.ru.md), les [prérequis par système en russe](PLATFORMS.md), les [résultats des tests en russe](TESTS.md) et les [licences des composants tiers](../THIRD_PARTY_NOTICES.txt).
+
+[← Présentation du projet](../README.md)

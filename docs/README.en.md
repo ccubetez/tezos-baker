@@ -1,10 +1,10 @@
 # Tezos Baker
 
-[Русский](../README.md) · [Checksums](SHA256SUMS.txt) · [Test notes in Russian](TESTS.md)
+**English** · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**Tezos Baker is a desktop app for people who want to run their own Tezos validator without learning to code.** Tezos calls a validator a *baker*. A baker checks blocks and, when selected by the network, attests to blocks or proposes a new one.
+**Tezos Baker helps you run your own Tezos validator on macOS or Linux, even if you’ve never written code.** Tezos calls a validator a *baker*. When the network selects your baker, it can propose a block or confirm a block proposed by another baker.
 
-The app runs Octez on your Mac or Linux computer. A guided setup checks what you already have, shows the next step and tells you when to wait for the network.
+The app runs Octez, the Tezos software, on your computer. The setup wizard checks your existing configuration, shows you what to do next and tells you when to wait for the network.
 
 ![Choose between setting up a local baker and monitoring an existing one](screenshots/welcome-en.png)
 
@@ -14,7 +14,7 @@ The app runs Octez on your Mac or Linux computer. A guided setup checks what you
 
 **Downloaded the ZIP from GitHub?** It contains the source code. Follow [Build from source](#build-from-source) to create the app. If you already have a packaged copy of version 0.1.9, continue below.
 
-Choose the package for your operating system and verify its [SHA-256 checksum](SHA256SUMS.txt) before opening it.
+Choose the file for your operating system and verify its [SHA-256 checksum](SHA256SUMS.txt) before opening it.
 
 | System | Package | Installation |
 | --- | --- | --- |
@@ -43,9 +43,9 @@ For an update, choose **Stop and quit** in the old version first. Keep your exis
 
 ## Check that your baker is participating
 
-**Baker is running** confirms process startup. Network assignments can take time. In the Baker view, look for a new attestation at a block level higher than the level at startup. An earlier attestation does not establish that the current session participated.
+**Baker is running** confirms process startup. Network assignments can take time. Open **Baker → Address activity** and look for a new attestation at a block level higher than the one you saw when you started the baker.
 
-If a service stops, open the activity log. Note the service name, exit code or signal, and the hint shown in the app. Keep the signing history intact. Avoid sharing full logs, passwords or wallet files.
+If a service stops, choose **Open log**. Note the service name, exit code or signal, and the hint shown in the app. Keep the signing history intact. Avoid sharing full logs, passwords or wallet files.
 
 Keep the computer powered and online. Baking Mode helps prevent idle sleep. Closing a laptop lid may interrupt the node. Choose **Stop and quit** to stop all managed services.
 
@@ -70,4 +70,6 @@ python3 scripts/package.py --target macos
 # For Debian packages, use --target linux instead.
 ```
 
-Packages are written to `release/`. See the [complete guide in Russian](GUIDE.ru.md), [platform requirements](PLATFORMS.md) and [third-party notices](../THIRD_PARTY_NOTICES.txt).
+Packages are written to `release/`. See the [third-party notices](../THIRD_PARTY_NOTICES.txt). The [detailed guide](GUIDE.ru.md), [platform requirements](PLATFORMS.md) and [test notes](TESTS.md) are available in Russian.
+
+[← Project overview](../README.md)

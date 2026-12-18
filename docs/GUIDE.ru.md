@@ -1,6 +1,6 @@
 # Tezos Baker Desktop · 0.1.9
 
-[Краткая инструкция](../README.md) · [English quick start](README.en.md)
+[Краткая инструкция](README.ru.md) · [English quick start](README.en.md) · [Обзор проекта](../README.md)
 
 Приложение для macOS и Linux запускает узел Tezos, DAL, подписант и бейкер на вашем компьютере. Для знакомства достаточно установить узел и дождаться синхронизации. Кошелёк на этом этапе не нужен.
 
