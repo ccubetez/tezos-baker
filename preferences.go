@@ -13,7 +13,10 @@ import (
 	"baker/internal/platform"
 )
 
-type preferences struct{ Network, Language string }
+type preferences struct {
+	Network, Language string
+	fromLocale        bool // Пока язык только предложен системой. В JSON этот флаг не записывается.
+}
 
 var restart = errors.New("profile changed")
 
@@ -28,7 +31,7 @@ func loadPreferences(home string) (preferences, error) {
 			break
 		}
 	}
-	p := preferences{Network: "shadownet", Language: lang}
+	p := preferences{Network: "shadownet", Language: lang, fromLocale: true}
 	data, e := os.ReadFile(filepath.Join(home, "preferences.json"))
 	if os.IsNotExist(e) {
 		return p, nil
@@ -39,6 +42,12 @@ func loadPreferences(home string) (preferences, error) {
 	}
 	_, e = chain.Lookup(p.Network)
 	return p, e
+}
+
+// Не прерываем настройку при обновлении профиля без preferences.json.
+func (a *app) initLanguage(p preferences) {
+	a.ctrl.SetLanguage(p.Language)
+	a.languageRequired = p.fromLocale && a.ctrl.Read().Config.Wizard == "welcome"
 }
 
 // Совместимость с 0.1.7. Данные и журнал подписи для Mainnet в отдельном профиле.
@@ -73,6 +82,7 @@ func (a *app) preference(cmd, value string) error {
 			return err
 		}
 		a.ctrl.SetLanguage(value)
+		a.languageRequired = false
 		a.window.UpdateLanguage(value)
 		return nil
 	}

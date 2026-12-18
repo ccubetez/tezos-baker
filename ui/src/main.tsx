@@ -51,6 +51,7 @@ import { backend } from "../messages";
 import { Layers } from "./Layers";
 import "./style.css";
 import "./desktop.css";
+import { LanguagePicker } from "./LanguagePicker";
 import { Wizard, ActivationStatus } from "./Wizard";
 
 const DesktopContext = React.createContext(desktopFormat());
@@ -601,6 +602,8 @@ function App() {
         <p>{lost && !quit && !switching ? t("offlineHint") : ""}</p>
       </div>
     );
+  if (s.LanguageRequired && s.Config.Wizard === "welcome")
+    return <LanguagePicker initial={lang} busy={busy} send={send} />;
   const { title, sub, k } = headline(s),
     m = s.Machine,
     node = s.Node,

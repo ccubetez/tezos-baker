@@ -33,16 +33,29 @@ import (
 var ui embed.FS
 
 type app struct {
-	ctrl          *control.Controller
-	window        desktop.Window
-	wallet        walletWindow
-	origin, token string
-	quit          func()
-	home          string
-	settings      sync.Mutex
-	switched      atomic.Bool
-	shown         atomic.Bool
-	reopen        func()
+	ctrl             *control.Controller
+	window           desktop.Window
+	wallet           walletWindow
+	origin, token    string
+	quit             func()
+	home             string
+	settings         sync.Mutex
+	languageRequired bool
+	switched         atomic.Bool
+	shown            atomic.Bool
+	reopen           func()
+}
+
+type apiState struct {
+	control.State
+	LanguageRequired bool
+}
+
+func (a *app) state() apiState {
+	a.settings.Lock()
+	defer a.settings.Unlock()
+	s := a.ctrl.Read()
+	return apiState{State: s, LanguageRequired: a.languageRequired && s.Config.Wizard == "welcome"}
 }
 
 func (a *app) open() error { a.shown.Store(true); return a.window.Open(a.origin + "/#" + a.token) }
@@ -79,7 +92,7 @@ func (a *app) handler() http.Handler {
 		}
 		h.Set("Content-Type", "application/json")
 		if r.URL.Path == "/api/state" && r.Method == "GET" {
-			json.NewEncoder(w).Encode(a.ctrl.Read())
+			json.NewEncoder(w).Encode(a.state())
 			return
 		}
 		if r.Method != "POST" || r.URL.Path != "/api/action" {
@@ -133,7 +146,7 @@ func (a *app) handler() http.Handler {
 			json.NewEncoder(w).Encode(map[string]string{"error": control.LocalMessage(err)})
 			return
 		}
-		json.NewEncoder(w).Encode(a.ctrl.Read())
+		json.NewEncoder(w).Encode(a.state())
 	})
 }
 
@@ -198,7 +211,6 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	ctrl.SetLanguage(prefs.Language)
 	ctx, quit := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer quit()
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")
@@ -210,6 +222,7 @@ func run() error {
 	rand.Read(key[:])
 	s := session{ln.Addr().(*net.TCPAddr).Port, hex.EncodeToString(key[:])}
 	a := &app{ctrl: ctrl, home: home, reopen: quit, origin: "http://" + ln.Addr().String(), token: s.Token, quit: quit}
+	a.initLanguage(prefs)
 	if err = platform.Store(home, "session.json", s); err != nil {
 		return err
 	}

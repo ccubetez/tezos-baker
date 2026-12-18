@@ -2,6 +2,10 @@
 
 **English** · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
+**Download the 0.1.9 test build**
+
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_arm64.deb) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/SHA256SUMS.txt)
+
 **Tezos Baker helps you run your own Tezos validator on macOS or Linux, even if you’ve never written code.** Tezos calls a validator a *baker*. When the network selects your baker, it can propose a block or confirm a block proposed by another baker.
 
 The app runs Octez, the Tezos software, on your computer. The setup wizard checks your existing configuration, shows you what to do next and tells you when to wait for the network.
@@ -12,17 +16,17 @@ The app runs Octez, the Tezos software, on your computer. The setup wizard check
 
 ## Install the app
 
-**Downloaded the ZIP from GitHub?** It contains the source code. Follow [Build from source](#build-from-source) to create the app. If you already have a packaged copy of version 0.1.9, continue below.
-
-Choose the file for your operating system and verify its [SHA-256 checksum](SHA256SUMS.txt) before opening it.
+Download the package for your computer above and verify its SHA-256 checksum before opening it. GitHub’s **Code → Download ZIP** contains the [source code](#build-from-source).
 
 | System | Package | Installation |
 | --- | --- | --- |
-| macOS 14 or later, Apple Silicon or Intel | `Tezos-Baker-0.1.9-macOS.zip` or `.tar.gz` | Extract the archive and move Tezos Baker to Applications. This build has no Apple Developer ID signature or notarization. |
+| macOS 14 or later, Apple Silicon or Intel | `Tezos-Baker-0.1.9-macOS.zip` or [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.tar.gz) | Extract the archive and move Tezos Baker to Applications. This build has no Apple Developer ID signature or notarization. |
 | Debian or Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Open with your system package installer. |
 | Debian or Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Open with your system package installer. |
 
-For an update, choose **Stop and quit** in the old version first. Keep your existing data directory. You can switch between English, Spanish, French, Japanese and Russian in the app.
+To update, choose **Stop and quit** in the old version first. Keep your existing data directory.
+
+**The first time you open the app**, choose your language before selecting a setup mode. You can change it later in the top bar.
 
 ## Choose a setup mode
 

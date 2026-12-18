@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="58" viewBox="0 0 216 58" role="img" aria-labelledby="label">
+  <title id="label">Download Tezos Baker 0.1.9 for Linux ARM64 (Debian / Ubuntu · DEB)</title>
+  <rect x="0.5" y="0.5" width="215" height="57" rx="12" fill="#204edb" stroke="#5983fc"/>
+  <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 18v15m-6-6 6 6 6-6M15 34v3a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-3"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#fff">
+    <text x="49" y="25" font-size="16" font-weight="700">Linux ARM64</text>
+    <text x="49" y="43" font-size="12">Debian / Ubuntu · DEB</text>
+  </g>
+</svg>

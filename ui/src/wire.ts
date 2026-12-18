@@ -29,6 +29,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  LanguageRequired: boolean;
   Language: "ru" | "en" | "es" | "fr" | "ja";
   NetworkName: "shadownet" | "mainnet";
   Notification: string;

@@ -2,6 +2,10 @@
 
 [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · **日本語** · [Русский](README.ru.md)
 
+**テスト版 0.1.9 をダウンロード**
+
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_arm64.deb) · [SHA-256 チェックサム](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/SHA256SUMS.txt)
+
 **Tezos Baker は、プログラミングの経験がなくても、自分のパソコンで Tezos のバリデーターを運用できるように設計したデスクトップアプリです。** Tezos ではバリデーターを「ベーカー」と呼びます。ベーカーはブロックを検証し、ネットワークから役割を割り当てられると、ブロックの正当性を証明したり、新しいブロックを提案したりします。
 
 アプリは Mac または Linux パソコン上で Octez を実行します。セットアップ画面では、すでに済んでいる設定を確認し、次の操作やネットワークの応答を待つタイミングを順番にご案内します。
@@ -12,17 +16,17 @@
 
 ## インストール
 
-**GitHub の「Download ZIP」で入手できるのはソースコードです。** アプリを作成するには、[ソースコードからのビルド](#ソースコードからのビルド)をご覧ください。バージョン 0.1.9 のパッケージをお持ちの方は、以下の手順でインストールできます。
-
-お使いの環境に合ったファイルを選び、開く前に [SHA-256 チェックサム](SHA256SUMS.txt)が一致することを確認してください。
+上のリンクからお使いの環境に合ったパッケージをダウンロードし、開く前に SHA-256 チェックサムを確認してください。GitHub の **Code → Download ZIP** からは[ソースコード](#ソースコードからのビルド)を入手できます。
 
 | 環境 | パッケージ | インストール方法 |
 | --- | --- | --- |
-| macOS 14 以降（Apple シリコンまたは Intel） | `Tezos-Baker-0.1.9-macOS.zip` または `.tar.gz` | 展開して Tezos Baker を「アプリケーション」フォルダに移動します。このビルドには Apple Developer ID による署名がなく、Apple の公証も受けていません。 |
+| macOS 14 以降（Apple シリコンまたは Intel） | `Tezos-Baker-0.1.9-macOS.zip` または [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.tar.gz) | 展開して Tezos Baker を「アプリケーション」フォルダに移動します。このビルドには Apple Developer ID による署名がなく、Apple の公証も受けていません。 |
 | Debian または Ubuntu（x86-64） | `tezos-baker_0.1.9_amd64.deb` | システムのパッケージインストーラーで開きます。 |
 | Debian または Ubuntu（ARM64） | `tezos-baker_0.1.9_arm64.deb` | システムのパッケージインストーラーで開きます。 |
 
-アップデートする場合は、先に旧バージョンで **「停止して終了」** を選びます。既存のデータフォルダはそのまま残してください。アプリの表示言語は日本語、英語、スペイン語、フランス語、ロシア語から選べます。
+アップデートする場合は、先に旧バージョンで **「停止して終了」** を選びます。既存のデータフォルダはそのまま残してください。
+
+**初回起動時は、** セットアップの方法を選ぶ前に表示言語を選択します。言語は後から画面上部のメニューで変更できます。
 
 ## セットアップの方法を選ぶ
 

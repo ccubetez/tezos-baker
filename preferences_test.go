@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
 	"net/http/httptest"
 	"os"
@@ -31,7 +32,7 @@ func TestPreferencesLocales(t *testing.T) {
 		t.Setenv("LC_ALL", tc.all)
 		t.Setenv("LC_MESSAGES", tc.messages)
 		t.Setenv("LANG", tc.lang)
-		if p, err := loadPreferences(home); err != nil || p != (preferences{"shadownet", tc.want}) {
+		if p, err := loadPreferences(home); err != nil || p != (preferences{Network: "shadownet", Language: tc.want, fromLocale: true}) {
 			t.Fatalf("locale %+v: %+v, %v", tc, p, err)
 		}
 	}
@@ -76,6 +77,85 @@ func TestPreferencesIsolatedProfiles(t *testing.T) {
 	}
 }
 
+func TestFirstLanguageChoice(t *testing.T) {
+	t.Setenv("LC_ALL", "es_MX.UTF-8")
+	defer desktop.SetLanguage("ru")
+	home := filepath.Join(t.TempDir(), "TezosBaker")
+	start := func() *app {
+		t.Helper()
+		prefs, err := loadPreferences(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		c, err := control.New(home)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := &app{ctrl: c, home: home, origin: "http://127.0.0.1:18800", token: "fixture", reopen: func() {}}
+		a.initLanguage(prefs)
+		return a
+	}
+	check := func(a *app, choice string, code int, language string, required bool) {
+		t.Helper()
+		req := httptest.NewRequest("GET", a.origin+"/api/state", nil)
+		if choice != "" {
+			body := fmt.Sprintf(`{"Cmd":"language","Value":%q}`, choice)
+			req = httptest.NewRequest("POST", a.origin+"/api/action", strings.NewReader(body))
+		}
+		req.Header.Set("Authorization", "Bearer "+a.token)
+		req.Header.Set("Origin", a.origin)
+		res := httptest.NewRecorder()
+		a.handler().ServeHTTP(res, req)
+		if res.Code != code {
+			t.Fatalf("language %q: HTTP %d, want %d", choice, res.Code, code)
+		}
+		if code != 200 {
+			return
+		}
+		var got struct {
+			Language         string
+			LanguageRequired *bool
+		}
+		if err := json.Unmarshal(res.Body.Bytes(), &got); err != nil || got.Language != language || got.LanguageRequired == nil || *got.LanguageRequired != required {
+			t.Fatalf("language %q: expected %q, required=%v, got %+v, error %v", choice, language, required, got, err)
+		}
+	}
+	a := start()
+	check(a, "", 200, "es", true)
+	check(a, "unknown", 409, "", false)
+	check(a, "", 200, "es", true)
+	// Каталог на месте файла воспроизводит отказ записи даже при запуске от root.
+	path := filepath.Join(home, "preferences.json")
+	if err := os.Mkdir(path, 0700); err != nil {
+		t.Fatal(err)
+	}
+	check(a, "ja", 409, "", false)
+	check(a, "", 200, "es", true)
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	check(a, "es", 200, "es", false)
+	check(a, "", 200, "es", false)
+	check(a, "ja", 200, "ja", false)
+	a.ctrl.Close()
+	restarted := start()
+	check(restarted, "", 200, "ja", false)
+	if err := restarted.ctrl.Do("wizard", "new"); err != nil {
+		t.Fatal(err)
+	}
+	restarted.ctrl.Close()
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	legacy := start()
+	defer legacy.ctrl.Close()
+	check(legacy, "", 200, "es", false)
+	if err := legacy.ctrl.Do("wizard", "welcome"); err != nil {
+		t.Fatal(err)
+	}
+	check(legacy, "", 200, "es", false)
+}
+
 func TestPreferencesNetworkAndLanguage(t *testing.T) {
 	home := filepath.Join(t.TempDir(), "TezosBaker")
 	c, err := control.New(home)
@@ -102,7 +182,7 @@ func TestPreferencesNetworkAndLanguage(t *testing.T) {
 	for _, lang := range []string{"ru", "en", "es", "fr", "ja"} {
 		action("language", lang, 200)
 		p, err := loadPreferences(home)
-		if err != nil || p != (preferences{"shadownet", lang}) || c.Read().Language != lang {
+		if err != nil || p != (preferences{Network: "shadownet", Language: lang}) || c.Read().Language != lang {
 			t.Fatal(lang, p, err)
 		}
 	}
@@ -117,14 +197,14 @@ func TestPreferencesNetworkAndLanguage(t *testing.T) {
 		t.Fatal(err)
 	}
 	action("network", "mainnet", 409)
-	if p, err := loadPreferences(home); err != nil || p != (preferences{"shadownet", "ja"}) || a.switched.Load() {
+	if p, err := loadPreferences(home); err != nil || p != (preferences{Network: "shadownet", Language: "ja"}) || a.switched.Load() {
 		t.Fatal("invalid destination changed preferences", p, err)
 	}
 	if err := os.Remove(filepath.Join(target, "config.json")); err != nil {
 		t.Fatal(err)
 	}
 	action("network", "mainnet", 200)
-	if p, err := loadPreferences(home); err != nil || p != (preferences{"mainnet", "ja"}) {
+	if p, err := loadPreferences(home); err != nil || p != (preferences{Network: "mainnet", Language: "ja"}) {
 		t.Fatal(p, err)
 	}
 	if stat, err := os.Stat(filepath.Join(home, "preferences.json")); err != nil || stat.Mode().Perm() != 0600 {
@@ -162,7 +242,7 @@ func TestPreferencesReturnToShadownet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := platform.Store(base, "preferences.json", preferences{"mainnet", "fr"}); err != nil {
+	if err := platform.Store(base, "preferences.json", preferences{Network: "mainnet", Language: "fr"}); err != nil {
 		t.Fatal(err)
 	}
 	p, err := loadPreferences(base)
@@ -200,7 +280,7 @@ func TestPreferencesReturnToShadownet(t *testing.T) {
 	if err != nil || string(before) != string(after) {
 		t.Fatal("0.1.7 profile overwritten", err)
 	}
-	if p, err := loadPreferences(base); err != nil || p != (preferences{"shadownet", "fr"}) {
+	if p, err := loadPreferences(base); err != nil || p != (preferences{Network: "shadownet", Language: "fr"}) {
 		t.Fatal(p, err)
 	}
 	if err := control.ValidateProfile(profile, "mainnet"); err != nil {

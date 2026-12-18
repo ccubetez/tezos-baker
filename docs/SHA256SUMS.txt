@@ -30,7 +30,7 @@ d72f8e78515d85cfbf0d147a3bc74c1d4fe101cbf48194bb0ed15689cf414a7b  Tezos-Baker-0.
 1c04dac4f4fec86f8f9aeb52c01777eb788e794862691581d498ed196f960e1f  Tezos-Baker-0.1.8-macOS.zip
 9c5383556effc9d02406ca2e927979d18c036ac6a1a08cf9b2456aff76b8a1df  tezos-baker_0.1.8_amd64.deb
 297e462b03ea7dd7ff8a800a797c7622b7aa525e77dbcfa6a363b4fd8d172106  tezos-baker_0.1.8_arm64.deb
-ec81bc9bf24dfacdc234cf49812868da0197fc9b0fb52448168abfc2fb01735c  Tezos-Baker-0.1.9-macOS.zip
-6bc5dc2ddbdecc35c0f65856c68f04b2cf2659995fa6c50fee8c4724f24b6e8a  Tezos-Baker-0.1.9-macOS.tar.gz
-887b9379743ae87455ab09ee3fb89fecc8fc2b72ac14b900fefd5206b16dd775  tezos-baker_0.1.9_amd64.deb
-414e6776ac48e0f20f9a36e27a4ddd1e0408db56c2e41329a242fc62a1819b0f  tezos-baker_0.1.9_arm64.deb
+c1609d6fe365d54c30df26e0400249b28ce72f082e4a1f81c37262a69a148f4c  Tezos-Baker-0.1.9-macOS.zip
+0bf2dcf2391fda1b8c948b26f149b8516c677695e5c0b71b1a3cbcec1a7ee92d  Tezos-Baker-0.1.9-macOS.tar.gz
+b2db3c2a4cbec2f7f11c1298e33d776047f6b01e047d55448d6b1a94f077aa3a  tezos-baker_0.1.9_amd64.deb
+1b2c7bbf7abca6584cddb9704dc4131228fdbed3d7c2e610d3129234229d0464  tezos-baker_0.1.9_arm64.deb
