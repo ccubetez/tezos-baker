@@ -1,0 +1,154 @@
+export type Report = {
+  pending: string;
+  pendingCycle: number;
+  pendingCount: number;
+  cycle: number;
+  activationLevel: number;
+  activationDelay: number;
+  blocksPerCycle: number;
+  cyclePosition: number;
+  blockDelay: number;
+  headTime: string;
+  forbidden: boolean;
+  evidenceLevel: number;
+  address: string;
+  balance: string;
+  staked: string;
+  power: string;
+  minimumPower: string;
+  minimumStake: string;
+  delegate: string;
+  consensus: string;
+  companion: string;
+  next: string;
+  evidence: string;
+  hint: string;
+  level: number;
+  ready: boolean;
+  missed: number;
+  dal: string;
+};
+export type State = {
+  Language: "ru" | "en" | "es" | "fr" | "ja";
+  NetworkName: "shadownet" | "mainnet";
+  Notification: string;
+  PendingAction: string;
+  BakerStartLevel: number;
+  Config: {
+    Network: string;
+    Wizard: "welcome" | "new" | "existing" | "dashboard";
+    WatchOnly: boolean;
+    RemindKey: string;
+    RemindCycle: number;
+    Policy: "off" | "ac" | "always";
+    Consent: boolean;
+    Theme: string;
+    FirstEvidence: string;
+    Login: boolean;
+    Address: string;
+    Root: string;
+    NodeFolder?: string;
+    Resume: boolean;
+  };
+  Machine: {
+    OS: string;
+    Arch: string;
+    CPU: number;
+    Memory: number;
+    Disk: number;
+    Directory: string;
+    Network: string;
+    Clock: string;
+  };
+  Battery: { Source: string; Percent: number };
+  Protection: string;
+  ProtectionInfo: string;
+  Version: string;
+  Fresh: boolean;
+  LocalNode: boolean;
+  LocalServices: boolean;
+  LocalKey: {
+    State: "none" | "creating" | "ready" | "blocked" | "failed";
+    Address: string;
+    PublicKey: string;
+    Message: string;
+  };
+  NodeError: string;
+  NetworkID: string;
+  Port: number;
+  Phase: string;
+  Task: string;
+  Problem: string;
+  Step: string;
+  Bytes: number;
+  Total: number;
+  Try: number;
+  Offer: {
+    Kind: string;
+    Title: string;
+    Hash: string;
+    Size: number;
+    Approval: string;
+    Libraries: { Brew: boolean; Missing: string[] } | null;
+  } | null;
+  Metrics: {
+    NetworkLevel: number;
+    NodeBytes: number;
+    Remaining: number;
+    ETA: number;
+    Progress: number;
+    Speed: number;
+    Source: string;
+  };
+  Node: {
+    ChainID: string;
+    Level: number;
+    HeadTime: string;
+    Synced: boolean;
+    Peers: number;
+    Protocol: string;
+  };
+  Report: Report | null;
+  AccountError: string;
+  DAL: string;
+  DALInfo: string;
+  DALPort: number;
+  DALFailure: string;
+  ManagedSigner: "off" | "starting" | "ready" | "failed";
+  ManagedSignerInfo: string;
+  Wallet: {
+    Connected: boolean;
+    Address: string;
+    Message: string;
+    Pending: string;
+    PendingCycle: number;
+    Cycle: number;
+    Busy: boolean;
+  };
+  Signer: string;
+  Baker: string;
+  ServiceError: string;
+  DALPeers: number;
+  Events: { Time: string; Message: string }[];
+};
+const key = location.hash.slice(1) || sessionStorage.getItem("access") || "";
+if (key) {
+  sessionStorage.setItem("access", key);
+  history.replaceState(null, "", "/");
+}
+export async function request(cmd?: string, value = ""): Promise<State> {
+  const r = await fetch(cmd ? "/api/action" : "/api/state", {
+    cache: "no-store",
+    method: cmd ? "POST" : "GET",
+    headers: {
+      Authorization: "Bearer " + key,
+      "Content-Type": "application/json",
+    },
+    body: cmd ? JSON.stringify({ Cmd: cmd, Value: value }) : undefined,
+  });
+  if (r.status === 403)
+    throw Error("Сеанс завершён. Откройте приложение снова.");
+  const d = await r.json();
+  if (!r.ok) throw Error(d.error || "Команда недоступна");
+  return d;
+}

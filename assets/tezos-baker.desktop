@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Tezos Baker
+Comment=Run a local Octez node on Shadownet
+Comment[ru]=Запуск локального узла Octez в сети Shadownet
+Exec=/usr/bin/tezos-baker
+Icon=tezos-baker
+StartupWMClass=tezos-baker
+Terminal=false
+Categories=Network;

@@ -1,0 +1,13 @@
+{
+  "name":"tezos-baker-desktop",
+  "version":"0.1.9",
+  "scripts":{
+    "build":"tsc --noEmit && node build.mjs",
+    "fmt":"prettier --write ui/src ui/wallet build.mjs",
+    "test":"node --test scripts/metrics-test.mjs scripts/password-test.mjs scripts/temple-test.mjs scripts/amount-test.mjs scripts/wizard-test.mjs",
+    "check":"prettier --check ui/src ui/wallet build.mjs && tsc --noEmit"
+  },
+  "private":true,
+  "dependencies":{"react":"19.2.4","react-dom":"19.2.4","lucide-react":"0.545.0"},
+  "devDependencies":{"esbuild":"0.25.12","typescript":"5.9.3","@types/react":"19.2.2","@types/react-dom":"19.2.2","prettier":"3.6.2"}
+}

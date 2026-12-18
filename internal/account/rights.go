@@ -1,0 +1,121 @@
+package account
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strconv"
+	"time"
+
+	"baker/internal/octez"
+)
+
+type delegateRef struct {
+	Delegate string `json:"delegate"`
+}
+
+func hasAddress(a []delegateRef, s string) bool {
+	for _, v := range a {
+		if v.Delegate == s {
+			return true
+		}
+	}
+	return false
+}
+
+// Не запрашиваем весь цикл при каждом обновлении панели.
+func upcoming(ctx context.Context, block localRPC, address string, head int64) string {
+	q := url.Values{"delegate": {address}}
+	for n := int64(1); n <= horizon; n++ {
+		q.Add("level", strconv.FormatInt(head+n, 10))
+	}
+	var att []struct {
+		Level     int64         `json:"level"`
+		Delegates []delegateRef `json:"delegates"`
+		Time      string        `json:"estimated_time"`
+	}
+	var bake []struct {
+		Level    int64  `json:"level"`
+		Round    int64  `json:"round"`
+		Delegate string `json:"delegate"`
+		Time     string `json:"estimated_time"`
+	}
+	aerr := block.get(ctx, "/helpers/attestation_rights?"+q.Encode(), &att)
+	berr := block.get(ctx, "/helpers/baking_rights?max_round=2&"+q.Encode(), &bake)
+	var message string
+	first := head + horizon + 1
+	consider := func(n int64, kind, ts string) {
+		if n <= head || n >= first {
+			return
+		}
+		first = n
+		message = fmt.Sprintf("%s · блок %d", kind, n)
+		if t, err := time.Parse(time.RFC3339, ts); err == nil {
+			message += " · около " + t.Local().Format("15:04:05 MST")
+		}
+	}
+	for _, b := range bake {
+		if b.Delegate == address {
+			kind := "Создание блока"
+			if b.Round > 0 {
+				kind = fmt.Sprintf("Резерв, раунд %d", b.Round)
+			}
+			consider(b.Level, kind, b.Time)
+		}
+	}
+	for _, a := range att {
+		if hasAddress(a.Delegates, address) {
+			consider(a.Level, "Аттестация", a.Time)
+		}
+	}
+	if message == "" && aerr == nil && berr == nil && att != nil && bake != nil {
+		message = fmt.Sprintf("В ближайших %d блоках заданий не найдено (бейкинг до раунда 2).", horizon)
+	}
+	return message
+}
+
+type operation struct {
+	ChainID  string `json:"chain_id"`
+	Contents []struct {
+		Kind      string `json:"kind"`
+		Level     int64  `json:"level"`
+		Consensus struct {
+			Level int64 `json:"level"`
+		} `json:"consensus_content"`
+		Metadata struct {
+			Delegate  string        `json:"delegate"`
+			Committee []delegateRef `json:"committee"`
+		} `json:"metadata"`
+	} `json:"contents"`
+}
+
+// Проверяем только финализированные включения, включая агрегированные
+// подписи. Отсутствие записи в окне не означает пропуска задания.
+func evidence(ctx context.Context, block localRPC, address string, head int64) (string, int64) {
+	for delta := int64(2); delta <= 4 && head-delta > 1; delta++ {
+		var ops []operation
+		err := block.get(ctx, fmt.Sprintf("~%d/operations/0", delta), &ops)
+		if err != nil {
+			break
+		}
+		included := head - delta
+		for _, op := range ops {
+			if op.ChainID != octez.ChainID {
+				continue
+			}
+			for _, c := range op.Contents {
+				match := false
+				switch c.Kind {
+				case "attestation", "attestation_with_dal":
+					match = c.Level == included-1 && c.Metadata.Delegate == address
+				case "attestations_aggregate":
+					match = c.Consensus.Level == included-1 && hasAddress(c.Metadata.Committee, address)
+				}
+				if match {
+					return fmt.Sprintf("Аттестация уровня %d включена в блок %d", included-1, included), included - 1
+				}
+			}
+		}
+	}
+	return "", 0
+}

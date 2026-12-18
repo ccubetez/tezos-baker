@@ -1,0 +1,117 @@
+/* The header is shared between the dashboard and the setup guide. */
+.desktopHeader,
+.desktopTools {
+  flex-wrap: wrap;
+}
+.desktopTools {
+  gap: 9px;
+  min-width: 0;
+}
+.desktopTools .net,
+.desktopTools .theme,
+.desktopLanguage select {
+  height: 39px;
+  border-radius: 10px;
+}
+.desktopLanguage {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  padding: 0;
+  gap: 0;
+}
+.desktopLanguage select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: auto;
+  min-width: 122px;
+  background: var(--paper);
+  color: var(--sub);
+  padding: 0 30px 0 35px;
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.desktopLanguage select:hover {
+  background: var(--bluebg);
+  color: var(--accent);
+}
+.desktopLanguage svg {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  pointer-events: none;
+}
+.desktopLanguage svg:first-child {
+  left: 12px;
+  color: var(--accent);
+}
+.desktopLanguage svg:last-child {
+  right: 10px;
+  color: var(--sub);
+}
+.desktopTools .liveNetwork,
+.desktopTools .liveNetwork:hover:not(:disabled) {
+  color: var(--red);
+  background: var(--warn);
+  border-color: var(--warn);
+}
+.desktopTools .liveNetwork svg:first-child {
+  color: inherit;
+}
+aside .setupGuide {
+  color: var(--accent);
+}
+.content .panel > .line,
+.content .heroActions,
+.content .panel .actions,
+.app dialog .actions {
+  flex-wrap: wrap;
+}
+.content .panel button:not(.switch),
+.app dialog button:not(.icon),
+.app aside button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.app aside button {
+  text-align: left;
+}
+.content .heroActions button,
+.app dialog button {
+  max-width: 100%;
+  white-space: normal;
+}
+.content .metric span,
+.content .tag {
+  overflow-wrap: anywhere;
+}
+.content .tag {
+  max-width: 100%;
+  white-space: normal;
+}
+.content .tag i {
+  flex-shrink: 0;
+}
+:lang(ja) .content .metric strong {
+  font-size: clamp(16px, 1.66vw, 22px);
+}
+@media (max-width: 680px) {
+  .desktopTools {
+    gap: 6px;
+  }
+  .desktopLanguage select {
+    min-width: 0;
+    padding-inline: 9px 24px;
+  }
+  .desktopLanguage svg:first-child {
+    display: none;
+  }
+  .desktopLanguage svg:last-child {
+    right: 6px;
+  }
+  .app aside button {
+    white-space: nowrap;
+    text-align: center;
+  }
+}

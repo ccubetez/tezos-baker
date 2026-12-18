@@ -1,0 +1,413 @@
+package control
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"time"
+
+	"baker/internal/account"
+	"baker/internal/chain"
+	"baker/internal/octez"
+	"baker/internal/platform"
+	"baker/internal/services"
+)
+
+// При отмене сначала завершаем подписание, затем DAL и в конце сам узел.
+func (c *Controller) runNode(ctx context.Context, root string) error {
+	for i := 0; ; i++ {
+		if ctx.Err() != nil {
+			return nil
+		}
+		if !freePort(rpcPort) {
+			return fmt.Errorf("Порт %d уже занят. Чужой процесс оставлен без изменений.", rpcPort)
+		}
+		if platform.Free(root) < reserve {
+			return errors.New("Освободите место на выбранном диске")
+		}
+		c.mu.Lock()
+		c.s.Try = i
+		c.s.Phase = "starting"
+		c.s.Step = "Запускаем Octez"
+		c.s.Node = octez.Status{}
+		c.samples.resetLocal()
+		exe := c.exe
+		c.event("Запуск узла Shadownet")
+		signal(c.refreshHead)
+		c.mu.Unlock()
+		err := c.session(ctx, exe, root)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if errors.Is(err, octez.ErrWrongChain) {
+			return err
+		}
+		if err == nil {
+			err = errors.New("Узел неожиданно остановился")
+		}
+		if i >= len(c.delays) {
+			return fmt.Errorf("Автоповторы исчерпаны. %w", err)
+		}
+		c.mu.Lock()
+		c.s.Phase = "retry"
+		c.s.Node = octez.Status{}
+		c.samples.resetLocal()
+		c.s.Step = fmt.Sprintf("Повтор через %d с. %v", int(c.delays[i].Seconds()), err)
+		c.event(c.s.Step)
+		c.mu.Unlock()
+		select {
+		case <-ctx.Done():
+			return nil
+		case <-time.After(c.delays[i]):
+		}
+	}
+}
+func (c *Controller) stopServices() {
+	c.mu.Lock()
+	c.stopManagedSignerLocked()
+	c.clearWalletLocked()
+	if c.stopSigning != nil {
+		c.stopSigning()
+	}
+	if c.stopAux != nil {
+		c.stopAux()
+	}
+	done := c.auxDone
+	c.s.Node = octez.Status{}
+	c.samples.resetLocal()
+	c.s.Report = nil
+	c.s.Signer = "unknown"
+	c.mu.Unlock()
+	if done != nil {
+		<-done
+	}
+}
+func (c *Controller) session(ctx context.Context, exe, root string) error {
+	c.mu.Lock()
+	dir := nodeDir(c.s.Config)
+	c.mu.Unlock()
+	child, stop := context.WithCancel(context.Background())
+	result := make(chan error, 1)
+	go func() {
+		result <- c.run(child, exe, dir, rpcPort, func(msg string) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			c.event(msg)
+			if c.s.Phase == "starting" {
+				c.s.Step = msg
+			}
+		})
+	}()
+	exited := false
+	defer func() {
+		c.stopServices()
+		stop()
+		if !exited {
+			<-result
+		}
+	}()
+	tick := time.NewTicker(2 * time.Second)
+	defer tick.Stop()
+	var lost time.Time
+	var nextCheck time.Time
+	var checked string
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case err := <-result:
+			exited = true
+			return err
+		case <-tick.C:
+		}
+		st, err := c.probe(ctx, rpcPort)
+		if ctx.Err() != nil {
+			return nil
+		}
+		if errors.Is(err, octez.ErrWrongChain) || err == nil && st.ChainID != octez.ChainID {
+			return octez.ErrWrongChain
+		}
+		c.mu.Lock()
+		if ctx.Err() != nil {
+			c.mu.Unlock()
+			return nil
+		}
+		phase := c.s.Phase
+		if err != nil {
+			if phase != "starting" {
+				c.s.Phase = "reconnect"
+				c.s.Node = octez.Status{}
+				c.samples.resetLocal()
+				if lost.IsZero() {
+					lost = time.Now()
+					c.event("Нет ответа RPC. Проверяем локальный узел.")
+				}
+				if time.Since(lost) > 50*time.Second {
+					c.mu.Unlock()
+					return errors.New("Узел не отвечает")
+				}
+			}
+		} else {
+			lost = time.Time{}
+			if c.s.Node.ChainID == "" {
+				signal(c.refreshStorage)
+			}
+			c.s.Node = st
+			c.samples.observeLocal(time.Now(), st.Level)
+			if st.Synced {
+				c.s.Phase = "ready"
+			} else {
+				c.s.Phase = "sync"
+			}
+			if phase != c.s.Phase {
+				if st.Synced {
+					c.event("Узел синхронизирован")
+				} else {
+					c.event("Сеть Shadownet подтверждена. Ожидаем синхронизацию.")
+				}
+			}
+		}
+		address := c.s.Config.Address
+		aux := c.stopAux != nil
+		baking := c.stopSigning != nil
+		if err != nil || !st.Synced {
+			c.stopManagedSignerLocked()
+			c.clearWalletLocked()
+			c.s.Report = nil
+			if c.s.DAL == "ready" {
+				c.s.DAL = "waiting"
+				c.s.DALPeers = 0
+			}
+			c.s.Signer = "unknown"
+			checked = ""
+			if baking {
+				c.stopSigning()
+				c.s.ServiceError = "Синхронизация потеряна. Подписание остановлено."
+			}
+			c.mu.Unlock()
+			continue
+		}
+		c.mu.Unlock()
+		if aux {
+			c.checkDAL(ctx)
+		}
+		if address == "" {
+			continue
+		}
+		if checked != address || time.Now().After(nextCheck) {
+			checked = address
+			c.review(ctx, address, root, exe)
+			nextCheck = time.Now().Add(5 * time.Second)
+		}
+	}
+}
+func (c *Controller) review(ctx context.Context, addr, root, exe string) {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	rep, err := account.Inspect(ctx, rpcPort, addr)
+	signer := "unknown"
+	var warning string
+	c.mu.Lock()
+	managedReady := c.s.ManagedSigner == "ready" && c.s.LocalKey.Address == rep.Consensus
+	watch := c.s.Config.WatchOnly
+	c.mu.Unlock()
+	if err == nil && rep.Ready && !watch && (chain.Current().Name != "mainnet" || managedReady) {
+		signer = "unavailable"
+		if rep.Consensus == addr || rep.Companion == addr || !account.Valid(rep.Consensus) {
+			warning = "Нужен отдельный активный ключ консенсуса."
+		} else if e := services.Check(ctx, exe, filepath.Join(root, "baker"), rep.Consensus, rep.Companion, rpcPort); e != nil {
+			warning = e.Error()
+		} else {
+			signer = "ready"
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.s.Config.Address != addr || !c.s.Node.Synced {
+		return
+	}
+	prev := c.s.Report
+	c.s.Report = nil
+	c.s.AccountError = warning
+	c.s.Signer = signer
+	if err != nil {
+		c.s.AccountError = err.Error()
+	} else {
+		if rep.Evidence != "" && (prev == nil || rep.Evidence != prev.Evidence) {
+			c.event(rep.Evidence)
+		}
+		if rep.Evidence != "" && c.s.Config.FirstEvidence == "" {
+			cfg := c.s.Config
+			cfg.FirstEvidence = rep.Evidence
+			if err := c.save(cfg); err != nil {
+				c.event(err.Error())
+			}
+		}
+		if rep.Evidence == "" && prev != nil && prev.Address == rep.Address {
+			rep.Evidence = prev.Evidence
+			rep.EvidenceLevel = prev.EvidenceLevel
+		}
+		c.s.Report = &rep
+		c.onDelegateLocked(rep)
+		c.s.Wallet.Pending, c.s.Wallet.PendingCycle = rep.Pending, rep.PendingCycle
+	}
+	if c.stopSigning != nil && (signer != "ready" || prev == nil || rep.Consensus != prev.Consensus || rep.Companion != prev.Companion) {
+		c.stopSigning()
+		c.s.ServiceError = "Ключ или подписант изменился. Подписание остановлено."
+	}
+}
+func (c *Controller) checkDAL(ctx context.Context) {
+	c.mu.Lock()
+	run := c.auxDone
+	c.mu.Unlock()
+	if run == nil {
+		return
+	}
+	n, err := account.ProbeDAL(ctx, dalPort)
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if run != c.auxDone || c.s.DAL == "off" || !c.s.Node.Synced || ctx.Err() != nil {
+		return
+	}
+	c.s.DALPeers = max(0, n)
+	if err != nil || n <= 0 {
+		if c.s.DAL == "ready" {
+			c.s.DALInfo = "Связь с сетью DAL потеряна. Ждём подключения"
+			c.event(c.s.DALInfo)
+		}
+		c.s.DAL = "waiting"
+		if c.stopSigning != nil {
+			c.stopSigning()
+			c.s.ServiceError = "Связь с DAL потеряна. Подписание остановлено."
+		}
+	} else {
+		if c.s.DAL != "ready" {
+			c.event(fmt.Sprintf("DAL подключён к сети. Соединений: %d. Порт P2P %d", n, c.s.DALPort))
+		}
+		c.s.DAL = "ready"
+	}
+}
+
+func (c *Controller) dalFailed(err error) {
+	c.s.DALFailure = err.Error()
+	c.s.ServiceError = c.s.DALFailure
+	c.event(c.s.DALFailure)
+}
+
+func (c *Controller) services(cmd, value string) error {
+	if cmd == "bakeStop" || cmd == "dalStop" {
+		if c.stopSigning != nil {
+			c.stopSigning()
+		}
+		if cmd == "dalStop" && c.stopAux != nil {
+			c.stopAux()
+		}
+		return nil
+	}
+	st := c.s
+	rep := st.Report
+	if st.Task != "node" || st.Phase != "ready" || !st.Node.Synced || st.Node.ChainID != octez.ChainID || rep == nil || rep.Delegate != "active" || rep.Address != st.Config.Address || time.Since(st.Node.HeadTime) > time.Minute {
+		return errors.New("Нужен синхронизированный узел и проверенный активный адрес")
+	}
+	root := st.Config.Root
+	exe := c.exe
+	if cmd == "dal" {
+		if c.stopAux != nil {
+			return busy
+		}
+		if !freePort(dalPort) {
+			err := fmt.Errorf("Локальный порт RPC %d занят. Проверьте, не запущена ли другая копия DAL", dalPort)
+			c.dalFailed(err)
+			return err
+		}
+		path, err := account.DetectDAL(exe)
+		if err != nil {
+			c.dalFailed(err)
+			return err
+		}
+		// Службы завершаются в обратной последовательности.
+		ctx, cancel := context.WithCancel(c.ctx)
+		c.stopAux = cancel
+		done := make(chan struct{})
+		c.auxDone = done
+		c.s.DAL = "waiting"
+		c.s.ServiceError, c.s.DALFailure = "", ""
+		c.s.DALInfo = "Проверяем профиль DAL"
+		c.s.DALPort, c.s.DALPeers = 0, 0
+		c.spawn(func() {
+			err := account.RunDAL(ctx, path, filepath.Join(root, "dal", rep.Address), rep.Address, rpcPort, dalPort, func(progress account.DALProgress) {
+				c.mu.Lock()
+				defer c.mu.Unlock()
+				if ctx.Err() != nil || c.auxDone != done {
+					return
+				}
+				c.s.DALInfo, c.s.DALPort = progress.Info, progress.Port
+				c.event("DAL · " + progress.Info)
+			})
+			c.mu.Lock()
+			if err != nil && ctx.Err() == nil {
+				c.dalFailed(err)
+			}
+			cancel()
+			c.s.DAL = "off"
+			c.s.DALPort, c.s.DALPeers, c.s.DALInfo = 0, 0, ""
+			c.s.DALPeers = 0
+			if c.stopSigning != nil {
+				c.stopSigning()
+			}
+			c.mu.Unlock()
+			for {
+				c.mu.Lock()
+				if c.stopSigning == nil {
+					break
+				}
+				c.mu.Unlock()
+				time.Sleep(50 * time.Millisecond)
+			}
+			c.stopAux = nil
+			c.auxDone = nil
+			close(done)
+			c.mu.Unlock()
+		})
+		return nil
+	}
+	if chain.Current().Name == "mainnet" && (time.Since(rep.HeadTime) > time.Minute || time.Since(rep.HeadTime) < -15*time.Second || rep.Forbidden || c.managed.cancel == nil || st.ManagedSigner != "ready" || st.LocalKey.Address != rep.Consensus || st.LocalKey.State != "ready" || rep.Pending != "" || rep.PendingCount != 0 || st.Node.Protocol != account.BindProtocol || time.Since(st.Node.HeadTime) < -15*time.Second) {
+		return errors.New("Mainnet требует отдельного активного локального подписанта и актуальной проверки сети")
+	}
+	if c.managed.cancel != nil && (st.ManagedSigner != "ready" || st.LocalKey.Address != rep.Consensus) {
+		return errors.New("Дождитесь активации локального ключа в Shadownet и готовности подписанта")
+	}
+	if c.stopSigning != nil || c.stopAux == nil || st.DAL != "ready" || !rep.Ready || st.Signer != "ready" || rep.Consensus == rep.Address || rep.Companion == rep.Address || !account.Valid(rep.Consensus) {
+		return errors.New("Проверьте доступность подписанта, DAL и права адреса")
+	}
+	if value != "confirmed:on" && value != "confirmed:off" && value != "confirmed:pass" {
+		return errors.New("Подтвердите условия подписи и выбор голоса")
+	}
+	vote := value[len("confirmed:"):]
+	ctx, cancel := context.WithCancel(c.ctx)
+	c.stopSigning = cancel
+	c.s.Baker = "starting"
+	c.s.BakerStartLevel = st.Node.Level
+	c.s.ServiceError = ""
+	c.spawn(func() {
+		err := services.Run(ctx, exe, filepath.Join(root, "baker"), nodeDir(st.Config), rep.Consensus, rep.Companion, vote, rpcPort, dalPort, func(message string) {
+			c.mu.Lock()
+			defer c.mu.Unlock()
+			if ctx.Err() == nil {
+				c.s.Baker = "running"
+				c.event(message)
+			}
+		})
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		if err != nil && ctx.Err() == nil {
+			c.s.ServiceError = err.Error()
+			c.event(err.Error())
+		}
+		cancel()
+		c.stopSigning = nil
+		c.s.Baker = "off"
+	})
+	return nil
+}
