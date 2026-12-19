@@ -16,11 +16,11 @@ const text = {
     "プロフィールのみ",
   ],
   detail: [
-    "Ставка для будущих выплат делегаторам. Хранится на этом компьютере для выбранной сети и адреса. Приложение не отправляет её в сеть и не переводит XTZ.",
-    "For future payouts to delegators. Saved on this computer for the selected network and address. The app does not publish this rate or send XTZ.",
-    "Para futuros pagos a los delegadores. Se guarda en este equipo para la red y dirección seleccionadas. La aplicación no publica la tarifa ni envía XTZ.",
-    "Pour les futurs paiements aux délégants. Le taux est enregistré sur cet ordinateur pour le réseau et l’adresse sélectionnés. L’application ne publie pas ce taux et n’envoie pas de XTZ.",
-    "将来の委任者への支払いに使う料率です。選択したネットワークとアドレスごとに、この端末に保存されます。料率の公開や XTZ の送金は行いません。",
+    "Ставка хранится в профиле для этой сети и адреса. Она применяется к новым расчётам, в том числе за прошлые циклы. Переводы вы подтверждаете отдельно в Temple.",
+    "Saved for this address and network. Applies to new calculations, including past cycles. You approve transfers separately in Temple.",
+    "Se guarda para esta dirección y red. Se aplica a los cálculos nuevos, incluso de ciclos anteriores. Los envíos se confirman aparte en Temple.",
+    "Ce taux est enregistré pour cette adresse et ce réseau. Il s’applique aux nouveaux calculs, y compris pour les cycles passés. Confirmez les virements séparément dans Temple.",
+    "このアドレスとネットワークに保存される料率です。過去のサイクルも含め、新たな計算に適用されます。送金は Temple で別途承認します。",
   ],
   range: [
     "Укажите от 0 до 100% с точностью до двух знаков.",

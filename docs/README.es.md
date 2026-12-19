@@ -99,7 +99,22 @@ Elige 24 horas, 7 días o 30 días. Cada ciclo se contabiliza cuando termina. El
 2. Pulsa **Revisar en Temple**. En Chrome, verifica la red, la cuenta del delegado y ambos valores. Debe aparecer una sola operación `set_delegate_parameters` de **0 XTZ a tu propia cuenta**, más la comisión de red. Mainnet requiere una confirmación adicional. Nunca introduzcas tu frase de recuperación en la aplicación.
 3. Tras aprobar la operación, comprueba el ciclo de activación que indica el nodo local. Hasta entonces se mantienen los valores anteriores.
 
-Puedes guardar una **comisión por delegación** en tu equipo para planificar los pagos (del 0 al 100 %, hasta dos decimales). La aplicación no registra esta comisión en la cadena ni calcula ni envía pagos. En «Resumen» aparecen el stake y la comisión. Si activas TzKT, verás las recompensas de ciclos finalizados antes de los pagos a los delegadores.
+La **comisión por delegación** se guarda en tu equipo. Cambiarla no genera una operación en la red. El panel muestra las recompensas antes de los pagos.
+
+## Pagos a delegadores
+
+**Desde la versión 0.2.4**, la aplicación calcula automáticamente los pagos de los ciclos finalizados. **Tú confirmas cada lote en Temple.** La red distribuye por separado las recompensas de staking. Prueba primero en Shadownet.
+
+1. Con el nodo sincronizado y el delegado activo, abre **Pagos**. Guarda aquí o en **Baker** la comisión por delegación (del 0 al 100 %, con hasta dos decimales). Si no cobras comisión, indica un 0 %. La tarifa vigente se aplica a todos los cálculos nuevos, incluso los de ciclos anteriores. Los importes registrados no cambian.
+2. **Revisa los pagos anteriores.** Haz una copia de seguridad del perfil antes de migrar. El registro local no detecta pagos efectuados desde otra aplicación u otro equipo. Elige el primer ciclo sin pagar. Se propone el último ciclo finalizado y puedes elegir entre los últimos 60.
+3. Define el **Pago mínimo** (1 XTZ por defecto). Los importes inferiores se acumulan por destinatario. Autoriza por separado el envío de la dirección pública del baker y los hashes de los pagos a TzKT para esta red y pulsa **Activar el cálculo**.
+4. Comprueba las **Recompensas** del ciclo y el saldo **Pendiente**. La aplicación reparte las recompensas por delegación en proporción a los saldos delegados en la instantánea del ciclo, incluida la parte del saldo líquido del baker. Deduce tu comisión de cada parte externa. Gestiona y registra los pagos a contratos KT1 manualmente fuera de la aplicación.
+5. Pulsa **Revisar pagos**. Comprueba la red, el origen, cada destinatario e importe y el total del lote de hasta 40 destinatarios. Confirma que no has efectuado ya esos pagos. Pulsa **Abrir Temple** y comprueba los datos en Chrome antes de firmar con la cartera del delegado. No hace falta la clave de consenso. Reserva fondos para las comisiones de red y posibles costes de asignación de cuentas. Mainnet requiere una confirmación adicional.
+6. En **Historial de pagos**, espera al estado **Pagado**. **Enviado** indica que Temple devolvió un hash. La aplicación contrasta la operación con TzKT y el nodo local. Para exportar la tabla completa, pulsa **CSV** y elige una carpeta. Los importes se expresan en mutez (1 XTZ = 1 000 000 mutez).
+
+**Si tienes dudas sobre el resultado, no vuelvas a enviar el pago.** Mantén el cálculo activado para la verificación. Revisa las solicitudes abiertas, el historial de Temple y las operaciones de la red elegida. Si falta el hash, introduce solo el de este lote. Si ya hay un hash, la verificación es obligatoria incluso si el pago falló.
+
+Solo se puede desbloquear manualmente un lote sin hash. Espera al menos 10 minutos desde la solicitud. Cierra las solicitudes abiertas y comprueba en Temple y en la cadena que el pago no se realizó. Solo entonces marca la casilla, escribe `NOT_PAID` y pulsa **Desbloquear lote**. El bloqueo no caduca. Un desbloqueo incorrecto puede duplicar el pago.
 
 ## ¿Ya tienes un validador en otro equipo?
 

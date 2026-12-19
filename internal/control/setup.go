@@ -54,6 +54,9 @@ func loadConfig(home, name string) (Config, error) {
 	if cfg.Address == "" || !localPercent.MatchString(cfg.PayoutFee) {
 		cfg.PayoutFee = ""
 	}
+	if !cfg.Payments.valid(cfg) {
+		cfg.Payments = payoutProfile{}
+	}
 	return cfg, nil
 }
 func ValidateProfile(home, name string) error {

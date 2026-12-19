@@ -264,6 +264,7 @@ func (c *Controller) review(parent context.Context, addr, root, exe string) {
 		c.onDelegateLocked(rep)
 		c.refreshTotalsLocked(parent)
 		c.refreshRewardsLocked()
+		c.refreshPayoutsLocked()
 		c.s.Wallet.Pending, c.s.Wallet.PendingCycle = rep.Pending, rep.PendingCycle
 	}
 	c.advanceLaunchLocked(verified)

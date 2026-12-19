@@ -48,6 +48,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Payouts?: import("./payoutTypes").PayoutState;
   Dashboard: {
     Resources: { Time: number; CPU: number; Used: number; Total: number }[];
     Rewards: {
@@ -210,12 +211,17 @@ if (key) {
   sessionStorage.setItem("access", key);
   history.replaceState(null, "", "/");
 }
-export async function request(cmd?: string, value = ""): Promise<State> {
+export async function request(
+  cmd?: string,
+  value = "",
+  withPayouts = false,
+): Promise<State> {
   const r = await fetch(cmd ? "/api/action" : "/api/state", {
     cache: "no-store",
     method: cmd ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + key,
+      ...(withPayouts ? { "X-Payouts": "1" } : {}),
       "Content-Type": "application/json",
     },
     body: cmd ? JSON.stringify({ Cmd: cmd, Value: value }) : undefined,

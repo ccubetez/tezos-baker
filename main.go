@@ -51,10 +51,11 @@ type apiState struct {
 	LanguageRequired bool
 }
 
-func (a *app) state() apiState {
+func (a *app) state() apiState { return a.snapshot(false) }
+func (a *app) snapshot(payouts bool) apiState {
 	a.settings.Lock()
 	defer a.settings.Unlock()
-	s := a.ctrl.Read()
+	s := a.ctrl.ReadState(payouts)
 	return apiState{State: s, LanguageRequired: a.languageRequired && s.Config.Wizard == "welcome"}
 }
 
@@ -92,7 +93,7 @@ func (a *app) handler() http.Handler {
 		}
 		h.Set("Content-Type", "application/json")
 		if r.URL.Path == "/api/state" && r.Method == "GET" {
-			json.NewEncoder(w).Encode(a.state())
+			json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1"))
 			return
 		}
 		if r.Method != "POST" || r.URL.Path != "/api/action" {
@@ -117,6 +118,8 @@ func (a *app) handler() http.Handler {
 			time.AfterFunc(250*time.Millisecond, a.quit)
 		case "openTemple":
 			err = a.openTempleFor(action.Value)
+		case "payoutCSV":
+			err = a.ctrl.ExportPayouts(r.Context(), action.Value)
 		case "choose":
 			var path string
 			path, err = desktop.ChooseFolderContext(r.Context())
@@ -146,7 +149,7 @@ func (a *app) handler() http.Handler {
 			json.NewEncoder(w).Encode(map[string]string{"error": control.LocalMessage(err)})
 			return
 		}
-		json.NewEncoder(w).Encode(a.state())
+		json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1"))
 	})
 }
 

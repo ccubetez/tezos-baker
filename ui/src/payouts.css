@@ -1,0 +1,454 @@
+.payouts {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.payouts .line,
+.po-controls,
+.po-banner-top,
+.po-banner-end,
+.po-account,
+.po-tabs,
+.po-nav,
+.po-transfers > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.payouts button {
+  white-space: normal;
+}
+.payouts h3.flex > svg {
+  color: var(--accent);
+}
+.payouts label {
+  padding: 0;
+  border: none;
+}
+.payouts code {
+  user-select: all;
+  -webkit-user-select: all;
+  font:
+    13px/1.53 ui-monospace,
+    Menlo,
+    monospace;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.payouts .po-banner {
+  display: grid;
+  gap: 17px;
+  padding: 25px 28px;
+  background:
+    radial-gradient(ellipse at 82% 100%, #377df9ad, transparent 53%),
+    linear-gradient(112deg, #123790 0%, #1e50d6 51%, #245eff 100%);
+}
+.po-banner::before,
+.po-banner::after {
+  content: "";
+  display: block;
+  position: absolute;
+  height: 320px;
+  width: 320px;
+  border: 1px solid #fff2;
+  border-radius: 32%;
+  transform: rotate(38deg);
+  right: -68px;
+  top: -145px;
+  z-index: -1;
+  box-shadow:
+    0 0 0 24px #ffffff08,
+    0 0 0 48px #ffffff08,
+    0 0 0 72px #ffffff08,
+    0 0 0 96px #ffffff08;
+}
+.po-banner::after {
+  right: -112px;
+  top: -115px;
+}
+.po-banner h2,
+.po-banner p {
+  margin: 0;
+  max-width: 67ch;
+  color: #fff;
+}
+.po-banner p {
+  color: #e6eeff;
+}
+.po-banner-top code {
+  font-size: 12px;
+  color: #e6eeff;
+}
+.po-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #0b266756;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.po-chip svg,
+.po-kpis svg {
+  width: 16px;
+  height: 16px;
+}
+.po-chip:nth-child(3) {
+  margin-left: auto;
+}
+.po-kpis {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr 1fr;
+  gap: 18px;
+  align-items: stretch;
+}
+.po-kpis span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #e6eeff;
+  font-size: 14px;
+}
+.po-kpis b {
+  display: block;
+  font-size: clamp(23px, 3vw, 30px);
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+  margin-top: 8px;
+}
+.po-kpis > div + div {
+  border-left: 1px solid #ffffff3b;
+  padding-left: clamp(16px, 2.4vw, 36px);
+}
+.po-banner-end {
+  justify-content: space-between;
+  border-top: 1px solid #ffffff3b;
+  padding-top: 16px;
+}
+.po-banner-end p {
+  font-size: 13px;
+}
+.po-banner-end button {
+  font-size: 13px;
+  padding: 8px 12px;
+  background: #ffffff1a;
+  color: white;
+  border: 1px solid #ffffff5e;
+}
+.po-banner-end button svg {
+  width: 16px;
+  height: 16px;
+}
+.po-settings {
+  display: grid;
+  gap: 18px;
+}
+.po-fields,
+.po-values {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.po-fields label,
+.po-risk .po-controls label {
+  display: grid;
+  gap: 7px;
+  align-content: start;
+  font-weight: 550;
+}
+.po-fields small,
+.po-rate small {
+  font-weight: 400;
+}
+.po-fields .po-error {
+  color: var(--red);
+}
+.po-rate,
+.po-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.po-rate {
+  margin: 18px 0;
+  background: var(--bg);
+  font-weight: 600;
+}
+.po-rate svg,
+.po-account span {
+  color: var(--accent);
+}
+.po-warning {
+  color: var(--red);
+  background: var(--warn);
+}
+.payouts .po-check {
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--sub);
+  margin: 16px 0;
+}
+.po-batch > small,
+.po-batch .po-controls,
+.po-account,
+.po-transfers,
+.po-batch .po-warning,
+.po-risk {
+  margin: 14px 0;
+}
+.po-batch > .po-controls input {
+  flex: 1 1 270px;
+  min-width: 0;
+}
+.po-batch > .po-controls code {
+  flex: 1 1 220px;
+}
+.po-risk .po-controls {
+  align-items: end;
+}
+.po-risk .po-controls button {
+  color: var(--red);
+}
+.po-account {
+  background: var(--bluebg);
+  padding: 12px;
+  border-radius: 9px;
+}
+.po-account span {
+  font-weight: 600;
+}
+.po-transfers {
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  max-height: 345px;
+  overflow: auto;
+}
+.po-transfers > div {
+  justify-content: space-between;
+  padding: 11px 15px;
+}
+.po-transfers > div + div {
+  border-top: 1px solid var(--line);
+}
+.payouts summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 5px;
+}
+.payouts summary:focus-visible {
+  outline: 3px solid var(--accent);
+}
+.po-tabs {
+  gap: 3px;
+  background: var(--tag);
+  padding: 4px;
+  border-radius: 12px;
+}
+.po-tabs button {
+  border: none;
+  background: none;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.po-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--paper);
+  box-shadow: 0 1px 3px #16214214;
+}
+.po-table select {
+  width: auto;
+  max-width: 100%;
+  padding: 8px 11px;
+  background: var(--paper);
+}
+.po-table .po-controls button svg {
+  width: 16px;
+  height: 16px;
+}
+.po-values {
+  background: var(--bg);
+  border-radius: 11px;
+  margin: 17px 0;
+  padding: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.po-values dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+.po-values dd {
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  margin: 4px 0 0;
+}
+.po-search {
+  align-items: center;
+  position: relative;
+  margin: 0 0 12px;
+  max-width: 350px;
+}
+.po-search svg {
+  position: absolute;
+  left: 12px;
+  color: var(--muted);
+  width: 16px;
+  height: 16px;
+}
+.po-search input[type="text"] {
+  padding-left: 37px;
+}
+.po-table table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.po-table td,
+.po-table th {
+  padding: 12px 7px;
+  text-align: right;
+}
+.po-table td:last-child {
+  font-weight: 600;
+}
+.po-table th:first-child {
+  width: 35%;
+  text-align: left;
+  padding-left: 0;
+}
+.po-table th:last-child,
+.po-table td:last-child {
+  padding-right: 0;
+}
+.po-table thead th {
+  color: var(--muted);
+  font-weight: 550;
+}
+.po-table tbody tr,
+.po-nav,
+.po-entry {
+  border-top: 1px solid var(--line);
+}
+.po-table tbody tr:hover {
+  background: var(--bg);
+}
+.po-table th code {
+  font-size: 12px;
+}
+.po-nav {
+  padding-top: 13px;
+}
+.po-entry summary {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr 1fr auto auto;
+  gap: 12px;
+  padding: 16px 0;
+  color: var(--ink);
+  list-style: none;
+}
+.po-entry summary::-webkit-details-marker {
+  display: none;
+}
+.po-entry[open] summary svg {
+  transform: rotate(90deg);
+}
+.po-entry > code {
+  color: var(--sub);
+}
+.po-table > small {
+  margin-top: 8px;
+}
+@container (max-width:820px) {
+  .po-values {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .po-table table,
+  .po-table tbody {
+    display: block;
+  }
+  .po-table thead {
+    position: absolute;
+    clip-path: inset(100%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+  }
+  .po-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    padding: 14px 0;
+  }
+  .po-table tbody th:first-child {
+    grid-column: 1/-1;
+    width: 100%;
+    padding: 0;
+  }
+  .po-table tbody td {
+    text-align: left;
+    padding: 0;
+  }
+  .po-table tbody td::before {
+    display: block;
+    content: attr(data-label);
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 450;
+  }
+}
+@container (max-width:600px) {
+  .payouts .panel,
+  .payouts .po-banner {
+    padding: 17px;
+  }
+  .po-chip:nth-child(3) {
+    margin-left: 0;
+  }
+  .po-kpis {
+    grid-template-columns: 1fr 1fr;
+  }
+  .po-kpis > div:first-child {
+    grid-column: 1/-1;
+  }
+  .po-kpis > div:nth-child(2) {
+    padding: 0;
+    border-left: none;
+  }
+  .po-fields {
+    grid-template-columns: 1fr;
+  }
+  .po-entry summary {
+    grid-template-columns: 1fr 1fr;
+  }
+  .po-entry summary svg {
+    justify-self: end;
+  }
+  .po-entry .tag {
+    justify-self: start;
+  }
+}
+@container (max-width:380px) {
+  .po-values {
+    grid-template-columns: 1fr;
+  }
+  .po-tabs {
+    width: 100%;
+  }
+  .po-tabs button {
+    flex-grow: 1;
+  }
+}

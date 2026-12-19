@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import {
   Bell,
+  HandCoins,
   Languages,
   ListChecks,
   LayoutGrid,
@@ -68,6 +69,7 @@ import {
 } from "./QuickLaunch";
 
 import { StakingPolicy } from "./StakingPolicy";
+import { Payouts, payoutTitle } from "./Payouts";
 import { PayoutFee } from "./BakerFees";
 import { Dashboard, DashboardMode, RewardSetting } from "./Dashboard";
 import { labels } from "./dashboardLocales";
@@ -128,7 +130,7 @@ function recent(timestamp: string) {
   return age >= -15000 && age <= 60000;
 }
 
-const icons = [LayoutGrid, Monitor, Wallet, ScrollText, Settings];
+const icons = [LayoutGrid, Monitor, Wallet, ScrollText, Settings, HandCoins];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
   return (
@@ -501,7 +503,7 @@ function App() {
   const {
     t,
     locale,
-    titles,
+    titles: baseTitles,
     policies,
     count,
     gib,
@@ -513,6 +515,7 @@ function App() {
     rate,
     coin,
   } = fmt;
+  const titles = [...baseTitles, payoutTitle(lang)];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
     [raw, lang],
@@ -523,6 +526,7 @@ function App() {
   const dark = s?.Config.Theme
     ? s.Config.Theme === "dark"
     : matchMedia("(prefers-color-scheme: dark)").matches;
+  const showPayouts = page === 5 && raw?.Config.Wizard === "dashboard";
   const issued = useRef(0);
   const applied = useRef(0);
   useEffect(() => {
@@ -534,7 +538,7 @@ function App() {
     async function check() {
       const n = ++issued.current;
       try {
-        const state = await request();
+        const state = await request(undefined, "", showPayouts);
         // Запоздалый опрос не должен отменять результат более свежего запроса.
         if (alive && n > applied.current) {
           applied.current = n;
@@ -561,7 +565,7 @@ function App() {
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
     };
-  }, [quit, switching]);
+  }, [quit, switching, showPayouts]);
   useEffect(() => {
     document.querySelector("main")?.scrollTo(0, 0);
   }, [page, view, raw?.Config.Advanced]);
@@ -579,7 +583,7 @@ function App() {
     wait(true);
     notify("");
     try {
-      const next = await request(cmd, value);
+      const next = await request(cmd, value, showPayouts);
       if (n === applied.current) {
         set(next);
         offline(false);
@@ -1836,6 +1840,18 @@ function App() {
                     stop={() => openAction("stopBaker")}
                     nodePanel={() => setView("node")}
                   />
+                ) : page === 5 ? (
+                  s.Payouts ? (
+                    <Payouts
+                      key={c.Network + ":" + c.Address}
+                      s={s}
+                      busy={busy}
+                      send={send}
+                      go={go}
+                    />
+                  ) : (
+                    <p role="status">{t("waiting")}</p>
+                  )
                 ) : (
                   [home, system, baker, journal, settings][page]
                 )}

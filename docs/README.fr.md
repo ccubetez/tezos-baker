@@ -99,7 +99,22 @@ Choisissez 24 heures, 7 jours ou 30 jours. Chaque cycle compte à sa date de fin
 2. Sélectionnez **Vérifier dans Temple**. Dans Chrome, vérifiez le réseau, le compte du délégué et les deux valeurs. Une seule opération `set_delegate_parameters` de **0 XTZ vers votre propre compte** doit apparaître, avec des frais de réseau. Mainnet exige une confirmation supplémentaire. Ne saisissez jamais votre phrase de récupération dans l’application.
 3. Après confirmation, consultez le cycle d’activation indiqué par le nœud local. Les paramètres précédents restent en vigueur jusque-là.
 
-Vous pouvez enregistrer une **commission de délégation** sur votre ordinateur pour planifier les versements (de 0 à 100 %, jusqu’à deux décimales). L’application ne publie pas ce taux sur la blockchain, ne calcule pas les versements et ne les effectue pas. La vue d’ensemble affiche la mise et la commission. Si vous activez TzKT, les récompenses des cycles terminés sont indiquées avant les versements aux délégants.
+La **commission de délégation** est enregistrée sur votre ordinateur. Modifier ce taux ne déclenche aucune opération sur le réseau. Le tableau de bord affiche les récompenses avant les paiements.
+
+## Paiements aux délégants
+
+**À partir de la version 0.2.4**, l’application calcule automatiquement les paiements pour les cycles terminés. **Vous validez chaque lot dans Temple.** Le réseau distribue séparément les récompenses de staking. Faites un premier essai sur Shadownet.
+
+1. Une fois le nœud synchronisé et le délégué actif, ouvrez **Paiements**. Enregistrez ici ou dans **Baker** la commission de délégation (de 0 à 100 %, avec deux décimales au maximum). Indiquez 0 % si vous ne prélevez aucune commission. Le taux en vigueur s’applique à chaque nouveau calcul, y compris pour les cycles antérieurs. Les montants déjà enregistrés restent inchangés.
+2. **Vérifiez les paiements antérieurs.** Sauvegardez le profil avant toute migration. Le registre local ne détecte pas les paiements effectués depuis une autre application ou un autre ordinateur. Indiquez le premier cycle impayé. Le dernier cycle terminé est proposé par défaut. Vous pouvez choisir parmi les 60 derniers cycles terminés.
+3. Réglez le **Paiement minimum** (1 XTZ par défaut). Les montants inférieurs se cumulent par bénéficiaire. Autorisez séparément l’envoi de l’adresse publique du baker et des empreintes des paiements à TzKT pour ce réseau, puis sélectionnez **Activer le calcul**.
+4. Vérifiez la **Répartition** du cycle et les soldes **À payer**. L’application répartit les récompenses de délégation au prorata des soldes délégués au moment de l’instantané du cycle, y compris la part du solde liquide du baker. Elle déduit votre commission de chaque part externe. Effectuez et consignez les paiements aux contrats KT1 manuellement en dehors de l’application.
+5. Sélectionnez **Vérifier les paiements**. Vérifiez le réseau, l’expéditeur, chaque bénéficiaire, les montants et le total du lot (40 bénéficiaires au maximum). Confirmez que ces paiements n’ont pas déjà été effectués. Sélectionnez **Ouvrir Temple** et revérifiez les informations dans Chrome avant de signer avec le portefeuille du délégué. La clé de consensus n’est pas nécessaire. Prévoyez les frais de réseau et les éventuels frais d’allocation de compte. Mainnet exige une confirmation supplémentaire.
+6. Dans **Historique des paiements**, attendez le statut **Payé**. Le statut **Envoyé** indique que Temple a renvoyé une empreinte. L’application vérifie l’opération auprès de TzKT et du nœud local. Pour exporter tout le tableau, cliquez sur **CSV** et choisissez un dossier. Les montants sont en mutez (1 XTZ = 1 000 000 mutez).
+
+**En cas de doute, ne renvoyez pas le paiement.** Laissez le calcul actif pour la vérification. Vérifiez les demandes ouvertes, l’historique de Temple et les opérations du réseau sélectionné. S’il manque l’empreinte de l’opération, saisissez uniquement celle de ce lot. Si l’empreinte est connue, la vérification reste obligatoire même en cas d’échec.
+
+Seul un lot sans empreinte peut être débloqué manuellement. Attendez au moins 10 minutes après la demande. Fermez les demandes ouvertes et assurez-vous que le paiement n’a abouti ni dans Temple ni sur la chaîne. Cochez alors la case, saisissez `NOT_PAID` et sélectionnez **Débloquer le lot**. Le verrouillage ne prend pas fin automatiquement. Une erreur peut entraîner un double paiement.
 
 ## Votre validateur fonctionne déjà sur une autre machine ?
 

@@ -114,6 +114,16 @@ func (c *Controller) setPayoutFeeLocked(value string) error {
 		(parts[2] != "" && !localPercent.MatchString(parts[2])) {
 		return invalidPayout
 	}
+	if c.s.Wallet.Busy {
+		return busy
+	}
 	cfg.PayoutFee = parts[2]
-	return c.save(cfg)
+	if cfg.PayoutFee == "" {
+		cfg.Payments.Enabled = false
+	}
+	if err := c.save(cfg); err != nil {
+		return err
+	}
+	c.refreshPayoutsLocked()
+	return nil
 }

@@ -26,14 +26,17 @@ BIND = dict(Payload='03c00bd8326e5360e90c9def401811c604605523afd4ecfa057d1045383
 SIGNATURE = 'edsigtYj61UZryL5fhmj8GuPjkzXCi5xEieuNS3SKKQ2YSD3KxnJY1WK3jbVdKmNCnBb2HsUwsThyWvCw6ftBVfWdjLdPhgiQv6'
 HASHES = {'bind':'onfYCj5ukLdadXBt5YHPrRsfN8doR2W72Vx7QirMB5AAX1uUFxy',
           'stake':'onfyr4vgnoo4RxAebKDty1qXMRwuigsgCuyigviKLAmRPaWRwdQ'}
-HASHES['policy'] = HASHES['stake']
+HASHES['policy'] = HASHES['payout'] = HASHES['stake']
+PAYOUT = dict(ID=hashlib.sha256(b'synthetic-batch-1').hexdigest(),Cycle=482,FeeBPS=525,Total="7000001",
+              Lines=[dict(Address="tz28gUB7pmGR8cVBTBMnDhQma18mWDbp6nyQ", Amount="1"),
+                     dict(Address="tz49NV6fKCpKSzaM9cUstHqPvwHHnw99bura", Amount="7000000")])
 POLICY = dict(Limit=2500001, Edge=35000001, PreviousLimit=0, PreviousEdge=1000000000,
               MaxLimit=9000000, Delay=5)
 RPC = 'https://rpc.shadownet.teztnets.com'
 CHAIN = 'NetXsqzbfFenSTS'
 MAIN_RPC = 'https://rpc.tzkt.io/mainnet'
 MAIN_CHAIN = 'NetXdQprcVkpaWU'
-CASES = ('bind','stake','wrong','refused','switched','rpc','tampered','guided','session','policy')
+CASES = ('bind','stake','wrong','refused','switched','rpc','tampered','guided','session','policy','payout')
 
 def emulator(case,rpc=RPC):
     config = dict(mode=case,addr=ADDR,pub=PUB,key=KEY,rpc=rpc,stakeHash=HASHES['stake'],signature=SIGNATURE)
@@ -62,9 +65,11 @@ def emulator(case,rpc=RPC):
         if (mode === "refused") return send("NOT_GRANTED",true,145);
         if (mode === "bind") return send({type:"SIGN_RESPONSE", signature},false,145);
       }
-      if (cmd.type === "OPERATION_REQUEST" && mode === "unknown-policy")
+      if (cmd.type === "OPERATION_REQUEST" && mode === "refused-payout")
+        return send("NOT_GRANTED",true,145);
+      if (cmd.type === "OPERATION_REQUEST" && ["unknown-policy","unknown-payout"].includes(mode))
         return send({type:"OPERATION_RESPONSE", opHash:"invalid"},false,145);
-      if (cmd.type === "OPERATION_REQUEST" && ["stake","policy"].includes(mode))
+      if (cmd.type === "OPERATION_REQUEST" && ["stake","policy","payout"].includes(mode))
         return send({type:"OPERATION_RESPONSE", opHash:stakeHash},false,145);
       throw Error("Unexpected request: " + cmd.type);
     });
@@ -76,7 +81,7 @@ class Fixture:
         self.commands = []
         self.errors = []
         self.switch_response = False
-        self.kind = case if case in ('stake','policy') else 'bind'
+        self.kind = case if case in ('stake','policy','payout') else 'bind'
         self.info = dict(Level=BIND['Level'], Cycle=483, Delay=2, PendingCycle=0,
                          Active=KEY if self.kind=='stake' else ADDR, Pending='', Balance='9329999216',
                          Staked='0', MinPower='6000000000', MinStake='600000000')
@@ -85,6 +90,8 @@ class Fixture:
                           PublicKey=PUB, Attempt=None, CanReset=False)
         if self.kind=='policy':
             self.state.update(Policy=POLICY.copy(),Intent='policy',KeyAddress='',PublicKey='')
+        if self.kind=='payout':
+            self.state.update(Payout=PAYOUT.copy(),Intent='payout',RPC=RPC,KeyAddress='',PublicKey='')
     def api(self, d):
         s,w = self.state,self.info
         cmd = d['Cmd']
@@ -99,6 +106,19 @@ class Fixture:
             s.update(Address=d['Manager'], Connected=True, Message='Temple подключён к делегату Shadownet.')
         elif cmd == 'disconnect':
             s.update(Connected=False, Message='Сеанс Temple отключён.')
+        elif self.kind=='payout' and cmd=='prepare':
+            assert s['Connected'] and not s['Busy'] and not a and not s.get('PayoutReadOnly'), d
+            expected=dict(Cmd='prepare',Kind='payout',ID=PAYOUT['ID'],Manager=ADDR,
+                          Active=w['Active'],Balance=w['Balance'],Staked=w['Staked'],Cycle=w['Cycle'])
+            if s['Chain']==MAIN_CHAIN: expected.update(MainnetConfirmed=True)
+            assert d==expected,d
+            s.update(Busy=True)
+        elif self.kind=='payout' and cmd in ('submitted','unknown','rejected'):
+            assert s['Busy'] and not a,d
+            expected=dict(Cmd=cmd,Manager=ADDR,ID=PAYOUT['ID'])
+            if cmd=='submitted': expected.update(Hash=HASHES['payout'])
+            assert d==expected,d
+            s.update(Busy=False,PayoutReadOnly=True)
         elif cmd == 'prepare':
             assert s['Connected'] and not s['Busy'] and not a, d
             assert d['Kind'] == self.kind and d['KeyAddress']==s['KeyAddress'], d
@@ -147,7 +167,11 @@ class Fixture:
         view = w if cmd not in ('injectBind','submitted','unknown','rejected','disconnect') else {k:type(v)() for k,v in w.items()}
         response = dict(s,Info={} if s.get('Intent')=='connect' else view)
         if cmd=='prepare' and self.switch_response:
-            if self.switch_response=='draft':
+            if self.switch_response=='payout':
+                response['Payout']=dict(PAYOUT,Lines=PAYOUT['Lines'][::-1])
+            elif self.switch_response=='total':
+                response['Payout']=dict(PAYOUT,Total='7000002')
+            elif self.switch_response=='draft':
                 response['Policy']=dict(POLICY,Edge=POLICY['Edge']+1)
             elif self.switch_response=='attempt':
                 response['Attempt']=dict(s['Attempt'],Policy=dict(POLICY,Limit=1))
@@ -347,7 +371,7 @@ def guided(browser, lang, intent, switch=False):
         assert p.evaluate('document.documentElement.lang') == lang
         assert 'Mainnet' in p.title()
         check_layout()
-        for other in ('stake','bind','policy'):
+        for other in ('stake','bind','policy','payout'):
             if other!=intent:
                 expect(tid(other)).to_have_count(0)
         tid('connect').click()
@@ -376,6 +400,13 @@ def guided(browser, lang, intent, switch=False):
         expect(dialog).to_contain_text('Mainnet')
         check_layout()
         tid('mainnet-confirm').check()
+        if intent=='payout':
+            for value in (ADDR, '482', '0.000001 XTZ', '7.000001 XTZ', '7 XTZ', *(l['Address'] for l in PAYOUT['Lines'])):
+                assert value in dialog.inner_text().replace(',','.'), (value,dialog.inner_text())
+            expect(dialog.locator('.payout-lines li')).to_have_count(2)
+            expect(tid('payout-confirm')).not_to_be_checked()
+            expect(tid('send')).to_be_disabled()
+            tid('payout-confirm').check()
         if intent=='policy':
             expect(dialog).to_contain_text(ADDR)
             expect(dialog).to_contain_text('0 XTZ')
@@ -393,9 +424,9 @@ def guided(browser, lang, intent, switch=False):
         tid(intent).click()
         expect(tid('send')).to_be_disabled()
         assert 'prepare' not in f.commands and len(requests())==1
-        if intent=='policy':
-            expect(tid('policy-confirm')).not_to_be_checked()
-            tid('policy-confirm').check()
+        if intent in ('policy','payout'):
+            expect(tid(intent+'-confirm')).not_to_be_checked()
+            tid(intent+'-confirm').check()
             expect(tid('send')).to_be_disabled()
         tid('mainnet-confirm').check()
         if switch:
@@ -406,13 +437,21 @@ def guided(browser, lang, intent, switch=False):
             assert len(requests())==1
             f.switch_response=False
             tid('refresh').click()
-            expect(tid(intent)).to_be_disabled()
+            if intent=='payout':
+                expect(tid(intent)).to_have_count(0)
+            else:
+                expect(tid(intent)).to_be_disabled()
             expect(tid('connect')).to_be_disabled()
         else:
             expect(p.locator('body')).to_contain_text(HASHES[intent])
             assert len(requests())==3, requests()
             assert requests()[1]['type']=='GET_CURRENT_PERMISSION_REQUEST'
             assert requests()[2]['type']==('OPERATION_REQUEST' if intent!='bind' else 'SIGN_REQUEST')
+            if intent=='payout':
+                lines=[dict(kind='transaction',to=l['Address'],amount=int(l['Amount']),mutez=True)
+                       for l in PAYOUT['Lines']]
+                assert requests()[2]==dict(type='OPERATION_REQUEST',sourcePkh=ADDR,opParams=lines),requests()[2]
+                expect(tid('payout-return')).to_be_visible()
             if intent=='policy':
                 op = dict(kind='transaction',to=ADDR,mutez=True,amount=0,
                           parameter=dict(entrypoint='set_delegate_parameters',value=dict(prim='Pair',args=[
@@ -479,6 +518,52 @@ def unknown_policy(browser):
     finally:
         p.close()
 
+def payout_shadow(browser,mode):
+    f=Fixture('payout')
+    if mode=='insufficient': f.info.update(Balance=PAYOUT['Total'])
+    if mode=='closed': f.state.update(PayoutReadOnly=True)
+    p=browser.new_page(viewport={'width':950,'height':770},service_workers='block',color_scheme='dark')
+    p.set_default_timeout(3900)
+    p.on('pageerror', lambda e: f.errors.append(str(e)))
+    p.route('**/*',f.route)
+    p.add_init_script(script=emulator(mode))
+    tid=p.get_by_test_id
+    try:
+        p.goto(ORIGIN+'/#'+TOKEN)
+        if mode=='closed':
+            expect(tid('payout-return')).to_be_visible()
+            expect(tid('connect')).to_have_count(0)
+            expect(tid('payout')).to_have_count(0)
+            assert not p.evaluate('window.__templeCalls')
+        else:
+            expect(tid('payout')).to_be_disabled()
+            expect(tid('mainnet-warning')).to_have_count(0)
+            tid('connect').click()
+            expect(tid('connect')).to_contain_text('Отключить')
+            if mode=='insufficient':
+                expect(tid('payout')).to_be_disabled()
+                assert 'prepare' not in f.commands
+            else:
+                tid('payout').click()
+                expect(tid('mainnet-confirm')).to_have_count(0)
+                expect(tid('send')).to_be_disabled()
+                tid('payout-confirm').check()
+                tid('send').click()
+                expect(tid('payout-return')).to_be_visible()
+                result={'payout':'submitted','switched':'rejected'}.get(mode,'unknown')
+                if result=='submitted': expect(p.locator('body')).to_contain_text(HASHES['payout'])
+                else: expect(p.get_by_role('alert')).to_be_visible()
+                tid('refresh').click()
+                expect(tid('payout')).to_have_count(0)
+                expect(tid('send')).to_have_count(0)
+                assert f.commands.count('prepare')==1 and f.commands.count(result)==1,f.commands
+                assert f.state.get('PayoutReadOnly')
+                assert p.evaluate('window.__templeCalls.filter(c=>c.type==="OPERATION_REQUEST").length')==int(mode!='switched')
+        assert not f.errors,f.errors
+        print('PASS payout',mode,f.commands,flush=True)
+    finally:
+        p.close()
+
 if __name__=='__main__':
     assert (DIST/'wallet.html').exists(),'Build the wallet UI first'
     with tempfile.TemporaryDirectory() as work, sync_playwright() as pw:
@@ -497,6 +582,13 @@ if __name__=='__main__':
                     for key in ('draft','attempt'):
                         guided(browser,'en','policy',switch=key)
                     unknown_policy(browser)
+                elif name=='payout':
+                    for lang in ('ru','en','es','fr','ja'):
+                        guided(browser,lang,'payout')
+                    for key in ('payout','total'):
+                        guided(browser,'en','payout',switch=key)
+                    for mode in ('payout','switched','refused-payout','unknown-payout','closed','insufficient'):
+                        payout_shadow(browser,mode)
                 elif name=='session':
                     guided(browser,'en','stake',switch=True)
                 else:

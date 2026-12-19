@@ -5,6 +5,7 @@ import (
 	"bufio"
 	"context"
 	_ "embed"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/url"
@@ -199,6 +200,15 @@ func ChooseFolder() (string, error) {
 
 // ChooseFolderContext закрывает диалог, если окно больше не ждёт ответа.
 func ChooseFolderContext(parent context.Context) (string, error) {
+	return chooseLocalFolder(parent, dialogText(chain.Current(), language.Load()))
+}
+func ChoosePayoutFolder(parent context.Context) (string, error) {
+	i := language.Load()
+	labels := dialogText(chain.Current(), i)
+	labels["folder"] = translation{"Выберите папку для отчёта о выплатах (CSV)", "Choose a folder for the payout report (CSV)", "Elige la carpeta para el informe de pagos (CSV)", "Choisissez un dossier pour le rapport de paiements (CSV)", "支払いレポート（CSV）の保存先を選択"}[i] + " · " + chain.Current().Title
+	return chooseLocalFolder(parent, labels)
+}
+func chooseLocalFolder(parent context.Context, labels map[string]string) (string, error) {
 	ctx, cancel := context.WithTimeout(parent, 3*time.Minute)
 	defer cancel()
 	var cmd *exec.Cmd
@@ -209,9 +219,10 @@ return POSIX path of (choose folder with prompt (item 1 of argv))
 on error number -128
 return ""
 end try
-end run`, dialogText(chain.Current(), language.Load())["folder"])
+end run`, labels["folder"])
 	} else {
-		cmd = exec.CommandContext(ctx, "/usr/bin/python3", "-I", "-c", linuxChooser, dialogArgs())
+		data, _ := json.Marshal(labels)
+		cmd = exec.CommandContext(ctx, "/usr/bin/python3", "-I", "-c", linuxChooser, string(data))
 	}
 	out, err := cmd.Output()
 	if err != nil {

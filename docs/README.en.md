@@ -99,7 +99,22 @@ Choose 24 hours, 7 days or 30 days. Each cycle counts when it ends. The chart sh
 2. Select **Review in Temple**. In Chrome, verify the network, delegate account and both values. Expect a single `set_delegate_parameters` transaction of **0 XTZ to the same account**, plus a network fee. Mainnet requires extra confirmation. Never enter your recovery phrase in the app.
 3. After approval, check the activation cycle reported by your local node. The previous settings apply until then.
 
-You can save a separate **delegation fee** locally for planning (0–100%, up to two decimal places). This setting does not update the blockchain, calculate payouts or send payments. The dashboard shows stake and commission. Optional TzKT totals cover completed cycles before delegator payouts.
+The **delegation fee** is stored locally. The dashboard shows gross rewards before payouts. Changing the fee does not submit an operation.
+
+## Delegator payouts
+
+**From 0.2.4**, Tezos Baker can calculate payouts automatically for completed cycles. **You approve each batch in Temple.** The Tezos protocol distributes staking rewards separately. Try the workflow on Shadownet first.
+
+1. With a synced node and an active delegate, open **Payouts**. Save the delegation fee here or under **Baker** (0–100%, up to two decimals). Enter 0% explicitly if you charge no fee. The current rate applies to every new calculation, including older cycles. Recorded amounts stay fixed.
+2. **Check previous payments first.** Back up your profile before migrating. The local ledger cannot detect payments made with other apps or on another computer. Choose the first unpaid cycle. The default is the last completed cycle and you can start up to 60 cycles back.
+3. Set the **Minimum payout** (default 1 XTZ). Smaller amounts carry over per recipient. Grant separate permission to share the baker’s public address and payout operation hashes with TzKT for this network and select **Enable calculation**.
+4. Check **Accruals** for a cycle and **Outstanding** for accumulated amounts. The app splits delegation rewards in proportion to delegated balances at the cycle snapshot, including the baker’s own liquid share. It deducts your fee from each external share. KT1 contracts require manual payment outside the app. Keep separate records for them.
+5. Select **Review payouts**. Check the network, source, each recipient and amount, and the total for up to 40 recipients. Confirm these amounts have not already been paid. Choose **Open Temple**, then verify the same details in Chrome before signing with the delegate’s wallet. No consensus key is needed. Leave funds for network fees and possible account allocation costs. Mainnet requires extra confirmation.
+6. In **Payout history**, wait for **Paid**. **Submitted** means Temple returned a hash. The app checks the operation against TzKT and your local node. To export a whole table, click **CSV** and choose a folder. Amounts are in mutez (1 XTZ = 1,000,000 mutez).
+
+**If the result is uncertain, do not resend.** Keep calculation enabled for verification. Check outstanding requests, Temple history and the selected network. If the hash is missing, enter only the hash for this exact batch. A known hash must be verified, even if the payment failed.
+
+Only a batch without a hash can be unlocked manually. Wait at least ten minutes after the request. Close all open requests and independently verify that no payment went through. Only then tick the checkbox, enter `NOT_PAID` and select **Unlock batch**. Time alone never unlocks the batch. An incorrect unlock can cause a duplicate payment.
 
 ## Already running a validator elsewhere?
 

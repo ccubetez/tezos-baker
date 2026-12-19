@@ -28,6 +28,7 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
+	Payments        payoutProfile `json:",omitzero"`
 	PayoutFee       string
 	Vault           vaultRef `json:",omitzero"`
 	Network, Wizard string
@@ -56,6 +57,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Payouts                             *PayoutState `json:",omitempty"`
 	Dashboard                           DashboardState
 	Unlock                              UnlockState
 	Language, NetworkName, Notification string
@@ -88,6 +90,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	payments                     payoutService
 	dashboard                    dashboardSession
 	unlock                       unlockSession
 	launch                       *launchAttempt
@@ -206,11 +209,18 @@ func (c *Controller) Close() {
 	c.wg.Wait()
 	c.guard.Close()
 }
-func (c *Controller) Read() State {
+func (c *Controller) Read() State { return c.ReadState(false) }
+
+// История с адресами нужна только при открытой вкладке выплат.
+func (c *Controller) ReadState(withPayouts bool) State {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
 	s := c.s
+	if withPayouts {
+		s.Payouts = c.payoutViewLocked()
+	}
+	s.Config.Payments = payoutProfile{}
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
 	s.Config.RewardsAddress = ""
@@ -260,10 +270,14 @@ func (c *Controller) save(cfg Config) error {
 	changed := cfg.Address != c.s.Config.Address || cfg.Network != c.s.Config.Network
 	if changed {
 		cfg.PayoutFee = ""
+		cfg.Payments = payoutProfile{}
 		cfg.RewardsAddress = ""
 	}
 	if err := platform.Store(c.home, "config.json", cfg); err != nil {
 		return fmt.Errorf("Сохранение настроек: %w", err)
+	}
+	if changed || cfg.Payments != c.s.Config.Payments || cfg.PayoutFee != c.s.Config.PayoutFee || cfg.WatchOnly != c.s.Config.WatchOnly {
+		c.clearPayoutsLocked()
 	}
 	if changed || cfg.RewardsAddress != c.s.Config.RewardsAddress {
 		c.clearRewardsLocked()
@@ -446,6 +460,8 @@ func (c *Controller) Do(cmd, value string) error {
 			c.s.Problem = ""
 		}
 		return nil
+	case "payoutSetup", "payoutRefresh", "payoutVerify", "payoutDismiss":
+		return c.payoutCommandLocked(cmd, value)
 	case "payoutFee":
 		return c.setPayoutFeeLocked(value)
 	case "dashboardMode":

@@ -549,3 +549,60 @@ dialog p + .warning {
     font-size: 13px;
   }
 }
+dialog.batch-dialog {
+  width: min(94vw, 700px);
+  max-width: 94vw;
+}
+.payout-from {
+  display: block;
+}
+.payout-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 0;
+  background: var(--bg);
+}
+.batch-dialog .payout-stats {
+  margin-top: 14px;
+}
+.payout-stats dd {
+  font-size: 17px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.payout-stats div:last-child {
+  color: var(--accent);
+  margin-left: auto;
+  text-align: right;
+}
+.payout-lines {
+  margin: 0 0 16px;
+  padding-left: 2.1em;
+  font-variant-numeric: tabular-nums;
+}
+.payout-lines li::marker {
+  font-size: 13px;
+  color: var(--muted);
+}
+.payout-lines li + li {
+  border-top: 1px solid var(--edge);
+}
+.payout-lines div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  gap: 4px 16px;
+}
+.payout-lines b {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 570px) {
+  .payout-stats div:last-child {
+    margin: 0;
+    width: 100%;
+    text-align: left;
+  }
+}

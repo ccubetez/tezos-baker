@@ -1,6 +1,42 @@
 // Localize only application-owned messages. Preserve system and Octez diagnostics.
 type Translations = readonly [en: string, es: string, fr: string, ja: string];
 const copy: Record<string, Translations> = {
+  "Данные выплат изменились. Обновите раздел «Выплаты» и проверьте пакет заново": [
+    "Payout information changed. Refresh Payouts and check the batch again.",
+    "Los pagos han cambiado. Actualiza Pagos y revisa el lote.",
+    "Les paiements ont changé. Actualisez les paiements et vérifiez le lot.",
+    "支払い内容が変わりました。支払い画面を更新して一括送金の内容を再確認してください。",
+  ],
+  "Не удалось проверить журнал выплат. Восстановите папку профиля из резервной копии и перезапустите приложение": [
+    "Could not verify the payout history. Restore the backed-up profile and restart.",
+    "No se pudo verificar el historial de pagos. Restaura la copia del perfil y reinicia.",
+    "Historique des paiements invérifiable. Restaurez le profil sauvegardé et redémarrez.",
+    "支払い履歴を確認できません。プロファイルをバックアップから復元して再起動してください。",
+  ],
+  "Недостаточно свободных XTZ для пакета и сетевых комиссий": [
+    "Insufficient liquid XTZ for this batch and network fees.",
+    "Saldo líquido insuficiente para el lote y las comisiones de red.",
+    "Solde disponible insuffisant pour le lot et les frais de réseau.",
+    "送金額とネットワーク手数料を支払うための XTZ が不足しています。",
+  ],
+  "Проверьте сеть, адрес, комиссию, минимум и первый завершённый цикл": [
+    "Check the network, address, fee, minimum and first completed cycle.",
+    "Revisa la red, la dirección, la comisión, el mínimo y el primer ciclo completado.",
+    "Vérifiez le réseau, l’adresse, la commission, le minimum et le premier cycle terminé.",
+    "ネットワーク、アドレス、手数料、最低金額、最初の完了サイクルを確認してください。",
+  ],
+  "Сохранение отчёта отменено": [
+    "Report export cancelled.",
+    "Se canceló la exportación.",
+    "Exportation annulée.",
+    "エクスポートをキャンセルしました。",
+  ],
+  "Не удалось сохранить CSV. Проверьте права на запись в выбранную папку": [
+    "Could not save CSV. Check write access to the selected folder.",
+    "No se pudo guardar el CSV. Comprueba los permisos de la carpeta.",
+    "Échec de l’enregistrement du CSV. Vérifiez les droits d’écriture dans le dossier.",
+    "CSV を保存できません。フォルダへの書き込み権限を確認してください。",
+  ],
   "Параметры стейкинга изменились или недоступны. Проверьте их в разделе «Бейкер» и откройте Temple заново": [
     "Staking settings changed or are unavailable. Check them in Baker and reopen Temple.",
     "Los ajustes de staking cambiaron o no están disponibles. Revísalos en Baker y vuelve a abrir Temple.",

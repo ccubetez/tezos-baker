@@ -11,7 +11,7 @@ const { outputFiles } = await build({
   format: "esm",
   bundle: true,
 });
-const { connect, disconnect, bind, stake, setPolicy, TempleError } =
+const { connect, disconnect, bind, stake, setPolicy, payout, TempleError } =
   await import(
     "data:text/javascript;base64," +
       Buffer.from(outputFiles[0].contents).toString("base64")
@@ -617,6 +617,127 @@ test("An invalid policy operation hash remains unconfirmed and is never retried"
       ? reply({ type: "OPERATION_RESPONSE", opHash: opHash.slice(0, -1) + "T" })
       : normal(req, reply);
   await assert.rejects(setPolicy(manager, policy), {
+    name: "TempleError",
+    cancelled: false,
+  });
+  assert.equal(
+    mock.requests.filter((q) => q.type === "OPERATION_REQUEST").length,
+    1,
+  );
+});
+
+// Эти адреса содержат по 20 байтов 0x04 и контрольную сумму каждого формата.
+const batch = {
+  ID: "a1".repeat(32),
+  Cycle: 482,
+  FeeBPS: 525,
+  Total: "7000006",
+  Lines: [
+    { Address: other, Amount: "7000000" },
+    { Address: "tz28gUB7pmGR8cVBTBMnDhQma18mWDbp6nyQ", Amount: "1" },
+    { Address: "tz3LhH8SidPxXEwUsSS3Des9PN2HH3kCYhEE", Amount: "2" },
+    { Address: "tz49NV6fKCpKSzaM9cUstHqPvwHHnw99bura", Amount: "3" },
+  ],
+};
+test("Пакет выплат содержит только явно проверенные переводы в микротезах", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  const clone = structuredClone(batch);
+  const request = payout(manager, clone);
+  clone.Lines[0].Amount = "1";
+  clone.Lines[1].Address = manager;
+  assert.equal(await request, opHash);
+  assert.deepEqual(mock.requests.slice(2), [
+    { type: "GET_CURRENT_PERMISSION_REQUEST" },
+    {
+      type: "OPERATION_REQUEST",
+      sourcePkh: manager,
+      opParams: batch.Lines.map((line) => ({
+        kind: "transaction",
+        to: line.Address,
+        mutez: true,
+        amount: Number(line.Amount),
+      })),
+    },
+  ]);
+});
+test("Ошибки в одной строке блокируют весь пакет до запроса к Temple", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  const invalid = [
+    null,
+    {},
+    [],
+    { ...batch, ID: "" },
+    { ...batch, ID: "a".repeat(63) },
+    { ...batch, ID: "z".repeat(64) },
+    { ...batch, Cycle: -1 },
+    { ...batch, Cycle: 1.2 },
+    { ...batch, FeeBPS: 10001 },
+    { ...batch, FeeBPS: -1 },
+    { ...batch, Total: 7000006 },
+    { ...batch, Total: "7000005" },
+    { ...batch, Total: "0", Lines: [] },
+    { ...batch, Lines: new Array(41) },
+    { ...batch, Lines: new Array(2) },
+    { ...batch, Kind: "stake" },
+    { ...batch, Lines: [...batch.Lines, null] },
+  ];
+  const { Address, Amount } = batch.Lines[1];
+  for (const row of [
+    { Address: manager },
+    { Address: other },
+    { Address: "KT1RJ6PbjHpwc3M5rw5s2Nbmefwbuwbdxton" },
+    { Address: Address.slice(0, -1) + "Z" },
+    { parameter: { prim: "Unit" } },
+    { Amount: 1 },
+    { Amount: "0" },
+    { Amount: "-1" },
+    { Amount: " 1" },
+    { Amount: "001" },
+    { Amount: "1.0" },
+    { Amount: "1e1" },
+  ]) {
+    const copy = structuredClone(batch);
+    copy.Lines[1] = { Address, Amount, ...row };
+    invalid.push(copy);
+  }
+  const unsafe = "9007199254740992";
+  invalid.push({
+    ...batch,
+    Total: unsafe,
+    Lines: [{ Address, Amount: unsafe }],
+  });
+  for (const b of invalid)
+    await assert.rejects(payout(manager, b), beforeSubmission);
+  assert.equal(mock.requests.length, 2);
+});
+test("Смена аккаунта, сети или выбор адреса для просмотра блокируют выплату", async (t) => {
+  const mock = extension(t);
+  await connect(null);
+  await assert.rejects(payout(manager, batch), beforeSubmission);
+  await connect(manager);
+  mock.permission = { pkh: other, rpc };
+  await assert.rejects(payout(manager, batch), beforeSubmission);
+  mock.permission = { pkh: manager, rpc };
+  await connect(manager);
+  mock.permission = { pkh: manager, rpc: liveRpc };
+  await assert.rejects(payout(manager, batch), beforeSubmission);
+  assert.ok(
+    mock.requests.every(
+      (r) => !["SIGN_REQUEST", "OPERATION_REQUEST"].includes(r.type),
+    ),
+  );
+});
+test("Ответ NOT_GRANTED после передачи выплат не снимает защиту от повтора", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  const normal = mock.send;
+  mock.send = (req, reply) =>
+    req.payload.type === "OPERATION_REQUEST"
+      ? reply("NOT_GRANTED", { error: true })
+      : normal(req, reply);
+  await assert.rejects(payout(manager, batch), {
     name: "TempleError",
     cancelled: false,
   });

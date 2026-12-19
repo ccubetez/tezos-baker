@@ -1,6 +1,7 @@
 // Native postMessage protocol in @temple-wallet/dapp 12 (client.ts, types.ts).
 // The Go service checks this exact RPC's chain ID on connect and prepare.
 // Pin it in Temple too, instead of inheriting the wallet's active network.
+import { type Payout, validPayout } from "./payout";
 import { validPolicy, type Policy } from "./policy";
 import { setNetworkName, t } from "./language";
 
@@ -119,6 +120,12 @@ type PolicyOperation = {
   };
 };
 
+type PayoutOperation = {
+  kind: "transaction";
+  to: string;
+  amount: number;
+  mutez: true;
+};
 type Request =
   | "PING"
   | {
@@ -132,7 +139,7 @@ type Request =
   | {
       type: "OPERATION_REQUEST";
       sourcePkh: string;
-      opParams: [StakeOperation | PolicyOperation];
+      opParams: [StakeOperation | PolicyOperation] | PayoutOperation[];
     };
 
 function request(attempt: Attempt, payload: Request): Promise<unknown> {
@@ -309,13 +316,13 @@ async function checkSession(attempt: Attempt, manager: string) {
 async function submitOperation(
   attempt: Attempt,
   manager: string,
-  op: StakeOperation | PolicyOperation,
+  op: StakeOperation | PolicyOperation | PayoutOperation[],
 ) {
   await checkSession(attempt, manager);
   const sent = await request(attempt, {
     type: "OPERATION_REQUEST",
     sourcePkh: manager,
-    opParams: [op],
+    opParams: Array.isArray(op) ? op : [op],
   });
   if (
     !record(sent) ||
@@ -490,5 +497,28 @@ export function setPolicy(manager: string, draft: Policy): Promise<string> {
         },
       },
     });
+  });
+}
+
+// Проверяем Base58Check каждого адреса до обращения к Temple. В память
+// запроса копируем только адрес и количество микротезов до первого await.
+export function payout(manager: string, batch: Payout): Promise<string> {
+  return exclusive(async (attempt) => {
+    if (!validPayout(manager, batch)) throw new TempleError(t("changed"));
+    const transfers: PayoutOperation[] = batch.Lines.map(
+      ({ Address, Amount }) => ({
+        kind: "transaction",
+        to: Address,
+        amount: Number(Amount),
+        mutez: true,
+      }),
+    );
+    if (
+      !(await Promise.all(transfers.map((op) => validAddress(op.to)))).every(
+        Boolean,
+      )
+    )
+      throw new TempleError(t("badRecipient"));
+    return submitOperation(attempt, manager, transfers);
   });
 }

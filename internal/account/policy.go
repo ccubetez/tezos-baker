@@ -135,8 +135,7 @@ func externalCount(raw json.RawMessage, self string, stakers bool) int64 {
 			return -1
 		}
 		// Контракты KT1 могут делегировать, но не могут стейкать.
-		contract := !stakers && len(address) == 36 && address[:3] == "KT1" &&
-			bytes.HasPrefix(checked58(address, 23), []byte{2, 90, 121})
+		contract := !stakers && ValidContract(address)
 		if seen[address] || !(contract || Valid(address)) {
 			return -1
 		}

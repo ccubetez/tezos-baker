@@ -26,8 +26,10 @@ import {
   disconnect,
   stake,
   setPolicy,
+  payout,
   TempleError,
 } from "./temple";
+import { type Payout, validPayout, payoutIdentity } from "./payout";
 import { type Policy, validPolicy, samePolicy, policyIdentity } from "./policy";
 import { mutez, xtz as displayAmount } from "./amount";
 import { language, setLanguage, setNetworkName, t } from "./language";
@@ -57,6 +59,8 @@ type Attempt = {
   Status: string;
 };
 type View = {
+  Payout?: Payout;
+  PayoutReadOnly?: boolean;
   Policy?: Policy;
   PolicyReadOnly?: boolean;
   Bind?: BindPlan;
@@ -65,7 +69,7 @@ type View = {
   PublicKey: string;
   Chain: string;
   RPC?: string;
-  Intent?: "" | Kind | "connect";
+  Intent?: "" | Kind | "connect" | "payout";
   Language?: string;
   Info: Info;
   Attempt: Attempt | null;
@@ -74,7 +78,7 @@ type View = {
   Busy: boolean;
   Message: string;
 };
-type Review = { kind: Kind; amount: string; view: View };
+type Review = { kind: Kind | "payout"; amount: string; view: View };
 const xtz = (amount: string) => displayAmount(amount, language);
 function NetworkBadge({ view }: { view: View }) {
   const { name } = networkFor(view.Chain, view.RPC);
@@ -102,6 +106,19 @@ function validate(v: View, cmd: string) {
   if (!session) setLanguage(v.Language);
   const policy = v.Intent === "policy";
   const attempt = v.Attempt;
+  const paying = v.Intent === "payout";
+  if (paying) {
+    if (
+      !validPayout(v.Address, v.Payout) ||
+      !v.RPC ||
+      v.KeyAddress !== "" ||
+      v.PublicKey !== "" ||
+      v.Bind != null ||
+      attempt != null ||
+      (v.PayoutReadOnly !== undefined && typeof v.PayoutReadOnly !== "boolean")
+    )
+      invalidate();
+  } else if (v.Payout != null || v.PayoutReadOnly) invalidate();
   if (policy) {
     if (
       !validPolicy(v.Policy) ||
@@ -130,16 +147,19 @@ function validate(v: View, cmd: string) {
     v.KeyAddress,
     v.PublicKey,
     v.Policy && policyIdentity(v.Policy),
+    v.Payout && payoutIdentity(v.Payout),
   ]);
   const select = v.Intent === "connect";
   if (
     (session ? session !== identity : cmd !== "info") ||
-    !["", "bind", "stake", "connect", "policy"].includes(v.Intent ?? "") ||
+    !["", "bind", "stake", "connect", "policy", "payout"].includes(
+      v.Intent ?? "",
+    ) ||
     (!select && !v.Address) ||
     (current && current !== v.Address) ||
     !!v.KeyAddress !== !!v.PublicKey ||
     (v.KeyAddress && v.Address === v.KeyAddress) ||
-    (!select && !policy && v.Intent !== "stake" && !v.KeyAddress)
+    (!select && !policy && !paying && v.Intent !== "stake" && !v.KeyAddress)
   )
     invalidate();
   if (!session) {
@@ -274,6 +294,37 @@ function PolicyParameters({ policy: p }: { policy: Policy }) {
     </code>
   );
 }
+function PayoutDetails({ batch: b }: { batch: Payout }) {
+  return (
+    <>
+      <dl className="payout-stats">
+        <div>
+          <dt>{t("payoutCycle")}</dt>
+          <dd>{b.Cycle}</dd>
+        </div>
+        <div>
+          <dt>{t("recipients")}</dt>
+          <dd>{b.Lines.length}</dd>
+        </div>
+        <div>
+          <dt>{t("payoutTotal")}</dt>
+          <dd>{xtz(b.Total)}</dd>
+        </div>
+      </dl>
+      <ol className="payout-lines" aria-label={t("recipients")}>
+        {b.Lines.map(({ Address, Amount }) => (
+          <li key={Address}>
+            <div>
+              <code>{Address}</code>
+              <b>{xtz(Amount)}</b>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
 function ReviewDialog({
   review,
   onBack,
@@ -291,12 +342,18 @@ function ReviewDialog({
   }, []);
   const { view: v, amount, kind } = review;
   const isBind = kind === "bind";
+  const batch = kind === "payout" ? v.Payout : undefined;
   const policy = kind === "policy" ? v.Policy : undefined;
   const [accepted, accept] = useState(false);
   const mainnet = networkFor(v.Chain, v.RPC).name === "Mainnet";
   const [confirmed, confirm] = useState(false);
   return (
-    <dialog ref={dialog} onCancel={onBack} aria-labelledby="review">
+    <dialog
+      className={batch ? "batch-dialog" : undefined}
+      ref={dialog}
+      onCancel={onBack}
+      aria-labelledby="review"
+    >
       <div className="line">
         <NetworkBadge view={v} />
         <button aria-label={t("close")} className="icon" onClick={onBack}>
@@ -304,81 +361,99 @@ function ReviewDialog({
         </button>
       </div>
       <h2 id="review">
-        {isBind
-          ? t("assignQuestion")
-          : policy
-            ? t("policyQuestion")
-            : t("stakeQuestion", { amount: xtz(amount) })}
+        {batch
+          ? t("payoutQuestion")
+          : isBind
+            ? t("assignQuestion")
+            : policy
+              ? t("policyQuestion")
+              : t("stakeQuestion", { amount: xtz(amount) })}
       </h2>
-      {policy ? (
-        <PolicyDetails policy={policy} cycle={v.Info.Cycle} />
+      {batch ? (
+        <>
+          <small>{t("delegate")} · source</small>
+          <code className="payout-from">{v.Address}</code>
+          <PayoutDetails batch={batch} />
+        </>
       ) : (
-        <p>{isBind ? t("bindReview") : t("stakeReview")}</p>
+        <>
+          {policy ? (
+            <PolicyDetails policy={policy} cycle={v.Info.Cycle} />
+          ) : (
+            <p>{isBind ? t("bindReview") : t("stakeReview")}</p>
+          )}
+          <dl>
+            <dt>{t("opType")}</dt>
+            <dd>
+              <code>
+                {isBind
+                  ? "update_consensus_key"
+                  : policy
+                    ? "transaction · set_delegate_parameters"
+                    : "transaction · stake · Unit"}
+              </code>
+            </dd>
+            <dt>{isBind ? t("delegate") + " · source" : t("both")}</dt>
+            <dd>
+              <code>{v.Address}</code>
+            </dd>
+            {isBind ? (
+              <>
+                <dt>{t("pub")} · pk</dt>
+                <dd>
+                  <code>{v.PublicKey}</code>
+                </dd>
+                <dt>{t("keyAddress")}</dt>
+                <dd>
+                  <code>{v.KeyAddress}</code>
+                </dd>
+                <dt>{t("fee")} · fee</dt>
+                <dd>{xtz("2000")} · 2000 mutez</dd>
+                <dt>{t("limits")} · gas / storage</dt>
+                <dd>15000 / 0</dd>
+              </>
+            ) : policy ? (
+              <>
+                <dt>{t("amount")} · amount</dt>
+                <dd>0 XTZ · 0 mutez</dd>
+                <dt>parameter · value</dt>
+                <dd>
+                  <PolicyParameters policy={policy} />
+                </dd>
+              </>
+            ) : (
+              <>
+                <dt>{t("amount")} · amount</dt>
+                <dd>
+                  {xtz(amount)} · {amount} mutez
+                </dd>
+                <dt>{t("remain")}</dt>
+                <dd>{xtz(String(BigInt(v.Info.Balance) - BigInt(amount)))}</dd>
+              </>
+            )}
+          </dl>
+          {isBind && <p>{t("bindInfo")}</p>}
+        </>
       )}
-      <dl>
-        <dt>{t("opType")}</dt>
-        <dd>
-          <code>
-            {isBind
-              ? "update_consensus_key"
-              : policy
-                ? "transaction · set_delegate_parameters"
-                : "transaction · stake · Unit"}
-          </code>
-        </dd>
-        <dt>{isBind ? t("delegate") + " · source" : t("both")}</dt>
-        <dd>
-          <code>{v.Address}</code>
-        </dd>
-        {isBind ? (
-          <>
-            <dt>{t("pub")} · pk</dt>
-            <dd>
-              <code>{v.PublicKey}</code>
-            </dd>
-            <dt>{t("keyAddress")}</dt>
-            <dd>
-              <code>{v.KeyAddress}</code>
-            </dd>
-            <dt>{t("fee")} · fee</dt>
-            <dd>{xtz("2000")} · 2000 mutez</dd>
-            <dt>{t("limits")} · gas / storage</dt>
-            <dd>15000 / 0</dd>
-          </>
-        ) : policy ? (
-          <>
-            <dt>{t("amount")} · amount</dt>
-            <dd>0 XTZ · 0 mutez</dd>
-            <dt>parameter · value</dt>
-            <dd>
-              <PolicyParameters policy={policy} />
-            </dd>
-          </>
-        ) : (
-          <>
-            <dt>{t("amount")} · amount</dt>
-            <dd>
-              {xtz(amount)} · {amount} mutez
-            </dd>
-            <dt>{t("remain")}</dt>
-            <dd>{xtz(String(BigInt(v.Info.Balance) - BigInt(amount)))}</dd>
-          </>
-        )}
-      </dl>
-      {isBind && <p>{t("bindInfo")}</p>}
       <p className="warning">
-        {isBind ? t("bindRisk") : policy ? t("policyFee") : t("stakeRisk")}{" "}
+        {batch
+          ? t("payoutFee")
+          : isBind
+            ? t("bindRisk")
+            : policy
+              ? t("policyFee")
+              : t("stakeRisk")}{" "}
         {t("decline")}
       </p>
-      {policy && (
+      {(batch || policy) && (
         <label className="check">
           <input
             type="checkbox"
-            data-testid="policy-confirm"
+            data-testid={batch ? "payout-confirm" : "policy-confirm"}
             checked={accepted}
             onChange={(e) => accept(e.target.checked)}
           />
-          {t("policyCheck")}
+          {batch ? t("payoutCheck") : t("policyCheck")}
         </label>
       )}
       {mainnet && (
@@ -398,9 +473,11 @@ function ReviewDialog({
         </button>
         <button
           data-testid="send"
-          disabled={(mainnet && !confirmed) || (!!policy && !accepted)}
+          disabled={
+            (mainnet && !confirmed) || (!!(policy || batch) && !accepted)
+          }
           onClick={() => {
-            if (!policy || accepted) onSend(confirmed);
+            if ((!policy && !batch) || accepted) onSend(confirmed);
           }}
         >
           {isBind ? t("signSend") : t("continue")} <ArrowUpRight />
@@ -420,6 +497,7 @@ function App() {
   const [offline, networkError] = useState("");
   const [checked, verify] = useState("");
   const [hash, setHash] = useState("");
+  const [payoutUsed, closePayout] = useState(false);
   const lock = useRef(false);
   const reading = useRef(false);
   const generation = useRef(0);
@@ -432,6 +510,10 @@ function App() {
     }
     if (
       v.Info.Level <= 0 ||
+      (v.Payout &&
+        (!Number.isSafeInteger(v.Info.Level) ||
+          !Number.isSafeInteger(v.Info.Cycle) ||
+          v.Info.Cycle <= v.Payout.Cycle)) ||
       (v.Policy &&
         (!Number.isSafeInteger(v.Info.Cycle) ||
           v.Info.Cycle < 0 ||
@@ -442,6 +524,7 @@ function App() {
     )
       throw new RequestError(t("nodeFail"));
     if (v.Intent === "policy" && v.Attempt?.Hash) setHash(v.Attempt.Hash);
+    if (v.PayoutReadOnly) closePayout(true);
     setView(v);
     showReview((old) => {
       if (!old) return null;
@@ -450,6 +533,7 @@ function App() {
         !v.Attempt &&
         !v.Busy &&
         !v.PolicyReadOnly &&
+        !v.PayoutReadOnly &&
         old.view.PublicKey === v.PublicKey &&
         old.view.KeyAddress === v.KeyAddress &&
         w.Pending === v.Info.Pending &&
@@ -537,6 +621,77 @@ function App() {
       throw e;
     }
   }
+  // Отправляем только ранее сверенный пакет. На сервер возвращаем его
+  // идентификатор, без адресов и сумм. После prepare повторов из вкладки нет.
+  async function sendPayout(v: View, mainnet: boolean) {
+    const Manager = v.Address,
+      b = v.Payout,
+      w = v.Info;
+    if (
+      v.Intent !== "payout" ||
+      !validPayout(Manager, b) ||
+      v.PayoutReadOnly ||
+      payoutUsed ||
+      !v.Connected ||
+      v.Busy ||
+      !connected ||
+      !view?.Connected ||
+      view.PayoutReadOnly ||
+      view.Busy ||
+      w.Cycle <= b.Cycle ||
+      BigInt(w.Balance) <= BigInt(b.Total)
+    )
+      invalidate();
+    closePayout(true);
+    const ID = b.ID;
+    const fresh = await call("prepare", {
+      ...(mainnet ? { MainnetConfirmed: true } : {}),
+      Manager,
+      Kind: "payout",
+      ID,
+      Active: w.Active,
+      Balance: w.Balance,
+      Staked: w.Staked,
+      Cycle: w.Cycle,
+    });
+    if (
+      !fresh.Connected ||
+      !fresh.Busy ||
+      fresh.PayoutReadOnly ||
+      fresh.Address !== Manager ||
+      fresh.Info.Level < w.Level ||
+      fresh.Info.Cycle !== w.Cycle ||
+      fresh.Info.Balance !== w.Balance ||
+      fresh.Info.Staked !== w.Staked ||
+      fresh.Info.Active !== w.Active ||
+      fresh.Info.Pending !== w.Pending ||
+      leaving
+    )
+      throw new RequestError(t("changed"));
+    update(fresh);
+    working(t("review"));
+    let Hash: string;
+    try {
+      Hash = await payout(Manager, b);
+    } catch (error) {
+      // NOT_GRANTED после передачи может означать таймаут. Снимем
+      // резерв только при доказанном отсутствии запроса к кошельку.
+      const cmd =
+        error instanceof TempleError && error.cancelled
+          ? "rejected"
+          : "unknown";
+      await call(cmd, { Manager, ID }).catch(() => {});
+      throw error;
+    }
+    setHash(Hash);
+    try {
+      const sent = await call("submitted", { Manager, ID, Hash });
+      if (!sent.PayoutReadOnly || sent.Busy)
+        throw new RequestError(t("lostHash"));
+    } catch {
+      throw new RequestError(t("lostHash"));
+    }
+  }
   async function send({ kind, amount, view: v }: Review, confirmed: boolean) {
     const mainnet = networkFor(v.Chain, v.RPC).name === "Mainnet";
     if (
@@ -551,6 +706,7 @@ function App() {
       invalidate();
     showReview(null);
     setHash("");
+    if (kind === "payout") return sendPayout(v, mainnet);
     const Manager = v.Address;
     const fresh = await call("prepare", {
       ...(mainnet ? { MainnetConfirmed: true } : {}),
@@ -641,7 +797,10 @@ function App() {
 
   const v = view;
   const w = v?.Info;
-  const readOnly = v?.Intent === "policy" && (v.PolicyReadOnly || !!hash);
+  const batch = v?.Intent === "payout" ? v.Payout : undefined;
+  const readOnly = batch
+    ? v?.PayoutReadOnly || payoutUsed || !!hash
+    : v?.Intent === "policy" && (v.PolicyReadOnly || !!hash);
   const select = v?.Intent === "connect";
   const mainnet = v && networkFor(v.Chain, v.RPC).name === "Mainnet";
   const a = v?.Attempt;
@@ -683,15 +842,17 @@ function App() {
             {v && !select && (
               <>
                 <h1>
-                  {v.Intent === "policy"
-                    ? t("policy")
-                    : v.Intent === "stake"
-                      ? t("staking")
-                      : v.Intent === "bind"
-                        ? t("assignment")
-                        : t("setup")}
+                  {batch
+                    ? t("payout")
+                    : v.Intent === "policy"
+                      ? t("policy")
+                      : v.Intent === "stake"
+                        ? t("staking")
+                        : v.Intent === "bind"
+                          ? t("assignment")
+                          : t("setup")}
                 </h1>
-                {!readOnly && <p>{t("separate")}</p>}
+                {!readOnly && <p>{batch ? t("payoutInfo") : t("separate")}</p>}
               </>
             )}
           </div>
@@ -879,14 +1040,20 @@ function App() {
           ) : readOnly ? (
             <section
               className="result"
-              data-testid="policy-return"
+              data-testid={batch ? "payout-return" : "policy-return"}
               aria-live="polite"
             >
               <h3>
                 <ShieldCheck />
-                {t("policy")}
+                {batch ? t("payout") : t("policy")}
               </h3>
-              <p>{t("policyReturn")}</p>
+              <p>
+                {batch
+                  ? busy
+                    ? t("keepOpen")
+                    : t("payoutReturn")
+                  : t("policyReturn")}
+              </p>
               {hash && <Code value={hash} />}
             </section>
           ) : hash ? (
@@ -902,6 +1069,29 @@ function App() {
           ) : null}
           {!readOnly && !(v.Intent && hash && !a) && (
             <div className="cards">
+              {batch && (
+                <section>
+                  <PayoutDetails batch={batch} />
+                  <p className="warning">{t("payoutFee")}</p>
+                  {BigInt(w.Balance) <= BigInt(batch.Total) && (
+                    <p role="alert" className="invalid">
+                      {t("payoutBalance")}
+                    </p>
+                  )}
+                  <button
+                    data-testid="payout"
+                    disabled={
+                      disabled || BigInt(w.Balance) <= BigInt(batch.Total)
+                    }
+                    onClick={() =>
+                      showReview({ kind: "payout", amount: "", view: v })
+                    }
+                  >
+                    {t("payoutReview")}
+                    <ChevronRight />
+                  </button>
+                </section>
+              )}
               {v.Intent === "policy" && v.Policy && !a && (
                 <section>
                   <h2>{t("policyTitle")}</h2>

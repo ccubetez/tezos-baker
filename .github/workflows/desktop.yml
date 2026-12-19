@@ -74,6 +74,7 @@ jobs:
           python scripts/unlock-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/dashboard-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/policy-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
+          python scripts/payout-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/wallet-smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -105,9 +106,9 @@ jobs:
         if: runner.os == 'macOS'
         with:
           go-version-file: go.mod
-      - name: Check macOS frameworks and simulated Keychain
+      - name: Check macOS frameworks, payout storage and simulated Keychain
         if: runner.os == 'macOS'
-        run: CGO_ENABLED=0 go test -buildvcs=false ./internal/vault ./internal/resources
+        run: CGO_ENABLED=0 go test -buildvcs=false ./internal/vault ./internal/resources ./internal/payouts
       - name: Run the packaged binary with an empty profile
         run: |
           (cd release && shasum -a 256 -c SHA256SUMS.txt)

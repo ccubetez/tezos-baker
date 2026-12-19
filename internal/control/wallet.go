@@ -16,6 +16,7 @@ import (
 	"baker/internal/account"
 	"baker/internal/chain"
 	"baker/internal/octez"
+	"baker/internal/payouts"
 	"baker/internal/platform"
 )
 
@@ -26,8 +27,10 @@ type WalletStatus struct {
 	Cycle, PendingCycle       int64
 }
 type WalletView struct {
-	PolicyReadOnly        bool         `json:",omitempty"`
-	Policy                *PolicyDraft `json:",omitempty"`
+	Payout                *WalletPayout `json:",omitempty"`
+	PayoutReadOnly        bool          `json:",omitempty"`
+	PolicyReadOnly        bool          `json:",omitempty"`
+	Policy                *PolicyDraft  `json:",omitempty"`
 	Language, Intent, RPC string
 	WalletStatus
 	Chain, KeyAddress, PublicKey string
@@ -45,6 +48,7 @@ type WalletAction struct {
 	Cycle                               int64
 }
 type walletSession struct {
+	payout                    *payouts.Batch
 	policy                    PolicyDraft
 	recovery                  bool
 	intent                    string
@@ -88,7 +92,7 @@ func (c *Controller) walletReadyForLocked(intent string) bool {
 	if rep == nil || rep.Address != st.Config.Address || !account.Valid(rep.Address) || rep.Delegate != "active" || rep.Forbidden {
 		return false
 	}
-	if intent == "policy" {
+	if intent == "policy" || intent == "payout" {
 		return c.policyReadyLocked()
 	}
 	if intent == "stake" && st.LocalKey.Address == "" && st.LocalKey.PublicKey == "" && st.LocalKey.State == "none" {
@@ -100,6 +104,9 @@ func (c *Controller) StartWallet(id string) error { return c.StartWalletFor(id, 
 func (c *Controller) StartWalletFor(id, intent string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if strings.HasPrefix(intent, "payout:") {
+		return c.startPayoutLocked(id, strings.TrimPrefix(intent, "payout:"))
+	}
 	var draft PolicyDraft
 	var recovery bool
 	if intent == "policy" || strings.HasPrefix(intent, "policy:") {
@@ -330,6 +337,10 @@ func validatePrepare(w account.WalletInfo, d WalletAction, key string) error {
 func (c *Controller) WalletCall(ctx context.Context, id string, d WalletAction) (WalletView, error) {
 	c.mu.Lock()
 	intent, lang, draft := c.wallet.intent, c.s.Language, c.wallet.policy
+	if intent == "payout" {
+		c.mu.Unlock()
+		return c.payoutCall(ctx, id, d)
+	}
 	live := c.walletValidLocked(id)
 	c.mu.Unlock()
 	if !live {
@@ -337,6 +348,9 @@ func (c *Controller) WalletCall(ctx context.Context, id string, d WalletAction) 
 	}
 	var view WalletView
 	var err error
+	if d.Kind == "payout" {
+		return WalletView{}, payoutChanged
+	}
 	if intent == "connect" {
 		view, err = c.connectAddress(ctx, id, d)
 	} else {
