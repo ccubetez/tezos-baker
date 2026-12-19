@@ -121,6 +121,8 @@ func (a *app) handler() http.Handler {
 			time.AfterFunc(250*time.Millisecond, a.quit)
 		case "openTemple":
 			err = a.openTempleFor(action.Value)
+		case "diagnosticExport":
+			err = a.ctrl.ExportDiagnostics(r.Context(), action.Value)
 		case "payoutCSV":
 			err = a.ctrl.ExportPayouts(r.Context(), action.Value)
 		case "choose":

@@ -705,6 +705,11 @@ form {
     width: 190px;
     padding-inline: 9px;
   }
+  aside button {
+    font-size: 14px;
+    padding-inline: 9px;
+    gap: 9px;
+  }
   .pair {
     grid-template-columns: minmax(0, 1.23fr) minmax(0, 1fr);
     gap: 14px;
@@ -1084,6 +1089,26 @@ dialog details small {
   height: 7px;
   flex: 0 0 7px;
   border-radius: 50%;
+}
+@media (max-width: 1030px) {
+  aside nav button {
+    position: relative;
+  }
+  aside .updateDot {
+    position: absolute;
+    top: calc(50% - 11px);
+    left: 23px;
+    box-shadow: 0 0 0 2px var(--paper);
+  }
+  aside .selected .updateDot {
+    box-shadow: 0 0 0 2px var(--bluebg);
+  }
+}
+@media (max-width: 680px) {
+  aside .updateDot {
+    top: 6px;
+    left: calc(50% + 6px);
+  }
 }
 @media (min-width: 681px) and (max-height: 810px) {
   aside {

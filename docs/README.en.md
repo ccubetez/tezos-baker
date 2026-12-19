@@ -138,9 +138,17 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker 0.2.6 targets Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker 0.2.6 and 0.2.7 both support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
+
+## Diagnostics
+
+**From 0.2.7**, open **Diagnostics** in the sidebar. Checks run at startup, every 30 seconds and after an Octez update, even with Watchdog off.
+
+1. Select **Check now** to refresh the results. If an attestation was missed, a service issue seen at the same time is a clue. It may have a different cause.
+2. Where available, select **Fix automatically**, review the action and confirm. The app can retry a Tezos or DAL node that stopped unexpectedly or restore sleep prevention under your existing settings. It respects manual stops. Diagnostics never starts the baker or grants permission to sign. Set up [Watchdog](#watchdog-and-telegram) separately for unattended recovery.
+3. Choose **Save report** and select a folder. The JSON file stays on your computer. It excludes wallet addresses, keys, passwords, file paths and raw logs. Review it before sharing.
 
 ## Already running a validator elsewhere?
 

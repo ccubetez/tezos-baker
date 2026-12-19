@@ -60,6 +60,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Diagnostics                         DiagnosticState
 	Updates                             UpdateState
 	Watchdog                            WatchdogState
 	Telegram                            TelegramState
@@ -96,6 +97,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	health                       diagnosticSession
 	updates                      updateSession
 	watch                        watchSession
 	alerts                       alertSession
@@ -175,6 +177,8 @@ func New(home string) (*Controller, error) {
 	c.injectBind = account.InjectBind
 	c.s.Metrics.NodeBytes = -1
 	c.detect()
+	c.health.request = make(chan struct{}, 1)
+	c.health.probe = probeHealth
 	return c, nil
 }
 func (c *Controller) detect() {
@@ -193,6 +197,7 @@ func (c *Controller) StartAtLogin()         { c.start(true, true) }
 func (c *Controller) start(background, login bool) {
 	c.spawn(func() { c.dashboard.history.Run(c.ctx) })
 	c.spawn(c.monitorPower)
+	c.spawn(c.monitorDiagnostics)
 	c.spawn(c.connection)
 	c.spawn(c.monitorHead)
 	c.spawn(c.monitorStorage)
@@ -238,6 +243,7 @@ func (c *Controller) ReadState(withPayouts bool) State {
 	s.Telegram = c.telegramStateLocked()
 	s.Watchdog = c.watchStateLocked()
 	s.Updates = c.updateViewLocked()
+	s.Diagnostics = c.diagnosticViewLocked(time.Now())
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
 	s.Config.RewardsAddress = ""
@@ -313,6 +319,7 @@ func (c *Controller) save(cfg Config) error {
 	}
 	if changed || cfg.Root != prev.Root || cfg.WatchOnly != prev.WatchOnly || cfg.NodeFolder != prev.NodeFolder {
 		c.stopAlertsLocked()
+		c.resetDiagnosticsLocked()
 		c.watchResetLocked()
 	} else if c.watch.grant != nil && (cfg.Vault != prev.Vault || !cfg.Recovery) {
 		c.watchDisarmLocked("disarmed")
@@ -438,6 +445,8 @@ func (c *Controller) Do(cmd, value string) error {
 		return errors.New("В режиме наблюдения подпись отключена")
 	}
 	switch cmd {
+	case "diagnosticCheck", "diagnosticRepair":
+		return c.diagnosticCommandLocked(cmd, value)
 	case "watchdog", "watchRecovery", "watchArm":
 		return c.watchCommandLocked(cmd, value)
 	case "telegramSet", "telegramTest", "telegramToggle", "telegramForget":
@@ -447,6 +456,7 @@ func (c *Controller) Do(cmd, value string) error {
 			return notReady
 		}
 		if (cmd != "cancelLaunch" || c.launch != nil) && (cmd != "stopSigner" || c.stopSigning == nil || c.launch != nil) {
+			c.diagnosticManualLocked(cmd)
 			c.watchManualLocked(cmd)
 			if c.unlock.busy {
 				c.s.LaunchNonce = rand.Text()
@@ -679,6 +689,12 @@ func (c *Controller) beginTaskLocked(task string) error {
 	if task == "node" && c.s.Config.Watchdog {
 		c.watchStopLocked(false)
 	}
+	if task == "node" {
+		c.health.nodeFailure = ""
+		c.invalidateProbeLocked()
+		c.health.bakerFailure = false
+		c.health.dalFailure = false
+	}
 	c.s.Try = 0
 	c.s.Phase = "starting"
 	c.s.Step = ""
@@ -807,6 +823,14 @@ func (c *Controller) work(ctx context.Context, task, root string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	cancelled := ctx.Err() != nil
+	if task == "node" && !cancelled && err != nil {
+		c.invalidateProbeLocked()
+		c.health.nodeFailure = "stopped"
+		if errors.Is(err, octez.ErrWrongChain) {
+			c.health.nodeFailure = "wrong"
+		}
+	}
+	signal(c.health.request)
 	if task == "node" && !cancelled && err != nil && c.s.Config.Watchdog {
 		if errors.Is(err, octez.ErrWrongChain) {
 			c.watchBlockedLocked(time.Now(), "changed")
@@ -904,6 +928,7 @@ func checkSpace(free, required int64) error {
 
 func (c *Controller) wakeLocked() {
 	c.watchWakeLocked(time.Now())
+	c.invalidateProbeLocked()
 	c.s.LaunchNonce = rand.Text()
 	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()

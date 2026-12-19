@@ -5,6 +5,7 @@ import {
   Bell,
   HandCoins,
   Activity,
+  Stethoscope,
   Languages,
   ListChecks,
   LayoutGrid,
@@ -71,6 +72,12 @@ import {
 
 import { StakingPolicy } from "./StakingPolicy";
 import { Updates, updateTitle } from "./Updates";
+import {
+  Diagnostics,
+  DiagnosticBanner,
+  diagnosticTitle,
+  diagnosticIssues,
+} from "./Diagnostics";
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
 import { PayoutFee } from "./BakerFees";
@@ -142,6 +149,7 @@ const icons = [
   HandCoins,
   Activity,
   ArrowDownToLine,
+  Stethoscope,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -532,6 +540,7 @@ function App() {
     payoutTitle(lang),
     "Watchdog",
     updateTitle(lang),
+    diagnosticTitle(lang),
   ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
@@ -1805,6 +1814,8 @@ function App() {
                   return (
                     <button
                       key={i}
+                      aria-current={page === i ? "page" : undefined}
+                      data-testid={i === 8 ? "diagnostic-nav" : undefined}
                       disabled={
                         i !== 7 &&
                         (!!s.Updates?.Restart ||
@@ -1820,6 +1831,9 @@ function App() {
                     >
                       <Icon />
                       <span>{label}</span>
+                      {i === 8 && diagnosticIssues(s).length > 0 && (
+                        <i className="updateDot diag-dot" aria-hidden="true" />
+                      )}
                       {i === 7 &&
                         (s.Updates?.Latest ||
                           s.Updates?.Octez === "available" ||
@@ -1881,10 +1895,20 @@ function App() {
                   {header}
                 </header>
                 {message}
+                {page === 0 && <DiagnosticBanner s={s} go={go} />}
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {page === 7 ? (
+                {page === 8 ? (
+                  <Diagnostics
+                    key={c.Network + ":" + c.Address}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                    titles={titles}
+                  />
+                ) : page === 7 ? (
                   <Updates
                     key={c.Network}
                     s={s}

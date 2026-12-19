@@ -63,6 +63,16 @@ func (g *Guard) Update(active bool, policy string, b Battery) (status string, de
 	return "active", "Сон при бездействии отключён. Закрытие крышки может прервать работу."
 }
 
+// Retry разрешает следующую попытку без смены политики питания.
+// Действующую защиту не снимаем.
+func (g *Guard) Retry() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.lock == nil {
+		g.retryAfter = time.Time{}
+	}
+}
+
 func (g *Guard) Close() {
 	g.mu.Lock()
 	defer g.mu.Unlock()

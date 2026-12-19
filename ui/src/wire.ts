@@ -48,6 +48,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Diagnostics?: import("./diagnosticTypes").DiagnosticState;
   Updates?: import("./updateTypes").UpdateState;
   Watchdog?: import("./watchdogTypes").WatchdogState;
   Telegram?: import("./watchdogTypes").TelegramState;

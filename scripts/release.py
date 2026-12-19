@@ -76,7 +76,18 @@ def notes(version):
     guides = " · ".join(f"[{label}]({BASE}/blob/main/docs/README.{lang}.md)"
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
+    highlights = ""
+    if version == "0.2.7":
+        highlights = """
+### Diagnostics and recovery
+
+- Open **Diagnostics** for 14 local checks at startup, after an Octez update and during use.
+- Review likely incidents around new missed attestations. Save a local JSON report without logs, addresses or keys.
+- After confirmation, retry a failed node, DAL service or sleep inhibitor. These actions do not start signing.
+- From 0.2.6, enable pre-releases in **Updates** and check for updates. Stop services before installing.
+"""
     return f"""{guides}
+{highlights}
 
 Run a Tezos validator on your computer. Choose your language on first launch and start on **Shadownet**.
 

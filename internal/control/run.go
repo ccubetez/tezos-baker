@@ -285,6 +285,7 @@ func (c *Controller) review(parent context.Context, addr, root, exe string) {
 			rep.EvidenceLevel = prev.EvidenceLevel
 		}
 		c.s.Report = &rep
+		c.observeMissesLocked(time.Now())
 		c.onDelegateLocked(rep)
 		c.refreshTotalsLocked(parent)
 		c.refreshRewardsLocked()
@@ -344,6 +345,8 @@ func (c *Controller) checkDAL(ctx context.Context) {
 }
 
 func (c *Controller) dalFailed(err error) {
+	c.health.dalFailure = true
+	c.invalidateProbeLocked()
 	c.s.DALFailure = err.Error()
 	c.s.ServiceError = c.s.DALFailure
 	c.event(c.s.DALFailure)
@@ -387,6 +390,8 @@ func (c *Controller) services(cmd, value string) error {
 		done := make(chan struct{})
 		c.auxDone = done
 		c.s.DAL = "waiting"
+		c.health.dalFailure = false
+		c.invalidateProbeLocked()
 		c.s.ServiceError, c.s.DALFailure = "", ""
 		c.s.DALInfo = "Проверяем профиль DAL"
 		c.s.DALPort, c.s.DALPeers = 0, 0
@@ -448,6 +453,7 @@ func (c *Controller) services(cmd, value string) error {
 	}
 	c.stopSigning = cancel
 	c.watch.stoppingBaker = false
+	c.health.bakerFailure = false
 	c.s.Baker = "starting"
 	c.s.BakerStartLevel = st.Node.Level
 	c.s.ServiceError = ""
@@ -484,6 +490,10 @@ func (c *Controller) services(cmd, value string) error {
 		if err != nil && ctx.Err() == nil {
 			c.s.ServiceError = err.Error()
 			c.event(err.Error())
+		}
+		if ctx.Err() == nil {
+			c.health.bakerFailure = true
+			signal(c.health.request)
 		}
 		if ctx.Err() == nil && c.s.Config.Watchdog && c.watch.wantBaker {
 			if services.Recoverable(err) {

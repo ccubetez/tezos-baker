@@ -147,8 +147,7 @@ func (c *Controller) updateBlockLocked() string {
 		if !c.walletSettledLocked() {
 			return "wallet"
 		}
-		p := c.paymentCacheLocked()
-		if p.cancel != nil || p.problem == "ledger" || p.book != nil && p.book.Pending() != nil {
+		if c.paymentPendingLocked() {
 			return "wallet"
 		}
 	}
@@ -369,6 +368,7 @@ func (c *Controller) beginUpdateLocked(task string) {
 		v.Updated = false
 	}
 	if task == "apply" || task == "octez" {
+		c.invalidateProbeLocked()
 		c.watchDisarmLocked("")
 		c.s.LaunchNonce = rand.Text()
 	}
@@ -455,6 +455,7 @@ func (c *Controller) beginUpdateLocked(task string) {
 		case "octez":
 			c.detect()
 			v.Updated = c.octezUpdateLocked() == "current"
+			signal(c.health.request)
 			if !v.Updated {
 				v.Error = "octez"
 			}

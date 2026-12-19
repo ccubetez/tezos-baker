@@ -176,3 +176,31 @@ func TestSystemLock(t *testing.T) {
 	}
 	t.Fatal("inhibitor process survived controller crash")
 }
+
+func TestGuardManualRetry(t *testing.T) {
+	var count int
+	g := Guard{acquire: func() (*inhibitor, error) {
+		count++
+		if count == 1 {
+			return logindLock(exec.Command("/usr/bin/false"))
+		}
+		return logindLock(exec.Command("/bin/cat"))
+	}}
+	defer g.Close()
+	check := func(want string) {
+		t.Helper()
+		if status, _ := g.Update(true, "ac", Battery{"ac", 90}); status != want {
+			t.Fatal(status)
+		}
+	}
+	check("failed")
+	check("failed")
+	g.Retry()
+	check("active")
+	lock := g.lock
+	g.Retry()
+	check("active")
+	if lock != g.lock || count != 2 {
+		t.Fatal("лишний запуск")
+	}
+}

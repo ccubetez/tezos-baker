@@ -138,9 +138,17 @@ Laissez la **Surveillance** activée pour recevoir les alertes automatiques. Le 
 
 1. Cliquez sur **Vérifier maintenant** ou activez **Vérifier chaque jour** pour consulter GitHub Releases au démarrage puis toutes les 24 heures tant que l’application reste ouverte. Le téléchargement en arrière-plan et les versions de test sont deux options distinctes. Essayez ces versions sur Shadownet en premier.
 2. Si nécessaire, cliquez sur **Télécharger**. Une fois le paquet vérifié, attendez la confirmation des opérations en cours dans Temple puis arrêtez le baker et le nœud. Cliquez sur **Installer…**, vérifiez la version et confirmez. Sous Linux, autorisez l’installation dans la fenêtre du système. Quittez l’application et relancez-la depuis le Finder ou le menu des applications. Si une installation manuelle est requise, cliquez sur **Afficher le paquet** avant de quitter.
-3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Tezos Baker 0.2.6 propose Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
+3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Les versions 0.2.6 et 0.2.7 de Tezos Baker proposent Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
 
 L’application compare la somme SHA-256 du paquet aux métadonnées de GitHub et au fichier `SHA256SUMS.txt`. Les deux proviennent du même dépôt et ne fournissent aucune signature indépendante de l’éditeur. La version macOS ne porte pas de signature Apple Developer ID. Après la mise à jour, vérifiez les versions installées et démarrez le nœud quand vous le souhaitez.
+
+## Diagnostic
+
+**À partir de la version 0.2.7**, ouvrez **Diagnostic** dans le menu latéral. L’application effectue les contrôles au démarrage, toutes les 30 secondes et après une mise à jour d’Octez, même si Watchdog est désactivé.
+
+1. Cliquez sur **Vérifier maintenant** pour actualiser les résultats. En cas d’attestation manquée, une panne observée au même moment peut fournir un indice. La cause peut être différente.
+2. Si le bouton **Réparer automatiquement** apparaît, cliquez dessus, vérifiez l’action proposée et confirmez. L’application peut relancer un nœud Tezos ou DAL arrêté de façon inattendue ou rétablir la protection contre la mise en veille selon vos réglages. Elle respecte les arrêts manuels. Le diagnostic ne démarre jamais le baker et n’autorise aucune signature. Pour un rétablissement sans intervention, configurez [Watchdog](#watchdog-et-telegram) séparément.
+3. Cliquez sur **Enregistrer le rapport** et choisissez un dossier. Le fichier JSON reste sur votre ordinateur. Il ne contient ni adresses de portefeuille, ni clés, ni mots de passe, ni chemins de fichiers, ni journaux bruts. Vérifiez-le avant de le partager.
 
 ## Votre validateur fonctionne déjà sur une autre machine ?
 

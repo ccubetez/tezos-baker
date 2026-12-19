@@ -202,6 +202,13 @@ func ChooseFolder() (string, error) {
 func ChooseFolderContext(parent context.Context) (string, error) {
 	return chooseLocalFolder(parent, dialogText(chain.Current(), language.Load()))
 }
+func ChooseDiagnosticFolder(parent context.Context) (string, error) {
+	i := language.Load()
+	labels := dialogText(chain.Current(), i)
+	labels["folder"] = translation{"Выберите папку для отчёта диагностики (JSON)", "Choose a folder for the diagnostics report (JSON)", "Elige la carpeta para el informe de diagnóstico (JSON)", "Choisissez un dossier pour le rapport de diagnostic (JSON)", "診断レポート（JSON）の保存先を選択"}[i] + " · " + chain.Current().Title
+	return chooseLocalFolder(parent, labels)
+}
+
 func ChoosePayoutFolder(parent context.Context) (string, error) {
 	i := language.Load()
 	labels := dialogText(chain.Current(), i)
