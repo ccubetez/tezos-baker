@@ -34,6 +34,8 @@ Review one download plan to install missing Octez components and start syncing. 
 
 The dashboard shows your node’s block height, network height, sync speed and disk usage. After startup, open **Baker → Address activity** to check for a new attestation, the record that your baker confirmed a block. Your first assignment can take time.
 
+**From 0.2.2**, use the simple view to check upcoming assignments and participation. Switch to the advanced view for service details, the current Liquidity Baking vote and CPU and memory history for this session. [Reward history](docs/README.en.md#dashboard-and-rewards) is optional. Enabling it sends the delegate’s public address to TzKT for the selected network.
+
 > **Start on Shadownet**, the default test network. Mainnet support in version 0.1.9 is experimental and has not been tested end to end with real funds. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 
 ## About this repository

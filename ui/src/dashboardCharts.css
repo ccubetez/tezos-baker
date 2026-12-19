@@ -1,0 +1,296 @@
+.db-panel.db-chart {
+  --db-ram: #0ba182;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 310px;
+  container-type: inline-size;
+}
+[data-theme="dark"] .db-chart {
+  --db-ram: #38d6b3;
+}
+.db-panel.db-chart-reward {
+  min-height: 335px;
+}
+.db-chart-heading,
+.db-chart-period,
+.db-chart-legend,
+.db-chart-legend span,
+.db-chart-disk,
+.db-chart-amount,
+.db-chart-trend,
+.db-chart-source {
+  display: flex;
+  align-items: center;
+}
+.db-chart-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.db-chart-heading h3 {
+  font-size: 19px;
+  letter-spacing: -0.035em;
+  font-weight: 630;
+}
+.db-chart-period {
+  border-radius: 10px;
+  padding: 3px;
+  gap: 2px;
+  background: var(--bg);
+}
+.db-chart-period button {
+  font-size: 12.5px;
+  line-height: 1.35;
+  padding: 5px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+}
+.db-chart-period button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--bluebg);
+}
+.db-chart-amount {
+  margin-top: 10px;
+  gap: 8px 16px;
+  line-height: 1.3;
+  flex-wrap: wrap;
+}
+.db-chart-amount strong {
+  font-size: 34px;
+  font-weight: 640;
+  letter-spacing: -0.046em;
+  overflow-wrap: anywhere;
+}
+.db-chart-amount small {
+  display: inline;
+  line-height: 1;
+  color: var(--sub);
+  font-size: 0.62em;
+  font-weight: 520;
+  letter-spacing: -0.02em;
+}
+.db-chart-trend {
+  font-size: 13px;
+  font-weight: 570;
+  background: var(--green);
+  color: var(--ok);
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 8px;
+}
+.db-chart-trend svg {
+  width: 16px;
+  height: 16px;
+}
+.db-chart-trend.down {
+  color: var(--red);
+  background: var(--warn);
+}
+.db-chart-legend {
+  flex-wrap: wrap;
+  margin-top: 15px;
+  gap: 7px 26px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.db-chart-legend span {
+  gap: 7px;
+}
+.db-chart-legend span::before {
+  content: "";
+  border-radius: 50%;
+  background: #508bff;
+  width: 9px;
+  height: 9px;
+}
+.db-chart-legend span + span::before {
+  background: var(--db-ram);
+}
+.db-chart-legend b,
+.db-chart-disk b,
+.db-chart-tip b {
+  color: var(--ink);
+  font-weight: 570;
+  white-space: nowrap;
+}
+.db-chart-legend b {
+  margin-left: 1px;
+}
+.db-chart-disk {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 16px;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.db-chart-disk svg {
+  color: var(--accent);
+}
+.db-chart-disk span:last-child {
+  margin-left: auto;
+}
+.db-chart-disk b {
+  margin-left: 4px;
+}
+.db-chart-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  gap: 14px;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 16px 0;
+}
+.db-chart-empty p {
+  max-width: 430px;
+}
+.db-chart-empty svg {
+  color: var(--accent);
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  padding: 9px;
+  background: var(--bluebg);
+}
+.db-chart-empty button {
+  border-color: transparent;
+  background: var(--bluebg);
+  color: var(--accent);
+}
+.db-chart-empty button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.db-chart-source {
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.db-chart-source button {
+  font-size: inherit;
+  color: var(--accent);
+  padding: 4px;
+  margin-right: -4px;
+  background: none;
+  border: none;
+}
+.db-chart-plot {
+  position: relative;
+  margin-top: 15px;
+  min-width: 0;
+  min-height: 126px;
+  flex: 1;
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+.db-chart-plot:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.db-chart-plot > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.db-chart-plot text {
+  font-size: 12px;
+  letter-spacing: -0.015em;
+  fill: var(--muted);
+}
+.db-chart-tip {
+  pointer-events: none;
+  position: absolute;
+  top: -5px;
+  z-index: 1;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--sub);
+  box-shadow: 0 4px 16px #090f1a3b;
+  max-width: min(48%, 290px);
+  width: max-content;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.db-chart-tip b {
+  display: block;
+  margin-top: 3px;
+  white-space: normal;
+}
+@media (max-height: 850px) {
+  .db-panel.db-chart-resource {
+    min-height: 268px;
+  }
+  .db-panel.db-chart-reward {
+    min-height: 290px;
+  }
+  .db-chart-legend {
+    margin-top: 9px;
+  }
+  .db-chart-plot {
+    margin-top: 10px;
+    min-height: 112px;
+  }
+  .db-chart-amount {
+    margin-top: 6px;
+  }
+  .db-chart-source {
+    margin-top: 6px;
+  }
+  .db-chart-disk {
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+}
+@container (max-width:415px) {
+  .db-chart-heading h3 {
+    font-size: 17px;
+  }
+  .db-chart-period button {
+    padding: 5px 8px;
+  }
+  .db-chart-legend {
+    gap: 6px 16px;
+  }
+  .db-chart-disk {
+    font-size: 12px;
+    gap: 6px;
+  }
+  .db-chart-disk b {
+    margin-left: 2px;
+  }
+  .db-chart-amount strong {
+    font-size: 29px;
+  }
+  .db-chart-plot text {
+    font-size: 11px;
+  }
+}
+@container (max-width:355px) {
+  .db-chart-period button {
+    padding: 5px;
+  }
+  .db-chart-disk span {
+    display: grid;
+    gap: 3px;
+  }
+  .db-chart-disk b {
+    margin-left: 0;
+  }
+  .db-chart-tip {
+    max-width: 48%;
+  }
+}

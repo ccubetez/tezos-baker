@@ -208,8 +208,8 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 		}
 	}
 }
-func (c *Controller) review(ctx context.Context, addr, root, exe string) {
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+func (c *Controller) review(parent context.Context, addr, root, exe string) {
+	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
 	c.mu.Lock()
 	var verified *launchAttempt
@@ -262,6 +262,8 @@ func (c *Controller) review(ctx context.Context, addr, root, exe string) {
 		}
 		c.s.Report = &rep
 		c.onDelegateLocked(rep)
+		c.refreshTotalsLocked(parent)
+		c.refreshRewardsLocked()
 		c.s.Wallet.Pending, c.s.Wallet.PendingCycle = rep.Pending, rep.PendingCycle
 	}
 	c.advanceLaunchLocked(verified)
@@ -417,6 +419,15 @@ func (c *Controller) services(cmd, value string) error {
 					}
 					c.finishLaunchLocked("")
 				}
+				if c.s.Baker != "running" {
+					c.dashboard.started = time.Now().Unix()
+					if cfg := c.s.Config; cfg.Wizard == "new" {
+						cfg.Wizard = "dashboard"
+						if err := c.save(cfg); err != nil {
+							c.event(err.Error())
+						}
+					}
+				}
 				c.s.Baker = "running"
 				c.unlock.vote = vote
 				c.event(message)
@@ -432,6 +443,7 @@ func (c *Controller) services(cmd, value string) error {
 		cancel()
 		c.stopSigning = nil
 		c.s.Baker = "off"
+		c.dashboard.started = 0
 		c.unlock.vote = ""
 	})
 	return nil

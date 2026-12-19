@@ -49,12 +49,19 @@ type Report struct {
 	Forbidden       bool      `json:"forbidden"`
 	Companion       string    `json:"companion"`
 	Next            string    `json:"next"`
+	NextKind        string    `json:"nextKind"` // attestation, baking, reserve, none; "" if unavailable
+	NextLevel       int64     `json:"nextLevel"`
+	NextRound       int64     `json:"nextRound"`
+	NextTime        int64     `json:"nextTime"` // Estimated Unix seconds, 0 if unavailable.
 	Evidence        string    `json:"evidence"`
 	Hint            string    `json:"hint"`
 	Level           int64     `json:"level"`
 	Ready           bool      `json:"ready"`
 	Missed          int64     `json:"missed"` // -1, если нет данных
 	DAL             string    `json:"dal"`
+	DALAttested     int64     `json:"dalAttested"` // -1 if unavailable
+	DALAttestable   int64     `json:"dalAttestable"`
+	snapshotHash    string
 }
 
 func checked58(s string, size int) []byte {
@@ -216,7 +223,7 @@ func (block localRPC) checkManager(ctx context.Context, address string) error {
 }
 
 func Inspect(ctx context.Context, port int, address string) (Report, error) {
-	report := Report{Missed: -1, Delegate: "unknown"}
+	report := Report{Missed: -1, DALAttested: -1, DALAttestable: -1, Delegate: "unknown"}
 	if !Valid(address) {
 		return report, errors.New("Укажите публичный адрес Tezos формата tz1–tz4")
 	}
@@ -230,7 +237,7 @@ func Inspect(ctx context.Context, port int, address string) (Report, error) {
 	if err != nil {
 		return report, err
 	}
-	report.Level, report.HeadTime = head.Level, head.Timestamp
+	report.Level, report.HeadTime, report.snapshotHash = head.Level, head.Timestamp, head.Hash
 	var constants parameters
 	if err := block.get(ctx, "/context/constants", &constants); err != nil {
 		return report, err
@@ -295,10 +302,11 @@ func Inspect(ctx context.Context, port int, address string) (Report, error) {
 	if _, _, _, err := d.Companion.nextPending(report.Cycle); err != nil {
 		return report, err
 	}
-	if d.Participation.Missed != nil {
+	if d.Participation.Missed != nil && *d.Participation.Missed >= 0 {
 		report.Missed = *d.Participation.Missed
 	}
-	if d.DAL.Attested != nil && d.DAL.Available != nil {
+	if d.DAL.Attested != nil && d.DAL.Available != nil && *d.DAL.Attested >= 0 && *d.DAL.Attested <= *d.DAL.Available {
+		report.DALAttested, report.DALAttestable = *d.DAL.Attested, *d.DAL.Available
 		report.DAL = fmt.Sprintf("%d из %d слотов за цикл", *d.DAL.Attested, *d.DAL.Available)
 	}
 	stake, staked := amount(d.Staked)
@@ -327,7 +335,7 @@ func Inspect(ctx context.Context, port int, address string) (Report, error) {
 			report.Hint = "Адрес соответствует порогам сети. Это не подтверждает работу подписанта."
 		}
 	}
-	report.Next = upcoming(ctx, block, address, head.Level)
+	report.loadUpcoming(ctx, block)
 	report.Evidence, report.EvidenceLevel = evidence(ctx, block, address, head.Level)
 	if err := ctx.Err(); err != nil {
 		report.Ready = false

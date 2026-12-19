@@ -31,6 +31,8 @@ type Config struct {
 	Vault           vaultRef `json:",omitzero"`
 	Network, Wizard string
 	WatchOnly       bool
+	Advanced        bool
+	RewardsAddress  string `json:",omitempty"`
 	RemindKey       string
 	RemindCycle     int64
 	Policy          string
@@ -53,6 +55,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Dashboard                           DashboardState
 	Unlock                              UnlockState
 	Language, NetworkName, Notification string
 	BakerStartLevel                     int64
@@ -84,6 +87,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	dashboard                    dashboardSession
 	unlock                       unlockSession
 	launch                       *launchAttempt
 	setup                        *setupPlan
@@ -173,6 +177,7 @@ func (c *Controller) detect() {
 func (c *Controller) Start(background bool) { c.start(background, false) }
 func (c *Controller) StartAtLogin()         { c.start(true, true) }
 func (c *Controller) start(background, login bool) {
+	c.spawn(func() { c.dashboard.history.Run(c.ctx) })
 	c.spawn(c.monitorPower)
 	c.spawn(c.connection)
 	c.spawn(c.monitorHead)
@@ -207,6 +212,8 @@ func (c *Controller) Read() State {
 	s := c.s
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
+	s.Config.RewardsAddress = ""
+	s.Dashboard = c.dashboardLocked(time.Now())
 	if s.Config.Address != "" {
 		if a, e := c.attemptLocked(); e != nil {
 			s.PendingAction = "error"
@@ -249,8 +256,19 @@ func (c *Controller) save(cfg Config) error {
 	if (cfg.Address != c.s.Config.Address || cfg.WatchOnly != c.s.Config.WatchOnly) && c.hasUnlockLocked() {
 		return errors.New("Сначала отключите сохранение пароля в настройках подписанта")
 	}
+	changed := cfg.Address != c.s.Config.Address || cfg.Network != c.s.Config.Network
+	if changed {
+		cfg.RewardsAddress = ""
+	}
 	if err := platform.Store(c.home, "config.json", cfg); err != nil {
 		return fmt.Errorf("Сохранение настроек: %w", err)
+	}
+	if changed || cfg.RewardsAddress != c.s.Config.RewardsAddress {
+		c.clearRewardsLocked()
+	}
+	if changed {
+		c.dashboard.totals = nil
+		c.dashboard.pending = false
 	}
 	c.s.Config = cfg
 	return nil
@@ -425,6 +443,30 @@ func (c *Controller) Do(cmd, value string) error {
 			c.detect()
 			c.s.Problem = ""
 		}
+		return nil
+	case "dashboardMode":
+		if value != "advanced" && value != "simple" {
+			return notReady
+		}
+		cfg.Advanced = value == "advanced"
+		return c.save(cfg)
+	case "rewards":
+		// Согласие нельзя переносить на адрес, изменённый в другом окне.
+		switch value {
+		case "on:" + cfg.Network + ":" + cfg.Address:
+			if !account.Valid(cfg.Address) {
+				return notReady
+			}
+			cfg.RewardsAddress = cfg.Address
+		case "off":
+			cfg.RewardsAddress = ""
+		default:
+			return notReady
+		}
+		if err := c.save(cfg); err != nil {
+			return err
+		}
+		c.refreshRewardsLocked()
 		return nil
 	case "theme":
 		if value != "light" && value != "dark" {

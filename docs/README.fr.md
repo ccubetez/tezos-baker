@@ -83,6 +83,14 @@ Si un service s’arrête, cliquez sur **Ouvrir le journal**. Relevez le nom du 
 
 Gardez l’ordinateur branché et connecté à Internet. La fonction **Gestion de la veille** aide à éviter la mise en veille en cas d’inactivité. Rabattre l’écran d’un ordinateur portable peut interrompre le nœud. Pour arrêter tous les services gérés par l’application, choisissez **Arrêter et quitter**.
 
+## Tableau de bord et récompenses
+
+**À partir de la version 0.2.2**, ouvrez **Vue d’ensemble**. La vue simple indique la prochaine tâche connue, les attestations et la participation au DAL. La vue avancée détaille les services, les événements récents et le vote Liquidity Baking du baker en cours d’exécution. Les graphiques du processeur et de la mémoire couvrent tout l’ordinateur. Leur historique s’efface quand vous quittez l’application.
+
+**L’historique des récompenses est désactivé par défaut.** Si vous l’activez, l’application envoie à TzKT l’adresse publique du délégué pour le réseau choisi. Vous pouvez le désactiver dans Vue d’ensemble ou Réglages. Le baker fonctionne sans cette option.
+
+Choisissez 24 heures, 7 jours ou 30 jours. Chaque cycle compte à sa date de fin. Le graphique indique les récompenses brutes avant les paiements aux délégants. Il exclut la part des autres stakers, les frais de transaction et les pénalités. Si aucun cycle ne s’est terminé sur la période choisie, le total est nul.
+
 ## Votre validateur fonctionne déjà sur une autre machine ?
 
 Commencez par le mode de suivi. Cette version ne permet pas de migrer un baker actif. Si deux bakers signent pour le même délégué, vous risquez des pénalités. Consultez la [documentation d’Octez](https://octez.tezos.com/docs/introduction/howtorun.html) avant de préparer une migration.

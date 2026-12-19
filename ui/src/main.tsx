@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import {
+  Bell,
   Languages,
   ListChecks,
   LayoutGrid,
@@ -65,6 +66,9 @@ import {
   validLocalKey,
   syncedNetwork,
 } from "./QuickLaunch";
+
+import { Dashboard, DashboardMode, RewardSetting } from "./Dashboard";
+import { labels } from "./dashboardLocales";
 
 const DesktopContext = React.createContext(desktopFormat());
 const initialLanguage =
@@ -469,6 +473,7 @@ function Modal({
   );
 }
 function App() {
+  const [view, setView] = useState<"auto" | "node" | "monitor">("auto");
   const [switching, setSwitching] = useState("");
   const [riskAccepted, acceptRisk] = useState(false);
   const [raw, set] = useState<State>(),
@@ -557,7 +562,11 @@ function App() {
   }, [quit, switching]);
   useEffect(() => {
     document.querySelector("main")?.scrollTo(0, 0);
-  }, [page]);
+  }, [page, view, raw?.Config.Advanced]);
+  useEffect(() => {
+    setView("auto");
+  }, [raw?.Baker, raw?.Config.Address]);
+
   async function send(
     cmd: string,
     value = "",
@@ -609,6 +618,14 @@ function App() {
     rep = s.Report;
   const wizard = c.Wizard !== undefined && c.Wizard !== "dashboard";
   const synced = syncedNetwork(s);
+  const monitor =
+    !!s.Dashboard &&
+    !wizard &&
+    page === 0 &&
+    (view === "monitor" ||
+      (view === "auto" &&
+        (s.Baker === "running" || (c.WatchOnly && synced && !!c.Address))));
+  const db = labels(lang);
   const delegateReady =
     synced &&
     !!c.Address &&
@@ -1445,7 +1462,7 @@ function App() {
                 }
               >
                 {s.Baker !== "off" ? (
-                  <button onClick={() => send("bakeStop")}>
+                  <button onClick={() => openAction("stopBaker")}>
                     {t("stopBaker")}
                   </button>
                 ) : (
@@ -1562,6 +1579,7 @@ function App() {
   );
   const settings = (
     <>
+      {s.Dashboard && <RewardSetting s={s} busy={busy} send={send} />}
       <section className="panel">
         <div className="line">
           <h3>{t("sleepProtection")}</h3>
@@ -1659,6 +1677,16 @@ function App() {
         </select>
         <ChevronDown />
       </label>
+      {monitor && (
+        <button
+          className="icon theme"
+          aria-label={t("sessionLog")}
+          title={t("sessionLog")}
+          onClick={() => go(3)}
+        >
+          <Bell />
+        </button>
+      )}
       <button
         className="icon theme"
         aria-label={t("switchTheme")}
@@ -1696,7 +1724,11 @@ function App() {
     s.LocalKey?.State !== "creating";
   return (
     <DesktopContext.Provider value={fmt}>
-      <div className={wizard ? "app desktopWizard" : "app"}>
+      <div
+        className={
+          wizard ? "app desktopWizard" : monitor ? "app db-active" : "app"
+        }
+      >
         {wizard ? (
           <Wizard
             s={s}
@@ -1725,6 +1757,7 @@ function App() {
                       key={i}
                       className={page === i ? "selected" : ""}
                       onClick={() => {
+                        if (i === 0) setView("auto");
                         go(i);
                         notify("");
                       }}
@@ -1761,14 +1794,40 @@ function App() {
             <main>
               <div className="content">
                 <header className="line desktopHeader">
-                  <h1>{titles[page]}</h1>
+                  <div className="db-heading">
+                    <h1>{titles[page]}</h1>
+                    {monitor ? (
+                      <DashboardMode s={s} busy={busy} send={send} />
+                    ) : page === 0 &&
+                      s.Dashboard &&
+                      c.Address &&
+                      !s.LaunchStage ? (
+                      <button
+                        className="text"
+                        onClick={() => setView("monitor")}
+                      >
+                        {db("monitor")} <ChevronRight />
+                      </button>
+                    ) : null}
+                  </div>
                   {header}
                 </header>
                 {message}
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {[home, system, baker, journal, settings][page]}
+                {monitor ? (
+                  <Dashboard
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                    stop={() => openAction("stopBaker")}
+                    nodePanel={() => setView("node")}
+                  />
+                ) : (
+                  [home, system, baker, journal, settings][page]
+                )}
               </div>
             </main>
           </>
@@ -1799,6 +1858,7 @@ function App() {
                       copy: t("sessionLog"),
                       signer: t("startOctezSigner"),
                       bake: t("startTheBaker"),
+                      stopBaker: t("stopBaker"),
                     } as Record<string, string>
                   )[pop]
             }
@@ -1923,6 +1983,20 @@ function App() {
                     t("downloadAndInstall")
                   )}
                 </button>
+              </>
+            ) : pop === "stopBaker" ? (
+              <>
+                <p>{db("confirm")}</p>
+                <div className="actions">
+                  <button onClick={close}>{t("cancelLabel")}</button>
+                  <button
+                    className="primary"
+                    disabled={busy || s.Baker === "off"}
+                    onClick={() => next("bakeStop")}
+                  >
+                    {t("stopBaker")}
+                  </button>
+                </div>
               </>
             ) : pop === "switchSnapshot" ? (
               <>

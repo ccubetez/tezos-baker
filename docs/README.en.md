@@ -83,6 +83,14 @@ If a service stops, choose **Open log**. Note the service name, exit code or sig
 
 Keep the computer powered and online. Baking Mode helps prevent idle sleep. Closing a laptop lid may interrupt the node. Choose **Stop and quit** to stop all managed services.
 
+## Dashboard and rewards
+
+**From 0.2.2**, open **Overview**. The simple view shows the next known assignment, attestations and DAL participation. Switch to the advanced view to inspect services, recent events and the running baker’s Liquidity Baking vote. CPU and memory charts cover the whole computer and reset when you quit the app.
+
+**Reward history is off by default.** Enabling it lets the app send the delegate’s public address to TzKT for this network. You can turn it off in Overview or Settings. The baker can run without this feature.
+
+Choose 24 hours, 7 days or 30 days. Each cycle counts when it ends. The chart shows gross rewards before payouts to delegators. It excludes other stakers’ shares, transaction fees and penalties. If no cycle ended during that period, the total is zero.
+
 ## Already running a validator elsewhere?
 
 Use monitoring mode first. This version does not migrate an active baker. Two bakers signing for the same delegate can trigger penalties. Read the [Octez instructions](https://octez.tezos.com/docs/introduction/howtorun.html) before planning a move.

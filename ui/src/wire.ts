@@ -21,6 +21,12 @@ export type Report = {
   consensus: string;
   companion: string;
   next: string;
+  nextKind: "attestation" | "baking" | "reserve" | "none" | "";
+  nextLevel: number;
+  nextRound: number;
+  nextTime: number;
+  dalAttested: number;
+  dalAttestable: number;
   evidence: string;
   hint: string;
   level: number;
@@ -29,6 +35,23 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Dashboard: {
+    Resources: { Time: number; CPU: number; Used: number; Total: number }[];
+    Rewards: { Time: number; Amount: number; Cycle: number }[];
+    RewardStatus: "off" | "loading" | "ready" | "error" | "stale" | "waiting";
+    RewardTime: number;
+    Updated: number;
+    Started: number;
+    Vote: string;
+    Totals: {
+      cycle: number;
+      level: number;
+      successful: number;
+      assigned: number;
+      missed: number;
+    } | null;
+    Counting: boolean;
+  };
   Unlock: {
     Mode: "manual" | "auto" | "touch";
     Automatic: boolean;
@@ -52,6 +75,7 @@ export type State = {
     Network: string;
     Wizard: "welcome" | "new" | "existing" | "dashboard";
     WatchOnly: boolean;
+    Advanced: boolean;
     RemindKey: string;
     RemindCycle: number;
     Policy: "off" | "ac" | "always";

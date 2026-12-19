@@ -83,6 +83,14 @@ Si un servicio se detiene, abre **Registro**. Anota el nombre del servicio, el c
 
 Mantén el equipo conectado a la corriente y a internet. **Evitar suspensión** ayuda a que el equipo siga funcionando durante los periodos de inactividad. Cerrar la tapa del portátil puede interrumpir el nodo. Para detener todos los servicios que gestiona la aplicación, pulsa **Detener y salir**.
 
+## Panel y recompensas
+
+**Desde la versión 0.2.2**, abre **Resumen**. La vista sencilla muestra la próxima tarea conocida, las atestaciones y la participación en DAL. La vista avanzada permite consultar los servicios, los últimos eventos y el voto de Liquidity Baking del baker en marcha. Los gráficos de CPU y memoria reflejan el uso de todo el equipo y se reinician al salir de la aplicación.
+
+**El historial de recompensas está desactivado por defecto.** Si lo activas, la aplicación envía a TzKT la dirección pública del delegado para la red seleccionada. Puedes desactivarlo en Resumen o Ajustes. El baker funciona sin esta opción.
+
+Elige 24 horas, 7 días o 30 días. Cada ciclo se contabiliza cuando termina. El gráfico muestra las recompensas brutas antes de los pagos a los delegadores. Excluye la parte de otros participantes en el staking, las comisiones de las operaciones y las penalizaciones. Si no terminó ningún ciclo en ese período, el total será cero.
+
 ## ¿Ya tienes un validador en otro equipo?
 
 Empieza con el modo de supervisión. Esta versión no migra un baker en funcionamiento. Si dos bakers firman por el mismo delegado, puedes recibir una sanción. Consulta las [instrucciones de Octez](https://octez.tezos.com/docs/introduction/howtorun.html) antes de planificar el traslado.
