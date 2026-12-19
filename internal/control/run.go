@@ -2,6 +2,7 @@ package control
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"path/filepath"
@@ -46,6 +47,15 @@ func (c *Controller) runNode(ctx context.Context, root string) error {
 		if err == nil {
 			err = errors.New("Узел неожиданно остановился")
 		}
+		c.mu.Lock()
+		if c.s.Config.Watchdog && c.s.Phase != "stopping" {
+			c.watchInterruptLocked(time.Now(), "node")
+			if c.watch.nodeStable {
+				i = 0
+				c.watch.nodeStable = false
+			}
+		}
+		c.mu.Unlock()
 		if i >= len(c.delays) {
 			return fmt.Errorf("Автоповторы исчерпаны. %w", err)
 		}
@@ -156,6 +166,10 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 			}
 			c.s.Node = st
 			c.samples.observeLocal(time.Now(), st.Level)
+			if c.watchStalledLocked(time.Now()) {
+				c.mu.Unlock()
+				return errors.New("Узел не отвечает")
+			}
 			if st.Synced {
 				c.s.Phase = "ready"
 			} else {
@@ -173,6 +187,16 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 		aux := c.stopAux != nil
 		baking := c.stopSigning != nil
 		if err != nil || !st.Synced {
+			if c.watch.grant != nil || c.watch.hadNode {
+				reason := "rpc"
+				if err == nil {
+					reason = "stalled"
+					if st.Peers == 0 {
+						reason = "offline"
+					}
+				}
+				c.watchInterruptLocked(time.Now(), reason)
+			}
 			// При холодном старте дожидаемся первой синхронизации, но не
 			// переносим разрешение через обрыв RPC или повторное подключение.
 			if c.s.LaunchStage != "node" || phase == "ready" || (err != nil && phase != "starting") {
@@ -269,6 +293,13 @@ func (c *Controller) review(parent context.Context, addr, root, exe string) {
 	}
 	c.advanceLaunchLocked(verified)
 	if c.stopSigning != nil && (signer != "ready" || prev == nil || rep.Consensus != prev.Consensus || rep.Companion != prev.Companion) {
+		if c.watch.grant != nil {
+			if err != nil {
+				c.watchInterruptLocked(time.Now(), "rpc")
+			} else {
+				c.watchBlockedLocked(time.Now(), "changed")
+			}
+		}
 		c.stopSigning()
 		c.s.ServiceError = "Ключ или подписант изменился. Подписание остановлено."
 	}
@@ -290,6 +321,9 @@ func (c *Controller) checkDAL(ctx context.Context) {
 	defer c.advanceLaunchLocked(nil)
 	if err != nil || n <= 0 {
 		if c.s.DAL == "ready" {
+			if c.watch.wantDAL && !c.watch.stoppingDAL {
+				c.watchInterruptLocked(time.Now(), "dal")
+			}
 			c.s.DALInfo = "Связь с сетью DAL потеряна. Ждём подключения"
 			c.event(c.s.DALInfo)
 		}
@@ -303,6 +337,9 @@ func (c *Controller) checkDAL(ctx context.Context) {
 			c.event(fmt.Sprintf("DAL подключён к сети. Соединений: %d. Порт P2P %d", n, c.s.DALPort))
 		}
 		c.s.DAL = "ready"
+		if c.s.Config.Watchdog && !c.watch.stoppingDAL && c.s.Phase == "ready" {
+			c.watch.wantDAL = true
+		}
 	}
 }
 
@@ -346,6 +383,7 @@ func (c *Controller) services(cmd, value string) error {
 		// Службы завершаются в обратной последовательности.
 		ctx, cancel := context.WithCancel(c.ctx)
 		c.stopAux = cancel
+		c.watch.stoppingDAL = false
 		done := make(chan struct{})
 		c.auxDone = done
 		c.s.DAL = "waiting"
@@ -384,6 +422,7 @@ func (c *Controller) services(cmd, value string) error {
 				time.Sleep(50 * time.Millisecond)
 			}
 			c.stopAux = nil
+			c.watch.stoppingDAL = false
 			c.auxDone = nil
 			close(done)
 			c.mu.Unlock()
@@ -404,7 +443,11 @@ func (c *Controller) services(cmd, value string) error {
 	}
 	vote := value[len("confirmed:"):]
 	ctx, cancel := context.WithCancel(c.ctx)
+	if c.launch == nil {
+		c.watchDisarmLocked("disarmed")
+	}
 	c.stopSigning = cancel
+	c.watch.stoppingBaker = false
 	c.s.Baker = "starting"
 	c.s.BakerStartLevel = st.Node.Level
 	c.s.ServiceError = ""
@@ -421,6 +464,8 @@ func (c *Controller) services(cmd, value string) error {
 					c.finishLaunchLocked("")
 				}
 				if c.s.Baker != "running" {
+					c.s.LaunchNonce = rand.Text()
+					c.watchStartedLocked(time.Now())
 					c.dashboard.started = time.Now().Unix()
 					if cfg := c.s.Config; cfg.Wizard == "new" {
 						cfg.Wizard = "dashboard"
@@ -440,9 +485,17 @@ func (c *Controller) services(cmd, value string) error {
 			c.s.ServiceError = err.Error()
 			c.event(err.Error())
 		}
+		if ctx.Err() == nil && c.s.Config.Watchdog && c.watch.wantBaker {
+			if services.Recoverable(err) {
+				c.watchInterruptLocked(time.Now(), "baker")
+			} else {
+				c.watchBlockedLocked(time.Now(), "baker")
+			}
+		}
 		c.cancelLaunchLocked("failed")
 		cancel()
 		c.stopSigning = nil
+		c.watch.stoppingBaker = false
 		c.s.Baker = "off"
 		c.dashboard.started = 0
 		c.unlock.vote = ""

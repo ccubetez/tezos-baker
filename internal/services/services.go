@@ -317,16 +317,25 @@ func confirmKeys(ctx context.Context, base string, keys []key) error {
 	return nil
 }
 
+// Восстанавливаем только подтверждённые сбои связи. Не используем
+// строки локализованных ошибок для решения о повторной подписи.
+type connectionLoss struct{ error }
+
+func (e connectionLoss) Unwrap() error { return e.error }
+func Recoverable(err error) bool {
+	var lost connectionLoss
+	return errors.As(err, &lost) && !errors.Is(err, octez.ErrWrongChain)
+}
 func healthy(ctx context.Context, base string, keys []key, port int) error {
 	if err := confirmKeys(ctx, base, keys); err != nil {
 		return err
 	}
 	st, err := octez.Probe(ctx, port)
 	if err != nil {
-		return err
+		return connectionLoss{err}
 	}
 	if !readyNode(st) {
-		return errors.New("Потеряно подтверждение состояния сети. Подписание остановлено")
+		return connectionLoss{errors.New("Потеряно подтверждение состояния сети. Подписание остановлено")}
 	}
 	return nil
 }

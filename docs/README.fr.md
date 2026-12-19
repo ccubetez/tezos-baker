@@ -116,6 +116,22 @@ La **commission de délégation** est enregistrée sur votre ordinateur. Modifie
 
 Seul un lot sans empreinte peut être débloqué manuellement. Attendez au moins 10 minutes après la demande. Fermez les demandes ouvertes et assurez-vous que le paiement n’a abouti ni dans Temple ni sur la chaîne. Cochez alors la case, saisissez `NOT_PAID` et sélectionnez **Débloquer le lot**. Le verrouillage ne prend pas fin automatiquement. Une erreur peut entraîner un double paiement.
 
+## Watchdog et Telegram
+
+**À partir de la version 0.2.5**, ouvrez **Watchdog** sur le réseau choisi. La surveillance est désactivée par défaut.
+
+1. Activez **Surveillance** pour repérer les pannes de services, les attestations manquées, le manque d’espace disque et les paiements à vérifier.
+2. Avec **Rétablissement automatique**, l’application peut redémarrer le nœud DAL en cas de panne ou le nœud Tezos si sa hauteur reste bloquée alors que le réseau progresse. La reprise de la signature exige une autorisation distincte.
+3. Démarrez le baker avec le déverrouillage automatique du signataire local. Vérifiez qu’aucun autre baker ne peut signer pour ce délégué, même après un redémarrage. Cliquez sur **Autoriser pour cette session**. Mainnet exige une confirmation supplémentaire. L’arrêt manuel du baker ou la fermeture de l’application révoque cette autorisation. Si la reprise est bloquée, consultez le journal et préservez l’historique des signatures.
+
+### Recevoir les alertes dans une conversation privée sur Telegram
+
+1. Envoyez `/newbot` à [@BotFather](https://t.me/BotFather). Ouvrez votre nouveau bot et appuyez sur **Démarrer**.
+2. Pour une conversation privée, utilisez votre identifiant numérique Telegram. Dans [Telegram Desktop](https://desktop.telegram.org/), ouvrez **Paramètres → Avancé → Exporter les données Telegram**. Sélectionnez uniquement les informations du compte et le format JSON. Ouvrez `result.json` sur votre ordinateur et copiez le nombre `user_id` sous `personal_information`. Gardez ce fichier confidentiel.
+3. Dans **Watchdog → Connecter Telegram**, saisissez le jeton du bot et l’identifiant de la conversation. Autorisez leur enregistrement et l’envoi des alertes pour ce réseau. Cliquez sur **Tester et enregistrer** et vérifiez que le message arrive dans la bonne conversation. Évitez de faire apparaître le jeton dans une adresse web, une capture d’écran ou un message à un autre bot.
+
+Laissez la **Surveillance** activée pour recevoir les alertes automatiques. Le jeton et l’identifiant sont conservés dans le trousseau macOS ou dans Secret Service sous Linux. Telegram reçoit le nom du réseau et le texte de l’alerte. La conversation ne permet ni de piloter le baker ni de valider des paiements. Pour envoyer des alertes, l’application doit rester ouverte et l’ordinateur actif et connecté.
+
 ## Votre validateur fonctionne déjà sur une autre machine ?
 
 Commencez par le mode de suivi. Cette version ne permet pas de migrer un baker actif. Si deux bakers signent pour le même délégué, vous risquez des pénalités. Consultez la [documentation d’Octez](https://octez.tezos.com/docs/introduction/howtorun.html) avant de préparer une migration.

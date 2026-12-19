@@ -40,6 +40,8 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 **From 0.2.4**, open [Payouts](docs/README.en.md#delegator-payouts) to calculate delegation rewards for completed cycles. Select the first unpaid cycle, allow TzKT to receive your baker address and payout hashes for this network, then review each batch in Temple for Chrome. **Transfers always require your approval.** If you used another payout tool, check its records first. Tezos Baker cannot detect payments made elsewhere.
 
+**From 0.2.5**, [Watchdog](docs/README.en.md#watchdog-and-telegram) can monitor the local node and baker, recover services after a failure and send optional Telegram alerts. Start with monitoring on Shadownet. Resuming signing requires separate permission for the current session. A sleeping or powered-off computer cannot send alerts.
+
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 
 ## About this repository

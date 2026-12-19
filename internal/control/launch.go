@@ -16,6 +16,7 @@ import (
 // Каждая попытка действует только в текущем сеансе. Для входа в ОС
 // дополнительно проверяем сохранённое разрешение выбранного профиля.
 type launchAttempt struct {
+	watch                             *watchGrant
 	login                             vaultRef
 	network, address, companion, vote string
 	key                               account.LocalKey
@@ -77,6 +78,9 @@ func (c *Controller) launchProfileLocked(a *launchAttempt) bool {
 }
 
 func (c *Controller) validLaunchLocked(a *launchAttempt) bool {
+	if a.watch != nil && !c.watchLaunchAllowedLocked(a.watch, time.Now()) {
+		return false
+	}
 	if a.login.Grant != "" && !c.loginAllowedLocked(a.login) {
 		return false
 	}
@@ -110,6 +114,9 @@ func (c *Controller) coldLaunchLocked(a *launchAttempt) error {
 }
 
 func (c *Controller) startLaunchLocked(value string, cold bool, start func(string, string) error) error {
+	return c.openLaunchLocked(value, cold, start, nil)
+}
+func (c *Controller) openLaunchLocked(value string, cold bool, start func(string, string) error, grant *watchGrant) error {
 	s := &c.s
 	if c.launch != nil || c.stopSigning != nil || s.Baker != "off" || s.ManagedSigner == "starting" ||
 		(s.Signer == "ready" && s.ManagedSigner != "ready") ||
@@ -121,7 +128,7 @@ func (c *Controller) startLaunchLocked(value string, cold bool, start func(strin
 		(fields[5] != "pass" && fields[5] != "on" && fields[5] != "off") {
 		return notReady
 	}
-	a := &launchAttempt{network: fields[6], address: fields[2], key: s.LocalKey, companion: fields[4], vote: fields[5],
+	a := &launchAttempt{watch: grant, network: fields[6], address: fields[2], key: s.LocalKey, companion: fields[4], vote: fields[5],
 		deadline: time.Now().Add(8 * time.Minute), done: make(chan struct{}), start: start}
 	if cold {
 		if err := c.coldLaunchLocked(a); err != nil {
@@ -129,6 +136,11 @@ func (c *Controller) startLaunchLocked(value string, cold bool, start func(strin
 		}
 	} else if !c.validLaunchLocked(a) {
 		return notReady
+	}
+	if grant == nil {
+		c.watchDisarmLocked("disarmed")
+	} else {
+		a.deadline = grant.deadline
 	}
 	c.launch = a
 	s.LaunchNonce, s.LaunchError, s.ServiceError = rand.Text(), "", ""
@@ -242,6 +254,9 @@ func (c *Controller) cancelLaunchLocked(code string) {
 		return
 	}
 	c.finishLaunchLocked(code)
+	if a.watch != nil && a.watch == c.watch.grant {
+		c.watchBlockedLocked(time.Now(), "blocked")
+	}
 	// Уже запущенные вручную службы оставляем работать.
 	if a.ownBaker && c.stopSigning != nil {
 		c.stopSigning()

@@ -116,6 +116,22 @@ The **delegation fee** is stored locally. The dashboard shows gross rewards befo
 
 Only a batch without a hash can be unlocked manually. Wait at least ten minutes after the request. Close all open requests and independently verify that no payment went through. Only then tick the checkbox, enter `NOT_PAID` and select **Unlock batch**. Time alone never unlocks the batch. An incorrect unlock can cause a duplicate payment.
 
+## Watchdog and Telegram
+
+**From 0.2.5**, open **Watchdog** on the selected network. Monitoring is off by default.
+
+1. Enable **Monitoring** to see service problems, missed attestations, low disk space and payouts ready for review.
+2. Enable **Automatic recovery** if you want the app to restart a failed DAL node or a stalled Tezos node after checking network progress. This alone never authorizes signing.
+3. To resume baking, first start the baker with automatic unlock for the local signer. Check that no other baker can sign for this delegate, including after a reboot. Choose **Allow for this session**. Mainnet requires extra confirmation. Manually stopping the baker or quitting revokes this permission. If recovery is blocked, check the log and preserve the signing history.
+
+### Receive alerts in a private Telegram chat
+
+1. Send `/newbot` to [@BotFather](https://t.me/BotFather). Open your new bot and press **Start**.
+2. Your private **Chat ID** is your numeric Telegram user ID. To find it in [Telegram Desktop](https://desktop.telegram.org/), go to **Settings → Advanced → Export Telegram data**. Select only your account information and JSON. Open `result.json` locally and copy `user_id` under `personal_information`. Keep the export private.
+3. Under **Watchdog → Connect Telegram**, enter the bot token and chat ID. Approve storing them and sending alerts for this network. Choose **Test and save** and check that the message arrived in your chat. Keep the token out of browser URLs, screenshots and other bots.
+
+Keep **Monitoring** on for automatic alerts. The app stores both values in macOS Keychain or Linux Secret Service. Telegram receives the network and alert text. It cannot control the baker or authorize a payout. The app cannot send alerts when you quit, the computer sleeps or the connection is down.
+
 ## Already running a validator elsewhere?
 
 Use monitoring mode first. This version does not migrate an active baker. Two bakers signing for the same delegate can trigger penalties. Read the [Octez instructions](https://octez.tezos.com/docs/introduction/howtorun.html) before planning a move.

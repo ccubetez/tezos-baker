@@ -18,6 +18,8 @@ type linuxStore struct{ helper string }
 
 func System() Store { return linuxStore{secretImports + secretActions} }
 
+func Telegram() Store { return linuxStore{secretImports + telegramActions} }
+
 func linuxCommand(ctx context.Context, helper string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "/usr/bin/python3", append([]string{"-I", "-B", "-c", helper}, args...)...)
 	cmd.Env = []string{"PATH=/usr/bin:/bin", "LC_ALL=C.UTF-8"}
@@ -96,12 +98,20 @@ gi.require_version("Secret", "1")
 from gi.repository import Secret
 `
 
+const secretActions = `
+schema_name, item_name = "org.tezosbaker.desktop.Signer", "Octez Signer"
+` + secretOperations
+
+const telegramActions = `
+schema_name, item_name = "org.tezosbaker.desktop.Telegram", "Telegram"
+` + secretOperations
+
 // A libsecret schema and a scoped, opaque identifier are both required.
 // The convenience password_lookup API may unlock a locked collection. Use
 // search without UNLOCK, then load only the unambiguous, unlocked item.
-const secretActions = `
+const secretOperations = `
 action, identity = sys.argv[1:]
-schema = Secret.Schema.new("org.tezosbaker.desktop.Signer", Secret.SchemaFlags.NONE,
+schema = Secret.Schema.new(schema_name, Secret.SchemaFlags.NONE,
                            {"identity": Secret.SchemaAttributeType.STRING})
 attrs = {"identity": identity}
 service = Secret.Service.get_sync(Secret.ServiceFlags.OPEN_SESSION, None)
@@ -124,7 +134,7 @@ if action == "save":
     if items:
         ok = items[0].set_secret_sync(value, None)
     else:
-        label = "Tezos Baker · Octez Signer · " + identity[:12]
+        label = "Tezos Baker · " + item_name + " · " + identity[:12]
         ok = Secret.Item.create_sync(collection, schema, attrs, label, value,
                                      Secret.ItemCreateFlags.REPLACE, None)
     if not ok:

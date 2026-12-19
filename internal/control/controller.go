@@ -28,6 +28,9 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
+	Watchdog        bool          `json:",omitempty"`
+	Recovery        bool          `json:",omitempty"`
+	Telegram        telegramRef   `json:",omitzero"`
 	Payments        payoutProfile `json:",omitzero"`
 	PayoutFee       string
 	Vault           vaultRef `json:",omitzero"`
@@ -57,6 +60,8 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Watchdog                            WatchdogState
+	Telegram                            TelegramState
 	Payouts                             *PayoutState `json:",omitempty"`
 	Dashboard                           DashboardState
 	Unlock                              UnlockState
@@ -90,6 +95,8 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	watch                        watchSession
+	alerts                       alertSession
 	payments                     payoutService
 	dashboard                    dashboardSession
 	unlock                       unlockSession
@@ -156,6 +163,7 @@ func New(home string) (*Controller, error) {
 	c.s = State{LaunchNonce: rand.Text(), Config: cfg, NetworkName: cfg.Network, Language: "ru", NetworkID: octez.ChainID, Port: rpcPort, Machine: platform.Local(cfg.Root), Battery: power.Read(), Phase: "idle", Protection: "off", DAL: "off", Baker: "off", Signer: "unknown"}
 	c.s.LocalKey = account.ReadLocalKey(c.keyDir())
 	c.unlock.store = vault.System()
+	c.initAlerts()
 	c.keyPrompt = desktop.KeyPassword
 	c.notifyActivation = desktop.NotifyActivation
 	c.s.ManagedSigner = "off"
@@ -221,6 +229,9 @@ func (c *Controller) ReadState(withPayouts bool) State {
 		s.Payouts = c.payoutViewLocked()
 	}
 	s.Config.Payments = payoutProfile{}
+	s.Config.Telegram = telegramRef{}
+	s.Telegram = c.telegramStateLocked()
+	s.Watchdog = c.watchStateLocked()
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
 	s.Config.RewardsAddress = ""
@@ -268,6 +279,9 @@ func (c *Controller) save(cfg Config) error {
 		return errors.New("Сначала отключите сохранение пароля в настройках подписанта")
 	}
 	changed := cfg.Address != c.s.Config.Address || cfg.Network != c.s.Config.Network
+	if cfg.WatchOnly || !cfg.Watchdog {
+		cfg.Recovery = false
+	}
 	if changed {
 		cfg.PayoutFee = ""
 		cfg.Payments = payoutProfile{}
@@ -286,7 +300,17 @@ func (c *Controller) save(cfg Config) error {
 		c.dashboard.totals = nil
 		c.dashboard.pending = false
 	}
+	prev := c.s.Config
 	c.s.Config = cfg
+	if prev.Watchdog && !cfg.Watchdog {
+		c.stopAlertsLocked()
+	}
+	if changed || cfg.Root != prev.Root || cfg.WatchOnly != prev.WatchOnly || cfg.NodeFolder != prev.NodeFolder {
+		c.stopAlertsLocked()
+		c.watchResetLocked()
+	} else if c.watch.grant != nil && (cfg.Vault != prev.Vault || !cfg.Recovery) {
+		c.watchDisarmLocked("disarmed")
+	}
 	return nil
 }
 func signal(ch chan struct{}) {
@@ -317,6 +341,7 @@ func (c *Controller) monitorPower() {
 			c.wakeLocked()
 		}
 		last = time.Now()
+		c.watchTickLocked(last)
 		if c.stop != nil && c.s.Phase != "stopping" {
 			if power.Critical(b) {
 				c.stopLocked("Низкий заряд. Подключите питание.")
@@ -359,6 +384,7 @@ func (c *Controller) connection() {
 	}
 }
 func (c *Controller) stopLocked(reason string) {
+	c.watchStopLocked(reason != "")
 	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()
 	c.clearWalletLocked()
@@ -397,11 +423,16 @@ func (c *Controller) Do(cmd, value string) error {
 		return errors.New("В режиме наблюдения подпись отключена")
 	}
 	switch cmd {
+	case "watchdog", "watchRecovery", "watchArm":
+		return c.watchCommandLocked(cmd, value)
+	case "telegramSet", "telegramTest", "telegramToggle", "telegramForget":
+		return c.telegramCommandLocked(cmd, value)
 	case "stop", "bakeStop", "stopSigner", "dalStop", "cancelLaunch":
 		if value != "" {
 			return notReady
 		}
 		if (cmd != "cancelLaunch" || c.launch != nil) && (cmd != "stopSigner" || c.stopSigning == nil || c.launch != nil) {
+			c.watchManualLocked(cmd)
 			if c.unlock.busy {
 				c.s.LaunchNonce = rand.Text()
 			}
@@ -627,6 +658,9 @@ func (c *Controller) beginTaskLocked(task string) error {
 		return err
 	}
 	c.s.Offer = nil
+	if task == "node" && c.s.Config.Watchdog {
+		c.watchStopLocked(false)
+	}
 	c.s.Try = 0
 	c.s.Phase = "starting"
 	c.s.Step = ""
@@ -755,6 +789,13 @@ func (c *Controller) work(ctx context.Context, task, root string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	cancelled := ctx.Err() != nil
+	if task == "node" && !cancelled && err != nil && c.s.Config.Watchdog {
+		if errors.Is(err, octez.ErrWrongChain) {
+			c.watchBlockedLocked(time.Now(), "changed")
+		} else {
+			c.watchBlockedLocked(time.Now(), "exhausted")
+		}
+	}
 	c.stop()
 	c.setup = nil
 	c.stop = nil
@@ -840,6 +881,7 @@ func checkSpace(free, required int64) error {
 }
 
 func (c *Controller) wakeLocked() {
+	c.watchWakeLocked(time.Now())
 	c.s.LaunchNonce = rand.Text()
 	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()
@@ -861,7 +903,9 @@ func (c *Controller) wakeLocked() {
 	c.s.Signer = "unknown"
 	if c.stopSigning != nil {
 		c.stopSigning()
-		c.s.ServiceError = "После пробуждения повторно подтвердите запуск бейкера."
+		if c.watch.grant == nil {
+			c.s.ServiceError = "После пробуждения повторно подтвердите запуск бейкера."
+		}
 	}
 	signal(c.check)
 

@@ -116,6 +116,22 @@ La **comisión por delegación** se guarda en tu equipo. Cambiarla no genera una
 
 Solo se puede desbloquear manualmente un lote sin hash. Espera al menos 10 minutos desde la solicitud. Cierra las solicitudes abiertas y comprueba en Temple y en la cadena que el pago no se realizó. Solo entonces marca la casilla, escribe `NOT_PAID` y pulsa **Desbloquear lote**. El bloqueo no caduca. Un desbloqueo incorrecto puede duplicar el pago.
 
+## Watchdog y Telegram
+
+**Desde la versión 0.2.5**, abre **Watchdog** en la red elegida. La supervisión está desactivada de forma predeterminada.
+
+1. Activa **Supervisión** para detectar fallos de los servicios, atestaciones perdidas, poco espacio en disco y pagos pendientes de revisión.
+2. Con **Recuperación automática**, la aplicación puede reiniciar el nodo DAL si falla o el nodo Tezos si deja de avanzar mientras la red sigue produciendo bloques. Para reanudar la firma hace falta un permiso adicional.
+3. Inicia el baker con el desbloqueo automático del firmante local. Comprueba que ningún otro baker pueda firmar por este delegado, incluso tras un reinicio. Pulsa **Permitir en esta sesión**. Mainnet exige una confirmación adicional. Detener el baker manualmente o salir de la aplicación revoca el permiso. Si la recuperación se bloquea, revisa el registro y conserva el historial de firmas.
+
+### Recibir avisos en un chat privado de Telegram
+
+1. Envía `/newbot` a [@BotFather](https://t.me/BotFather). Abre tu nuevo bot y pulsa **Iniciar**.
+2. El ID del chat privado es tu ID numérico de usuario. En [Telegram Desktop](https://desktop.telegram.org/), ve a **Ajustes → Avanzados → Exportar datos de Telegram**. Elige solo los datos de tu cuenta y el formato JSON. Abre `result.json` en tu equipo y copia el número `user_id` de `personal_information`. No compartas el archivo.
+3. En **Watchdog → Conectar Telegram**, introduce el token del bot y el ID del chat. Autoriza el almacenamiento y los avisos para esta red. Pulsa **Probar y guardar** y comprueba que el mensaje llegó al chat correcto. Evita que el token aparezca en direcciones web, capturas de pantalla o mensajes a otros bots.
+
+Deja **Supervisión** activada para recibir avisos automáticos. El token y el ID se guardan en el llavero de macOS o en Secret Service de Linux. Telegram recibe el nombre de la red y el texto del aviso. Desde el chat no se puede controlar el baker ni autorizar pagos. Los avisos requieren que la aplicación esté abierta y que el equipo esté activo y conectado.
+
 ## ¿Ya tienes un validador en otro equipo?
 
 Empieza con el modo de supervisión. Esta versión no migra un baker en funcionamiento. Si dos bakers firman por el mismo delegado, puedes recibir una sanción. Consulta las [instrucciones de Octez](https://octez.tezos.com/docs/introduction/howtorun.html) antes de planificar el traslado.

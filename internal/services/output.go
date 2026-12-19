@@ -65,7 +65,16 @@ func (o *childOutput) failure(err error) error {
 	if detail := o.diagnostic(); detail != "" {
 		status += " · " + detail
 	}
-	return fmt.Errorf("Процесс %s остановился (%s). %s", o.name, status, o.reason())
+	reason, network := o.reason()
+	failure := fmt.Errorf("Процесс %s остановился (%s). %s", o.name, status, reason)
+	if network {
+		select {
+		case <-o.ready:
+			return connectionLoss{failure}
+		default:
+		}
+	}
+	return failure
 }
 
 // Передаём только константы из списка. Имена файлов, параметры команд,
@@ -95,7 +104,7 @@ func (o *childOutput) diagnostic() string {
 	return strings.Join(tags, " / ")
 }
 
-func (o *childOutput) reason() string {
+func (o *childOutput) reason() (string, bool) {
 	tail := bytes.ToLower(o.tail)
 	has := func(words ...string) bool {
 		for _, word := range words {
@@ -107,34 +116,34 @@ func (o *childOutput) reason() string {
 	}
 	switch {
 	case has("high watermark", "high_watermark", "previously signed", "already signed", "double signing", "double baking", "previously baked", "level too low"):
-		return "Проверьте историю подписи и второй экземпляр бейкера. Не удаляйте защитные файлы"
+		return "Проверьте историю подписи и второй экземпляр бейкера. Не удаляйте защитные файлы", false
 	case has("no space left", "enospc", "disk quota exceeded"):
-		return "Освободите место на диске с данными узла"
+		return "Освободите место на диске с данными узла", false
 	case has("too many open files", "emfile", "enfile:"):
-		return "Достигнут лимит открытых файлов. Проверьте лимиты системы"
+		return "Достигнут лимит открытых файлов. Проверьте лимиты системы", false
 	case has("permission denied", "operation not permitted", "read-only file system", "eacces", "eperm"):
-		return "Проверьте права на чтение и запись в папке профиля и доступ к данным узла"
+		return "Проверьте права на чтение и запись в папке профиля и доступ к данным узла", false
 	case has("library not loaded", "dyld[", "symbol not found", "error while loading shared libraries"):
-		return "Проверьте библиотеки Octez в разделе «Компьютер»"
+		return "Проверьте библиотеки Octez в разделе «Компьютер»", false
 	case has("zcash params", "zcash-params", "sapling-spend.params", "sapling-output.params", "sapling parameters"):
-		return "Проверьте установку параметров Sapling рядом с узлом Octez"
+		return "Проверьте установку параметров Sapling рядом с узлом Octez", false
 	case has("node version is octez", "incompatible node version", "unsupported protocol", "unknown protocol", "no protocol plugin", "unrecognized option", "unknown option", "invalid option", "unrecognized command"):
-		return "Сверьте протокол сети и версии узла, бейкера и Accuser"
+		return "Сверьте протокол сети и версии узла, бейкера и Accuser", false
 	case has("wallet is locked", "already locked", "lock held", "failed to acquire lock", "unable to lock", "resource temporarily unavailable", "address already in use", "failed to create the pidfile"):
-		return "Проверьте, не занят ли профиль или порт другой копией Octez"
+		return "Проверьте, не занят ли профиль или порт другой копией Octez", false
 	case has("cannot find key", "no public key", "no secret key", "unknown secret key", "no matching key", "failed to sign", "signing failed", "remote signer", "signer error", "unknown alias", "cannot find a matching key", "cannot find a corresponding key", "failed to decrypt", "127.0.0.1:6732/keys/"):
-		return "Проверьте подписант и соответствие активному ключу консенсуса"
+		return "Проверьте подписант и соответствие активному ключу консенсуса", false
 	case has("failed to register profiles", "dal node is not reachable", "cannot connect to the dal", "dal node is unreachable"):
-		return "Проверьте доступность RPC и профиль узла DAL"
+		return "Проверьте доступность RPC и профиль узла DAL", true
 	case has("connection refused", "econnrefused", "econnreset", "failed to connect", "cannot connect", "connection failed", "connection reset", "lost connection", "connection closed"):
-		return "Проверьте локальные соединения с узлом, DAL и подписантом"
+		return "Проверьте локальные соединения с узлом, DAL и подписантом", true
 	case has("cannot open context", "failed to load context", "cannot load context", "invalid context", "context hash mismatch", "cannot open store", "no such file or directory", "enoent", "directory doesn't exist", "enametoolong", "file name too long"):
-		return "Проверьте пути к данным узла и профилю Octez"
+		return "Проверьте пути к данным узла и профилю Octez", false
 	}
 	select {
 	case <-o.ready:
-		return "Служба завершилась после старта. Проверьте журнал Octez"
+		return "Служба завершилась после старта. Проверьте журнал Octez", false
 	default:
-		return "Octez не подтвердил запуск. Проверьте журнал службы"
+		return "Octez не подтвердил запуск. Проверьте журнал службы", false
 	}
 }

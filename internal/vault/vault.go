@@ -1,4 +1,4 @@
-// Package vault provides local, opt-in storage for the consensus key passphrase.
+// Package vault provides local, opt-in credential storage in separate namespaces.
 package vault
 
 import (

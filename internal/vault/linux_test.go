@@ -81,6 +81,16 @@ func TestLinuxSecretService(t *testing.T) {
 	}
 }
 
+func TestLinuxTelegram(t *testing.T) {
+	helper := strings.Replace(fakeSecret, "org.tezosbaker.desktop.Signer", "org.tezosbaker.desktop.Telegram", 1)
+	helper = strings.Replace(helper, "v and flags == 2", `v and flags == 2 and label == "Tezos Baker · Telegram · aaaaaaaaaaaa"`, 1)
+	store := Telegram().(linuxStore)
+	store.helper = strings.Replace(store.helper, secretImports, "state = 'empty'\n"+helper, 1)
+	if err := store.Save(t.Context(), strings.Repeat("a", 64), "auto", bytes.Repeat([]byte("x"), 512)); err != nil {
+		t.Fatal("wrong Telegram schema or label")
+	}
+}
+
 func TestLinuxSecretServiceFailsClosed(t *testing.T) {
 	id, ctx := strings.Repeat("a", 64), t.Context()
 	for _, state := range []string{"locked", "duplicate", "no_default", "locked_default"} {
@@ -201,6 +211,14 @@ finally:
 	if _, err := store.Load(ctx, strings.Repeat("b", 64), "auto"); err != ErrMissing {
 		t.Fatal("another identity must not match")
 	}
+	// Один и тот же идентификатор не объединяет записи из разных схем.
+	telegram := Telegram()
+	if _, err := telegram.Load(ctx, id, "auto"); err != ErrMissing {
+		t.Fatal("Telegram read the signer record")
+	}
+	if err := telegram.Save(ctx, id, "auto", []byte("synthetic")); err != nil {
+		t.Fatal("Telegram save failed")
+	}
 	for range 2 {
 		if err := store.Delete(ctx, id, "auto"); err != nil {
 			t.Fatalf("delete: %v", err)
@@ -208,5 +226,11 @@ finally:
 	}
 	if _, err := store.Load(ctx, id, "auto"); err != ErrMissing {
 		t.Fatal("entry still present after delete")
+	}
+	if value, err := telegram.Load(ctx, id, "auto"); err != nil || string(value) != "synthetic" {
+		t.Fatal("signer deletion affected Telegram")
+	}
+	if err := telegram.Delete(ctx, id, "auto"); err != nil {
+		t.Fatal("Telegram delete failed")
 	}
 }

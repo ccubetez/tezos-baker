@@ -108,3 +108,24 @@ func TestAllowlistedDiagnostics(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+func TestOnlyTransientExitAfterStartup(t *testing.T) {
+	for msg, ok := range map[string]bool{
+		"DAL node is not reachable":         true,
+		"ECONNRESET":                        true,
+		"connection closed: high watermark": false,
+		"no matching key: ECONNREFUSED":     false,
+		"lock held: connection failed":      false,
+		"Unknown fatal error":               false,
+	} {
+		o := observe("octez-baker")
+		o.Write([]byte(msg + "\n"))
+		if Recoverable(o.failure(nil)) {
+			t.Fatal("автозапуск до готовности", msg)
+		}
+		o.Write([]byte("Baker 26.0 (39d08eee) for PtUSHuaiA2pg started.\n"))
+		if Recoverable(o.failure(nil)) != ok {
+			t.Fatal("ошибка классификации", msg)
+		}
+	}
+}

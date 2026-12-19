@@ -91,6 +91,9 @@ func (c *Controller) manageSigner(cmd, value string) error {
 		if c.stopSigning != nil {
 			c.stopSigning()
 		}
+		if c.s.Config.Watchdog && c.watch.wantBaker && (ctx.Err() == nil || err != nil && !errors.Is(err, context.Canceled)) {
+			c.watchBlockedLocked(time.Now(), "signer")
+		}
 		if errors.Is(err, desktop.ErrPasswordCancelled) {
 			c.cancelLaunchLocked("cancelled")
 		} else {

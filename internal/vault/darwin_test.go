@@ -177,3 +177,17 @@ func TestDarwinAutoAndForget(t *testing.T) {
 		}
 	}
 }
+
+func TestDarwinTelegram(t *testing.T) {
+	s := Telegram().(macStore)
+	s.keychain = fakeMac(t)
+	if s.Capabilities().Biometric || !s.Capabilities().Automatic {
+		t.Fatal("unexpected Telegram Keychain capabilities")
+	}
+	if name, err := s.service(macTestID, "auto"); err != nil || name != "org.tezosbaker.desktop.Telegram" {
+		t.Fatal("wrong Telegram service")
+	}
+	if _, err := s.service(macTestID, "touch"); err != ErrUnavailable {
+		t.Fatal("unexpected biometric record")
+	}
+}

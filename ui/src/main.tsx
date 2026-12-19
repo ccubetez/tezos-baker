@@ -4,6 +4,7 @@ import { version } from "../../package.json";
 import {
   Bell,
   HandCoins,
+  Activity,
   Languages,
   ListChecks,
   LayoutGrid,
@@ -69,6 +70,7 @@ import {
 } from "./QuickLaunch";
 
 import { StakingPolicy } from "./StakingPolicy";
+import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
 import { PayoutFee } from "./BakerFees";
 import { Dashboard, DashboardMode, RewardSetting } from "./Dashboard";
@@ -130,7 +132,15 @@ function recent(timestamp: string) {
   return age >= -15000 && age <= 60000;
 }
 
-const icons = [LayoutGrid, Monitor, Wallet, ScrollText, Settings, HandCoins];
+const icons = [
+  LayoutGrid,
+  Monitor,
+  Wallet,
+  ScrollText,
+  Settings,
+  HandCoins,
+  Activity,
+];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
   return (
@@ -515,7 +525,7 @@ function App() {
     rate,
     coin,
   } = fmt;
-  const titles = [...baseTitles, payoutTitle(lang)];
+  const titles = [...baseTitles, payoutTitle(lang), "Watchdog"];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
     [raw, lang],
@@ -1811,6 +1821,7 @@ function App() {
                 <header className="line desktopHeader">
                   <div className="db-heading">
                     <h1>{titles[page]}</h1>
+                    {page === 0 && <WatchdogBanner s={s} go={go} />}
                     {monitor ? (
                       <DashboardMode s={s} busy={busy} send={send} />
                     ) : page === 0 &&
@@ -1839,6 +1850,14 @@ function App() {
                     go={go}
                     stop={() => openAction("stopBaker")}
                     nodePanel={() => setView("node")}
+                  />
+                ) : page === 6 ? (
+                  <Watchdog
+                    key={c.Network + ":" + c.Address}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
                   />
                 ) : page === 5 ? (
                   s.Payouts ? (

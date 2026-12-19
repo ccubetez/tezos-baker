@@ -48,6 +48,8 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Watchdog?: import("./watchdogTypes").WatchdogState;
+  Telegram?: import("./watchdogTypes").TelegramState;
   Payouts?: import("./payoutTypes").PayoutState;
   Dashboard: {
     Resources: { Time: number; CPU: number; Used: number; Total: number }[];
@@ -218,6 +220,8 @@ export async function request(
 ): Promise<State> {
   const r = await fetch(cmd ? "/api/action" : "/api/state", {
     cache: "no-store",
+    redirect: "error",
+    credentials: "omit",
     method: cmd ? "POST" : "GET",
     headers: {
       Authorization: "Bearer " + key,

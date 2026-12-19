@@ -23,6 +23,7 @@ import (
 type macStore struct {
 	keychain *keychainAPI
 	touch    func(context.Context) error
+	telegram bool
 }
 
 type keychainAPI struct {
@@ -87,6 +88,9 @@ var systemMac = sync.OnceValue(func() macStore {
 
 func System() Store { return systemMac() }
 
+// Фоновый канал уведомлений не получает доступ к записям подписанта.
+func Telegram() Store { return macStore{keychain: systemMac().keychain, telegram: true} }
+
 func (s macStore) Capabilities() Caps {
 	return Caps{Automatic: s.keychain != nil, Biometric: s.keychain != nil && s.touch != nil}
 }
@@ -136,6 +140,12 @@ func (s macStore) service(id, mode string) (string, error) {
 		if !('0' <= c && c <= '9' || 'a' <= c && c <= 'f') {
 			return "", ErrUnavailable
 		}
+	}
+	if s.telegram {
+		if mode != "auto" {
+			return "", ErrUnavailable
+		}
+		return "org.tezosbaker.desktop.Telegram", nil
 	}
 	// A mode change alone must never expose an existing biometric record.
 	return "org.tezosbaker.desktop.Signer." + mode, nil

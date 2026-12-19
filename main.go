@@ -127,7 +127,7 @@ func (a *app) handler() http.Handler {
 				err = a.ctrl.Choose(path)
 			}
 		case "link":
-			target := map[string]string{"brew": "https://brew.sh/", "brewPackage": "https://github.com/Homebrew/brew/releases/latest", "account": "https://docs.tezos.com/tutorials/join-dal-baker/prepare-account", "docs": "https://docs.tezos.com/tutorials/join-dal-baker", "faucet": "https://faucet.shadownet.teztnets.com", "security": "https://octez.tezos.com/docs/user/key-management.html", "network": "https://teztnets.com/shadownet-about", "octez": "https://octez.tezos.com/docs/introduction/howtoget.html"}[action.Value]
+			target := map[string]string{"botfather": "https://t.me/BotFather", "brew": "https://brew.sh/", "brewPackage": "https://github.com/Homebrew/brew/releases/latest", "account": "https://docs.tezos.com/tutorials/join-dal-baker/prepare-account", "docs": "https://docs.tezos.com/tutorials/join-dal-baker", "faucet": "https://faucet.shadownet.teztnets.com", "security": "https://octez.tezos.com/docs/user/key-management.html", "network": "https://teztnets.com/shadownet-about", "octez": "https://octez.tezos.com/docs/introduction/howtoget.html"}[action.Value]
 			if chain.Current().Name == "mainnet" {
 				if action.Value == "faucet" {
 					target = ""
