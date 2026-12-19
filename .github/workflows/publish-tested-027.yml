@@ -1,112 +1,56 @@
-name: Publish tested Tezos Baker 0.2.7
+name: Live update from 0.2.6 to 0.2.7
 on:
   push:
     branches: ['release/verify-0.2.7']
-    paths: ['.github/workflows/publish-tested-027.yml']
-
-permissions: {}
+permissions:
+  contents: read
+  actions: read
 jobs:
-  publish:
+  verify:
     if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    concurrency: desktop-publication
-    permissions:
-      contents: write
-      actions: read
-    env:
-      TARGET: fbbf867ba0768e4adbe8842a9335d468b40c9ecd
-      RUN_ID: '50488274693'
-      ART_ID: '17309936648'
-      ART_SHA: c90d786c2fd99d9a33a7fc1af72ddfd43f7655e2dd99bf71c5f5631fa9c71983
+    name: Test release on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: ${{ env.TARGET }}
-      - name: Require successful desktop checks on the exact tip of main
+          persist-credentials: false
+      - name: Fetch and verify the two successful main builds
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$TARGET"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e '
-            .conclusion == "success" and .head_branch == "main" and .event == "push" and
-            .head_sha == env.TARGET and .path == ".github/workflows/desktop.yml"'
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" | jq -e '
-            [.jobs[] | select(.conclusion == "success") | .name] | sort ==
-            (["build","Start controller on macos-15","Start controller on macos-15-intel","Start controller on ubuntu-24.04-arm"] | sort)'
-          python3 scripts/release.py --tag v0.2.7
-          python3 scripts/test-release.py
-      - name: Verify the exact artifact from the tested build
-        env:
-          GH_TOKEN: ${{ github.token }}
+          fetch_build() {
+            local id="$1" digest="$2" dest="$3"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dest.zip"
+            echo "$digest  $dest.zip" | shasum -a 256 --check
+            unzip -q "$dest.zip" -d "$dest"
+            (cd "$dest" && shasum -a 256 -c SHA256SUMS.txt)
+          }
+          fetch_build 17308199460 e6ea5750729b607594aa48352e2452ae10b3c1ea2278372a9bb6a8d54474f5ad old
+          fetch_build 17309936648 c90d786c2fd99d9a33a7fc1af72ddfd43f7655e2dd99bf71c5f5631fa9c71983 new
+      - name: Check published files against the CI artifact
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID" | jq -e '
-            .expired == false and .name == ("desktop-" + env.RUN_ID) and
-            .workflow_run.head_sha == env.TARGET and (.workflow_run.id | tostring) == env.RUN_ID and
-            .digest == ("sha256:" + env.ART_SHA)'
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" > "$RUNNER_TEMP/tested.zip"
-          echo "$ART_SHA  $RUNNER_TEMP/tested.zip" | sha256sum --check
-          unzip -q "$RUNNER_TEMP/tested.zip" -d release
-          python3 scripts/verify-release.py --check
-      - name: Tag the tested commit, verify the draft and publish the pre-release
-        env:
-          GH_TOKEN: ${{ github.token }}
+          mkdir published
+          for p in new/*; do
+            name="$(basename "$p")"
+            curl --fail --location --silent --show-error --proto '=https' --retry 3 --max-time 60 \
+              "https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/$name" -o "published/$name"
+            cmp "$p" "published/$name"
+          done
+          (cd published && sha256sum --check SHA256SUMS.txt)
+      - name: Install original 0.2.6 on disposable Ubuntu runner
+        if: runner.os == 'Linux'
         run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, os
-          from scripts.release import (REPO, ROOT, OUT, check_version, command, notes,
-                                       packages, require, updates, verify_upload)
-
-          tag = 'v0.2.7'
-          sha = os.environ['TARGET']
-          version = check_version(tag)
-          require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_EVENT_NAME"] == "push"
-                  and os.environ["GITHUB_REF"] == "refs/heads/release/verify-0.2.7", "Wrong event")
-          require(command('git', 'rev-parse', 'HEAD') == sha and not command('git', 'status', '--porcelain'),
-                  'Expected a clean checkout of the tested commit')
-          changes = updates(version)
-          require(changes, 'Links already updated')
-          history = ROOT / 'docs/SHA256SUMS.txt'
-          require(not any(name in history.read_text() for name in packages(version)[:-1]), 'Already recorded')
-          changes[history] = history.read_text().rstrip() + '\n' + (OUT / 'SHA256SUMS.txt').read_text()
-          for path, data in changes.items():
-              path.write_text(data)
-          command('git', 'add', '--', *changes)
-          command('git', 'diff', '--cached', '--check')
-          command('git', '-c', 'user.name=github-actions[bot]', '-c',
-                  'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-                  'commit', '-m', 'Link verified desktop downloads for ' + tag)
-
-          ref = 'refs/tags/' + tag
-          def check_refs(created):
-              lines = command('git', 'ls-remote', 'origin', 'refs/heads/main', ref).splitlines()
-              expected = {'refs/heads/main': sha}
-              if created:
-                  expected[ref] = sha
-              require({r: s for s, r in map(str.split, lines)} == expected, 'Unexpected main or tag')
-
-          tags = command('gh', 'api', f'repos/{REPO}/releases', '--paginate', '--jq', '.[].tag_name')
-          require(tag not in tags.splitlines(), 'Draft or release exists')
-          check_refs(False)
-          command('gh', 'api', '--method', 'POST', f'repos/{REPO}/git/refs', '-f', 'ref=' + ref, '-f', 'sha=' + sha)
-          check_refs(True)
-          command('gh', 'release', 'create', tag, '--verify-tag', '--draft', '--prerelease',
-                  '--title', f'Tezos Baker {version} · macOS and Linux', '--generate-notes',
-                  '--notes', notes(version), *(OUT / name for name in packages(version)))
-          api = command('gh', 'release', 'view', tag, '--json', 'apiUrl', '--jq', '.apiUrl')
-          draft = json.loads(command('gh', 'api', api))
-          require(draft['draft'], 'Expected draft')
-          verify_upload(draft, tag)
-          check_refs(True)
-          command('gh', 'api', '--method', 'PATCH', api, '-F', 'draft=false', '-F', 'prerelease=true')
-          public = json.loads(command('gh', 'api', f'repos/{REPO}/releases/tags/{tag}'))
-          require(not public['draft'] and public['id'] == draft['id'], 'Release is not public')
-          verify_upload(public, tag)
-          print(public['html_url'])
-          check_refs(True)
-          command('git', 'push', 'origin', 'HEAD:refs/heads/main')
-          PY
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "./old/tezos-baker_0.2.6_$(dpkg --print-architecture).deb"
+      - name: Exercise automatic checks, live download, confirmation and profile migration
+        run: python3 -u scripts/live-upgrade-027.py old new
