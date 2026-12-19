@@ -45,6 +45,24 @@ Si falla la verificación de la instantánea, elige **Sincronizar sin instantán
 
 Con el perfil ya configurado, **Iniciar baker** también arranca y sincroniza el nodo si está detenido. La autorización caduca a los 8 minutos o si el inicio se cancela o se interrumpe. Si se agota el tiempo, el nodo sigue sincronizándose. Vuelve a pulsar el botón cuando esté listo.
 
+## Desbloqueo del firmante local
+
+**A partir de la versión 0.2.1**, entra en **Ajustes → Desbloqueo del firmante** en el perfil actual. Usa la contraseña que elegiste al crear la clave de consenso local. Nunca introduzcas aquí la contraseña de Temple.
+
+- **Introducir contraseña** es la opción predeterminada. Se te pedirá cada vez que inicies el firmante.
+- **Touch ID** en un Mac compatible te pedirá la huella antes de que la aplicación lea la contraseña del llavero. La clave de consenso permanece en el archivo cifrado de Octez.
+- **Automático** recupera la contraseña del llavero de macOS o de Secret Service en Linux. Úsalo solo en un equipo de confianza. Quien tenga acceso a tu sesión desbloqueada podría iniciar la firma.
+
+Para guardar la contraseña, selecciona Touch ID o Automático, pulsa **Recordar tras verificar** e inicia el firmante. Introduce la contraseña en la ventana del sistema. La aplicación la guardará solo cuando el firmante confirme la clave pública correcta. Conserva una copia aparte.
+
+**Olvidar contraseña** desactiva el inicio automático del baker y conserva la clave y el historial de firmas. Si falla el borrado, desbloquea el llavero y pulsa **Volver a eliminar**. Para cerrar una sesión activa, detén el baker y el firmante.
+
+### Iniciar el baker al iniciar sesión
+
+1. Activa **Abrir al iniciar sesión** y pon en marcha el baker con el desbloqueo automático. Espera a que esté en funcionamiento.
+2. En Ajustes, revisa la red, el delegado, la clave de consenso y el voto sobre Liquidity Baking. Confirma que ningún otro baker puede firmar por este delegado. Mainnet exige una confirmación adicional.
+3. Pulsa **Activar el inicio automático del baker**. La aplicación hace un solo intento al iniciar sesión y dispone de 8 minutos para las comprobaciones. Si detienes el baker, cancelas el inicio o sales de la aplicación, el arranque automático del baker se desactiva. Tras un fallo o una suspensión, comprueba el estado antes de volver a intentarlo.
+
 ## Pon en marcha tu primer baker de prueba
 
 1. **Equipo.** Conecta el equipo a la corriente y comprueba el espacio libre. Elige la carpeta de datos e instala Octez y los servicios del baker. En macOS, el instalador puede pedirte que instales bibliotecas de Homebrew.
@@ -52,7 +70,7 @@ Con el perfil ya configurado, **Iniciar baker** también arranca y sincroniza el
 3. **Cuenta.** Usa una cuenta aparte para las pruebas en la extensión de Temple para Chrome. Comprueba que tanto Temple como Tezos Baker muestran Shadownet. Conecta Temple o introduce tu dirección pública. Si necesitas fondos, pulsa **Obtener XTZ de prueba**. Si la cuenta figura como **Sin registrar**, delega en tu propia dirección desde Temple y espera hasta que el delegado aparezca como **Activo**.
 4. **Staking.** Compara los valores de **Staking propio** y **Poder de baking** con los mínimos que muestra el asistente. Si tienes que aumentar la cantidad de XTZ en staking, revisa y confirma la operación en Temple. Reserva algunos XTZ para las comisiones.
 5. **Clave de consenso.** Crea una clave local independiente. Antes de autorizar la asignación en Temple, comprueba que la clave pública de la solicitud coincide con la que muestra la aplicación. Si la activación está pendiente, espera a que la red la confirme. La cuenta atrás es una estimación. Solo tienes que asignar la clave una vez.
-6. **Servicios.** Pulsa **Iniciar DAL** para activar el nodo que comprueba la disponibilidad de los datos. Cuando tenga conexiones, pulsa **Desbloquear firmante**. Introduce la contraseña de la clave de consenso local en la ventana del sistema.
+6. **Servicios.** Pulsa **Iniciar DAL** para activar el nodo que comprueba la disponibilidad de los datos. Cuando tenga conexiones, pulsa **Desbloquear firmante**. Si el sistema te lo pide, introduce la contraseña de la clave de consenso local.
 7. **Iniciar el baking.** Asegúrate de que ningún otro baker pueda firmar por el mismo delegado. Pulsa **Iniciar baker**, revisa tu voto sobre Liquidity Baking y confirma. La aplicación espera a que Baker y Accuser confirmen el inicio y vuelve a comprobar el nodo y el firmante.
 
 **Nunca introduzcas en Tezos Baker la frase de recuperación ni la clave privada de tu monedero.** Conserva la dirección del delegado en tu monedero. No envíes XTZ a la dirección de la clave de consenso. Antes de aprobar una solicitud en Temple, comprueba la cuenta, la red y la operación.

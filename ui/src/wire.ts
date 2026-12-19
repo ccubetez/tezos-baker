@@ -29,6 +29,19 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Unlock: {
+    Mode: "manual" | "auto" | "touch";
+    Automatic: boolean;
+    Biometric: boolean;
+    Saved: boolean;
+    Busy: boolean;
+    Error: string;
+    Login: boolean;
+    Vote: string;
+    CanEnable: boolean;
+    CanLogin: boolean;
+    RetryDelete: boolean;
+  };
   LanguageRequired: boolean;
   Language: "ru" | "en" | "es" | "fr" | "ja";
   NetworkName: "shadownet" | "mainnet";

@@ -51,6 +51,11 @@ jobs:
           go vet -buildvcs=false ./...
           go test -buildvcs=false -race ./...
           git diff --exit-code -- go.mod go.sum package.json package-lock.json
+      - name: Check libsecret with a disposable GNOME Keyring
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring gir1.2-secret-1 python3-gi
+          TEZOS_BAKER_TEST_LIBSECRET=1 go test -buildvcs=false -count=1 -run '^TestLinuxDisposableSecretService$' ./internal/vault
       - name: Package macOS and Linux and check the embedded UI
         run: |
           python3 scripts/package.py
@@ -66,6 +71,7 @@ jobs:
           python scripts/native-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/language-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/auto-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
+          python scripts/unlock-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/wallet-smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -93,6 +99,13 @@ jobs:
         with:
           name: desktop-${{ github.run_id }}
           path: release
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: runner.os == 'macOS'
+        with:
+          go-version-file: go.mod
+      - name: Check macOS frameworks and simulated Keychain
+        if: runner.os == 'macOS'
+        run: CGO_ENABLED=0 go test -buildvcs=false ./internal/vault
       - name: Run the packaged binary with an empty profile
         run: |
           (cd release && shasum -a 256 -c SHA256SUMS.txt)

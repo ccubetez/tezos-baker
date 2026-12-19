@@ -3,6 +3,7 @@ import { Power, ShieldAlert, Zap } from "lucide-react";
 import { desktopFormat } from "./ru";
 import type { State } from "./wire";
 import { fresh } from "./wizardFlow";
+import { UnlockSettings } from "./UnlockSettings";
 import "./quickLaunch.css";
 
 export const MAINNET = "NetXdQprcVkpaWU";
@@ -127,8 +128,15 @@ export function QuickLaunch(props: Props) {
   const [cancelling, setCancelling] = useState(false);
   const stage = s.LaunchStage && stages[s.LaunchStage];
   const error = s.LaunchError && launchErrors[s.LaunchError];
+  const progressText =
+    stage &&
+    (s.LaunchStage === "signer" && s.Unlock?.Saved
+      ? t(s.Unlock.Mode === "touch" ? "unlockVerifyTouch" : "unlockVerifyAuto")
+      : t(stage[1]));
   const identity = [
     s.LaunchNonce,
+    s.Unlock?.Mode,
+    s.Unlock?.Saved,
     s.Task,
     s.NetworkID,
     s.Config.Address,
@@ -147,9 +155,9 @@ export function QuickLaunch(props: Props) {
         <div className="quickProgress">
           <div role="status" aria-atomic="true">
             {stage[0] > 0 && <strong>{stage[0]} / 4 </strong>}
-            {t(stage[1])}
+            {progressText || undefined}
             <progress
-              aria-label={t(stage[1])}
+              aria-label={progressText || undefined}
               max={4}
               value={stage[0] || undefined}
             />
@@ -171,11 +179,12 @@ export function QuickLaunch(props: Props) {
         </div>
       ) : (
         <>
-          {error && (
+          {error && !s.Unlock?.Error && (
             <p className="quickFeedback" role="status">
               {t(error)}
             </p>
           )}
+          <UnlockSettings s={s} send={send} busy={props.busy} compact />
           {canQuickLaunch(s, Date.now()) ? (
             <LaunchApproval key={identity} {...props} t={t} />
           ) : (
@@ -201,6 +210,7 @@ function LaunchApproval({
   const cold = canColdLaunch(s);
   const allowed =
     !busy &&
+    !s.Unlock?.Busy &&
     approved &&
     (!mainnet || risk) &&
     ["pass", "on", "off"].includes(vote);

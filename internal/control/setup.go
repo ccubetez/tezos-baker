@@ -63,7 +63,7 @@ func (c *Controller) SwitchProfile(persist func() error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
-	if c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
+	if c.unlock.busy || c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
 		return busy
 	}
 	if !c.walletSettledLocked() {
@@ -95,6 +95,9 @@ func (c *Controller) wizardLocked(mode string) error {
 		return busy
 	}
 	if mode == "existing" || mode == "new" && cfg.WatchOnly {
+		if c.hasUnlockLocked() {
+			return busy
+		}
 		if !c.walletSettledLocked() {
 			return attemptError
 		}

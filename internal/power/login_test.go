@@ -20,11 +20,11 @@ func TestEntryEscaping(t *testing.T) {
 	var plist struct {
 		Args []string `xml:"dict>array>string"`
 	}
-	if err := xml.Unmarshal([]byte(mac), &plist); err != nil || len(plist.Args) != 2 || plist.Args[0] != exe || plist.Args[1] != "--background" {
+	if err := xml.Unmarshal([]byte(mac), &plist); err != nil || len(plist.Args) != 3 || plist.Args[0] != exe || plist.Args[1] != "--background" || plist.Args[2] != "--login" {
 		t.Fatalf("bad plist %v %q", err, plist.Args)
 	}
 	entry, err := loginEntry("linux", exe)
-	if err != nil || !strings.Contains(entry, `Exec="/Applications/A & B <test> \\"%%U\\" \\$0" --background`) {
+	if err != nil || !strings.Contains(entry, `Exec="/Applications/A & B <test> \\"%%U\\" \\$0" --background --login`) {
 		t.Fatalf("bad XDG entry %v %q", err, entry)
 	}
 	for _, bad := range []string{"relative", "/tmp/baker\nExec=unexpected", "/tmp/\x00"} {

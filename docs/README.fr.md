@@ -45,6 +45,24 @@ Si la vérification de l’instantané échoue, choisissez **Synchroniser sans i
 
 Avec un profil déjà configuré, **Démarrer le baker** démarre et synchronise d’abord le nœud si celui-ci est arrêté. L’autorisation expire au bout de 8 minutes ou en cas d’annulation ou d’interruption. Si ce délai est dépassé, le nœud poursuit la synchronisation. Cliquez à nouveau quand il est prêt.
 
+## Déverrouiller le signataire local
+
+**À partir de la version 0.2.1**, ouvrez **Réglages → Déverrouillage du signataire** dans le profil actuel. Utilisez le mot de passe choisi à la création de la clé de consensus locale. Ne saisissez jamais le mot de passe de Temple ici.
+
+- **Saisir le mot de passe** est le mode par défaut. La saisie est demandée à chaque démarrage du signataire.
+- **Touch ID** sur un Mac compatible demande votre empreinte avant que l’application lise le mot de passe dans le trousseau. La clé de consensus reste dans le fichier chiffré d’Octez.
+- **Automatique** récupère le mot de passe dans le trousseau macOS ou via Secret Service sous Linux. Réservez ce mode à un ordinateur de confiance. Une personne ayant accès à votre session déverrouillée pourrait lancer la signature.
+
+Pour enregistrer le mot de passe, choisissez Touch ID ou Automatique, cliquez sur **Mémoriser après vérification** et démarrez le signataire. Saisissez le mot de passe dans la fenêtre du système. L’application l’enregistre uniquement après confirmation de la bonne clé publique par le signataire. Gardez une copie séparée.
+
+**Oublier le mot de passe** désactive le démarrage du baker à la connexion et conserve la clé ainsi que l’historique des signatures. Si la suppression échoue, déverrouillez le trousseau et cliquez sur **Réessayer la suppression**. Pour fermer une session active, arrêtez le baker et le signataire.
+
+### Démarrer le baker à la connexion
+
+1. Activez **Ouvrir à la connexion**, puis démarrez le baker avec le déverrouillage automatique. Attendez la confirmation du démarrage.
+2. Dans Réglages, vérifiez le réseau, le délégué, la clé de consensus et le vote sur le Liquidity Baking. Confirmez qu’aucun autre baker ne peut signer pour ce délégué. Mainnet exige une confirmation supplémentaire.
+3. Cliquez sur **Activer le baking à la connexion**. L’application effectue une seule tentative à la connexion et dispose de 8 minutes pour les vérifications. Si vous arrêtez le baker, annulez le démarrage ou quittez l’application, le démarrage automatique du baker est désactivé. Après un échec ou une mise en veille, vérifiez l’état avant de relancer le baker.
+
 ## Lancer votre premier baker sur Shadownet
 
 1. **Ordinateur.** Branchez votre ordinateur sur secteur et vérifiez l’espace libre. Choisissez un dossier de données, puis installez Octez et les services du baker. Sur macOS, l’installation peut nécessiter des bibliothèques Homebrew.
@@ -52,7 +70,7 @@ Avec un profil déjà configuré, **Démarrer le baker** démarre et synchronise
 3. **Compte.** Dans l’extension Temple pour Chrome, utilisez un compte distinct réservé aux tests. Vérifiez que Temple et Tezos Baker affichent tous les deux Shadownet. Connectez Temple ou saisissez votre adresse publique. Si besoin, cliquez sur **Obtenir des XTZ de test**. Si votre compte n’est pas encore inscrit comme délégué, déléguez à votre propre adresse dans Temple et attendez que le statut du délégué passe à **Actif**.
 4. **Staking.** Comparez votre mise personnelle et votre puissance de baking aux seuils affichés. Si nécessaire, cliquez sur **Staker avec Temple**, vérifiez le montant et confirmez l’opération dans Temple. Gardez des XTZ disponibles pour les frais.
 5. **Clé de consensus.** Créez une clé distincte sur votre ordinateur. Avant de confirmer son attribution, vérifiez que la clé publique affichée dans Temple correspond exactement à celle de l’application. Si l’activation est en attente, laissez le réseau la traiter. Le compte à rebours donne une estimation. Inutile de soumettre une seconde demande.
-6. **Services.** Cliquez sur **Démarrer le DAL**. Ce nœud vérifie la disponibilité des données. Une fois les connexions établies, cliquez sur **Déverrouiller le signataire** et saisissez le mot de passe de la clé de consensus locale dans la fenêtre du système.
+6. **Services.** Cliquez sur **Démarrer le DAL**. Ce nœud vérifie la disponibilité des données. Une fois les connexions établies, cliquez sur **Déverrouiller le signataire**. Si le système vous le demande, saisissez le mot de passe de la clé de consensus locale.
 7. **Démarrer le baking.** Assurez-vous qu’aucun autre baker ne peut signer pour le même délégué. Cliquez sur **Démarrer le baker**, vérifiez votre vote sur le Liquidity Baking et confirmez. L’application attend que les services Baker et Accuser signalent leur démarrage, puis vérifie à nouveau le nœud et le signataire.
 
 **Ne saisissez jamais la phrase de récupération ni la clé privée de votre portefeuille dans Tezos Baker.** Conservez l’adresse du délégué dans votre portefeuille. N’envoyez aucun XTZ à l’adresse de la clé de consensus. Avant de signer, vérifiez toujours le compte, le réseau et l’opération dans Temple.

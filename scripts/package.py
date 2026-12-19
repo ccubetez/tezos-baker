@@ -135,8 +135,8 @@ Architecture: {arch}
 Section: net
 Priority: optional
 Maintainer: Tezos Baker Desktop <maintainer@tezos-baker.invalid>
-Depends: ca-certificates, gpg, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1, xdg-utils
-Recommends: systemd, libnotify-bin
+Depends: ca-certificates, gpg, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-secret-1, gir1.2-webkit2-4.1, xdg-utils
+Recommends: systemd, libnotify-bin, gnome-keyring | org.freedesktop.secrets
 Description: Local node and baker for Tezos
  Desktop interface to configure and monitor Octez on Shadownet and Mainnet.
 """, encoding="utf-8")
@@ -152,7 +152,7 @@ def licenses():
     goroot = Path(subprocess.check_output(["go", "env", "GOROOT"], text=True).strip())
     texts = ["Go\n" + (goroot / "LICENSE").read_text(encoding="utf-8")]
     subprocess.run(["go", "mod", "download"], cwd=ROOT, check=True)
-    for module in ("golang.org/x/crypto", "golang.org/x/sys"):
+    for module in ("golang.org/x/crypto", "golang.org/x/sys", "github.com/ebitengine/purego"):
         directory = subprocess.check_output(
             ["go", "list", "-m", "-f", "{{.Dir}}", module], cwd=ROOT, text=True
         ).strip()

@@ -118,7 +118,7 @@ func loginEntry(platform, exe string) (string, error) {
 <!-- ` + loginMarker + ` -->
 <plist version="1.0"><dict>
 <key>Label</key><string>org.tezosbaker.desktop</string>
-<key>ProgramArguments</key><array><string>` + path.String() + `</string><string>--background</string></array>
+<key>ProgramArguments</key><array><string>` + path.String() + `</string><string>--background</string><string>--login</string></array>
 <key>RunAtLoad</key><true/>
 </dict></plist>
 `, nil
@@ -135,6 +135,6 @@ func loginEntry(platform, exe string) (string, error) {
 Type=Application
 Name=Tezos Baker
 Terminal=false
-Exec="` + quoted + `" --background
+Exec="` + quoted + `" --background --login
 `, nil
 }

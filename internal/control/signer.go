@@ -49,6 +49,10 @@ func (c *Controller) manageSigner(cmd, value string) error {
 		return errors.New("Нужны синхронизированный узел Shadownet, активный делегат и отдельный локальный ключ консенсуса")
 	}
 
+	if c.unlock.busy {
+		return busy
+	}
+	c.unlock.issue = ""
 	prompt := c.managed.prompt
 	if prompt == nil {
 		prompt = desktop.UnlockPassword
@@ -116,11 +120,38 @@ func (c *Controller) unlockSigner(ctx context.Context, key account.LocalKey, pro
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	return c.runWithPassword(ctx, key, prompt, valid, services.RunManaged)
+}
+
+type runSigner func(context.Context, string, account.LocalKey, *os.File, func(bool) bool) error
+
+func (c *Controller) runWithPassword(ctx context.Context, key account.LocalKey, prompt func(context.Context) (*os.File, error), valid func(bool) bool, run runSigner) error {
 	c.mu.Lock()
+	saved, pending := c.s.Config.Vault, c.unlock.pending
+	login := c.launch != nil && c.launch.login.Grant != ""
+	useVault := saved != (vaultRef{}) && !saved.Disabled
+	if (login && (!c.loginAllowedLocked(c.launch.login) || !useVault)) ||
+		useVault && !saved.matches(&c.s) || pending.Token != "" && !pending.matches(&c.s) {
+		c.unlock.issue = "profile"
+		c.mu.Unlock()
+		return errors.New("Проверьте профиль и настройки разблокировки ключа")
+	}
 	c.s.ManagedSignerInfo = "Введите пароль локального ключа в системном окне."
+	if useVault {
+		c.s.ManagedSignerInfo = "Проверяем доступ к локальному ключу…"
+	}
 	c.mu.Unlock()
+	if !valid(false) {
+		return context.Canceled
+	}
 	dialog, stop := context.WithTimeout(ctx, 5*time.Minute)
-	input, err := prompt(dialog)
+	var input *os.File
+	var err error
+	if useVault {
+		input, err = c.loadPassword(dialog, saved, login)
+	} else {
+		input, err = prompt(dialog)
+	}
 	timedOut := dialog.Err() == context.DeadlineExceeded
 	stop()
 	if input != nil {
@@ -129,6 +160,8 @@ func (c *Controller) unlockSigner(ctx context.Context, key account.LocalKey, pro
 	switch {
 	case ctx.Err() != nil:
 		return ctx.Err()
+	case useVault && (err != nil || timedOut || input == nil):
+		return c.unlockError(err)
 	case timedOut:
 		return errors.New("Время ввода пароля истекло. Повторите запуск подписанта.")
 	case errors.Is(err, desktop.ErrPasswordCancelled):
@@ -136,10 +169,31 @@ func (c *Controller) unlockSigner(ctx context.Context, key account.LocalKey, pro
 	case err != nil || input == nil:
 		return errors.New("Не удалось получить пароль из системного окна. Повторите запуск подписанта.")
 	}
+	if !valid(false) {
+		return context.Canceled
+	}
 	c.mu.Lock()
 	c.s.ManagedSignerInfo = "Запускаем Octez Signer и проверяем публичный ключ…"
 	c.mu.Unlock()
-	return services.RunManaged(ctx, c.home, key, input, valid)
+	if pending.Token == "" {
+		return run(ctx, c.home, key, input, valid)
+	}
+	pass, err := readPassword(input)
+	if err != nil {
+		return c.unlockError(err)
+	}
+	defer clear(pass)
+	pipe, err := signerInput(pass)
+	if err != nil {
+		return c.unlockError(err)
+	}
+	defer pipe.Close()
+	return run(ctx, c.home, key, pipe, func(ready bool) bool {
+		if !ready {
+			return valid(false)
+		}
+		return valid(false) && c.rememberPassword(ctx, pending, pass) && valid(true)
+	})
 }
 
 func (c *Controller) stopManagedSignerLocked() {

@@ -28,6 +28,8 @@ This feature requires **0.2.0 or later**. Check the version on the download butt
 
 Review one download plan to install missing Octez components and start syncing. You still approve wallet operations and set up a separate consensus key. Once the network activates the key and your node is ready, **Start baker** brings up the DAL node, local signer and baker in sequence. [Walk through automatic setup](docs/README.en.md#automatic-setup).
 
+**From 0.2.1**, you can [unlock the local signer](docs/README.en.md#unlock-the-local-signer) with Touch ID on a compatible Mac or let the app retrieve the password from your system keyring. Manual entry remains the default. Starting the baker at login requires separate approval.
+
 ## See what your baker is doing
 
 The dashboard shows your node’s block height, network height, sync speed and disk usage. After startup, open **Baker → Address activity** to check for a new attestation, the record that your baker confirmed a block. Your first assignment can take time.

@@ -55,6 +55,7 @@ import "./desktop.css";
 import { LanguagePicker } from "./LanguagePicker";
 import { Wizard, ActivationStatus } from "./Wizard";
 import { SetupPlan, setupLabels } from "./SetupPlan";
+import { UnlockSettings, unlockError, unlockPrompt } from "./UnlockSettings";
 import {
   QuickLaunch,
   canQuickLaunch,
@@ -626,8 +627,13 @@ function App() {
             : "";
   const managed = s.ManagedSigner || "off";
   const managing = managed === "ready" || managed === "starting";
+  const unlockLocksAddress =
+    !!s.Unlock &&
+    (s.Unlock.Mode !== "manual" || s.Unlock.Saved || s.Unlock.RetryDelete);
   const lockAddress =
     busy ||
+    unlockLocksAddress ||
+    !!s.Unlock?.Busy ||
     !!s.PendingAction ||
     s.DAL !== "off" ||
     managing ||
@@ -671,7 +677,7 @@ function App() {
     s.NetworkID +
     "/" +
     (pop === "signer"
-      ? `signer/${c.Address}/${s.LocalKey?.Address}`
+      ? `signer/${c.Address}/${s.LocalKey?.Address}/${s.LaunchNonce}`
       : `bake/${c.Address}/${rep?.consensus}/${rep?.companion}/${managed}`);
   const checked = approval === identity;
   const setChecked = (value: boolean) => approveIdentity(value ? identity : "");
@@ -930,7 +936,7 @@ function App() {
   const launchNotice =
     !quickLaunch && !c.WatchOnly && s.LaunchError && s.Baker === "off" ? (
       <Notice info={s.LaunchError === "cancelled"}>
-        {t(launchErrors[s.LaunchError])}
+        {unlockError(s) || t(launchErrors[s.LaunchError])}
       </Notice>
     ) : null;
   const home = (
@@ -1227,6 +1233,7 @@ function App() {
           </Row>
         )}
         {s.PendingAction && <Notice>{t("addressLocked")}</Notice>}
+        {unlockLocksAddress && <small>{t("unlockAddressHint")}</small>}
         {showAddressEditor && (
           <>
             <form
@@ -1308,6 +1315,9 @@ function App() {
                 <small role="status">{s.ManagedSignerInfo}</small>
               ) : null}
               {signerHint && <small>{signerHint}</small>}
+              {!quickLaunch && (
+                <UnlockSettings s={s} busy={busy} send={send} compact />
+              )}
               {managing ? (
                 <button
                   disabled={busy || s.Baker !== "off"}
@@ -1320,7 +1330,9 @@ function App() {
                 </button>
               ) : (
                 <button
-                  disabled={busy || !!s.LaunchStage || !!signerHint}
+                  disabled={
+                    busy || !!s.LaunchStage || !!signerHint || !!s.Unlock?.Busy
+                  }
                   onClick={() => {
                     setChecked(false);
                     open("signer");
@@ -1583,6 +1595,7 @@ function App() {
             aria-label={t("autoStart")}
             role="switch"
             aria-checked={c.Login}
+            disabled={busy || !!s.Unlock?.Busy}
             onClick={() => send("login", c.Login ? "off" : "on")}
           >
             <i />
@@ -1607,6 +1620,7 @@ function App() {
           <Tag status="active" text={t("enabledLabel")} />
         </Row>
       </section>
+      <UnlockSettings s={s} busy={busy} send={send} />
     </>
   );
   const openAction = (name: string) => {
@@ -1676,6 +1690,7 @@ function App() {
     working || managing || s.Baker !== "off" || s.DAL !== "off";
   const canSwitch =
     !operationPending &&
+    !s.Unlock?.Busy &&
     !serviceActive &&
     s.Phase === "idle" &&
     s.LocalKey?.State !== "creating";
@@ -2020,7 +2035,7 @@ function App() {
                   {mainnet ? t("mainnetWarning") : t("signerWarning")}
                 </Notice>
                 {mainnet && <p>{t("mainnetSigner")}</p>}
-                <p>{t("unlockPrompt")}</p>
+                <p>{unlockPrompt(s)}</p>
                 <label>
                   <input
                     type="checkbox"
@@ -2032,7 +2047,13 @@ function App() {
                 {signerHint && <Notice>{signerHint}</Notice>}
                 <button
                   className="primary"
-                  disabled={busy || !checked || !!signerHint || managing}
+                  disabled={
+                    busy ||
+                    !checked ||
+                    !!signerHint ||
+                    managing ||
+                    !!s.Unlock?.Busy
+                  }
                   onClick={async () => {
                     if (await send("startSigner", "confirmed")) open("");
                   }}

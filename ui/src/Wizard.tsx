@@ -38,6 +38,7 @@ import { fr } from "./wizardFr";
 import { ja } from "./wizardJa";
 import { QuickLaunch, canQuickLaunch, launchErrors } from "./QuickLaunch";
 import { setupLabels } from "./SetupPlan";
+import { UnlockSettings, unlockPrompt } from "./UnlockSettings";
 import "./wizard.css";
 
 type Props = {
@@ -674,7 +675,12 @@ export function Wizard({
     case "dal":
     case "signer":
       title = mode === "dal" ? t.dal : t.signer;
-      text = mode === "dal" ? t.dalText : t.signerText;
+      text =
+        mode === "dal"
+          ? t.dalText
+          : s.Unlock?.Saved
+            ? unlockPrompt(s)
+            : t.signerText;
       rows = serviceRows;
       note =
         mode === "dal"
@@ -973,6 +979,9 @@ export function Wizard({
             )}
             {mode !== "launch" && alert}
             {quick && <QuickLaunch s={s} send={send} busy={busy} />}
+            {!quick && mode === "signer" && (
+              <UnlockSettings s={s} send={send} busy={busy} compact />
+            )}
             {canSetup && (
               <div className="setupOptions">
                 <button

@@ -1,5 +1,8 @@
+import { unlockLocales } from "./unlockLocales";
+
 // Each entry has Russian, English, Spanish, French and Japanese translations.
 export const messages = {
+  ...unlockLocales,
   quickTitle: [
     "Запуск одной кнопкой · {net}",
     "One-click start · {net}",
@@ -8,11 +11,11 @@ export const messages = {
     "ワンクリック起動 · {net}",
   ],
   quickHint: [
-    "Приложение подготовит узел DAL и службу подписи, проверит ключ и запустит бейкер. Если появится системное окно, введите пароль ключа консенсуса.",
-    "The app prepares DAL and the local signer, checks the key and starts the baker. If prompted by your system, enter your consensus key password.",
-    "La aplicación prepara DAL y el firmante local, comprueba la clave e inicia el baker. Si el sistema te lo pide, introduce la contraseña de la clave de consenso.",
-    "L’application prépare le DAL et le signataire local, vérifie la clé et démarre le baker. Si le système vous le demande, saisissez le mot de passe de la clé de consensus.",
-    "DAL とローカル署名サービスを準備し、鍵を確認してベイカーを起動します。システム画面が表示されたら、コンセンサスキーのパスワードを入力してください。",
+    "Приложение подготовит узел DAL и службу подписи, проверит ключ и запустит бейкер.",
+    "The app prepares DAL and the local signer, checks the key and starts the baker.",
+    "La aplicación prepara DAL y el firmante local, comprueba la clave e inicia el baker.",
+    "L’application prépare le DAL et le signataire local, vérifie la clé et démarre le baker.",
+    "DAL とローカル署名サービスを準備し、鍵を確認してベイカーを起動します。",
   ],
   quickColdHint: [
     "Сначала запустим локальный узел. Подписание начнётся только после синхронизации и проверки делегата, ключа и служб. Если отменить запуск бейкера, узел продолжит синхронизацию.",
@@ -1440,11 +1443,11 @@ export const messages = {
     "起動すると、このコンピューターの全プログラムから Octez Signer にアクセスできます。ノードを停止すると署名サービスも停止します。",
   ],
   signerStartupHint: [
-    "Локальный Octez Signer можно запустить до активации ключа. Для этого нужен пароль ключа. Бейкер запускается отдельно.",
-    "You can start the local Octez Signer before activation with your key password. Start the baker separately.",
-    "Puedes iniciar el Octez Signer local antes de la activación con la contraseña de la clave. El baker se inicia por separado.",
-    "Le mot de passe de la clé permet de démarrer Octez Signer en local avant l’activation. Démarrez le baker séparément.",
-    "キーの有効化前でも、パスワードを入力すればローカルの Octez Signer を起動できます。ベイカーは別途起動してください。",
+    "Локальный Octez Signer можно запустить до активации ключа. Бейкер запускается отдельно.",
+    "You can start the local Octez Signer before key activation. Start the baker separately.",
+    "Puedes iniciar Octez Signer en local antes de que se active la clave. El baker se inicia por separado.",
+    "Vous pouvez démarrer Octez Signer en local avant l’activation de la clé. Démarrez le baker séparément.",
+    "鍵の有効化前でもローカルの Octez Signer を起動できます。ベイカーは別途起動してください。",
   ],
   signerFailure: [
     "Не удалось запустить Octez Signer. Откройте журнал.",
@@ -1847,11 +1850,11 @@ export const messages = {
     "ログイン時に開く",
   ],
   autoStartHint: [
-    "После перезагрузки возобновляется работа узла. Подпись требует подтверждения.",
-    "The node resumes after a restart. Signing requires confirmation.",
-    "El nodo se reanuda tras un reinicio. Para firmar hace falta confirmación.",
-    "Le nœud reprend après un redémarrage. La signature nécessite une confirmation.",
-    "再起動後にノードが再開します。署名には確認が必要です。",
+    "Приложение сможет возобновить работу узла. Автозапуск бейкера включается отдельно.",
+    "The app can resume the node. Enable baking at login separately.",
+    "La aplicación puede reanudar el nodo. El inicio automático del baker se activa por separado.",
+    "L’application peut relancer le nœud. Le démarrage du baker à la connexion s’active séparément.",
+    "ノードの動作を再開できます。ベイカーの自動起動は別に有効にしてください。",
   ],
   autoStart: [
     "Автозапуск",

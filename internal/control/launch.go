@@ -13,15 +13,26 @@ import (
 	"baker/internal/power"
 )
 
-// Разрешение на один запуск живёт только в памяти. Повторный запуск
-// приложения, выход из сна и потеря синхронизации требуют нового согласия.
+// Каждая попытка действует только в текущем сеансе. Для входа в ОС
+// дополнительно проверяем сохранённое разрешение выбранного профиля.
 type launchAttempt struct {
+	login                             vaultRef
 	network, address, companion, vote string
 	key                               account.LocalKey
 	deadline                          time.Time
 	done                              chan struct{}
 	start                             func(string, string) error
 	ownDAL, ownSigner, ownBaker       bool
+}
+
+func (c *Controller) launchServiceLocked(cmd, value string) error {
+	if cmd == "node" {
+		return c.beginTaskLocked("node")
+	}
+	if cmd == "startSigner" {
+		return c.manageSigner(cmd, value)
+	}
+	return c.services(cmd, value)
 }
 
 func (c *Controller) launchCommandLocked(cmd, value string) (bool, error) {
@@ -33,15 +44,7 @@ func (c *Controller) launchCommandLocked(cmd, value string) (bool, error) {
 		c.cancelLaunchLocked("cancelled")
 		return true, nil
 	case "launch", "launchCold":
-		return true, c.startLaunchLocked(value, cmd == "launchCold", func(cmd, value string) error {
-			if cmd == "node" {
-				return c.beginTaskLocked("node")
-			}
-			if cmd == "startSigner" {
-				return c.manageSigner(cmd, value)
-			}
-			return c.services(cmd, value)
-		})
+		return true, c.startLaunchLocked(value, cmd == "launchCold", c.launchServiceLocked)
 	}
 	if c.launch != nil {
 		switch cmd {
@@ -74,6 +77,9 @@ func (c *Controller) launchProfileLocked(a *launchAttempt) bool {
 }
 
 func (c *Controller) validLaunchLocked(a *launchAttempt) bool {
+	if a.login.Grant != "" && !c.loginAllowedLocked(a.login) {
+		return false
+	}
 	if !c.launchProfileLocked(a) || !c.signerEligibleLocked(a.address, a.key) {
 		return false
 	}

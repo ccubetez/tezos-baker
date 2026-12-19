@@ -1238,6 +1238,31 @@ const copy: Record<string, Translations> = {
       "Nœud @ synchronisé, délégué actif et clé locale distincte requis",
       "同期済みの @ ノード、有効なデリゲート、別のローカルコンセンサス鍵が必要です",
     ],
+  "Сначала отключите сохранение пароля в настройках подписанта": [
+    "First turn off password saving in signer settings.",
+    "Primero desactiva el guardado de la contraseña en los ajustes del firmante.",
+    "Désactivez d’abord l’enregistrement du mot de passe dans les réglages du signataire.",
+    "まず署名サービスの設定でパスワードの保存を無効にしてください。",
+  ],
+  "Проверьте профиль и настройки разблокировки ключа": [
+    "Check the profile and key unlock settings.",
+    "Revisa el perfil y los ajustes de desbloqueo de la clave.",
+    "Vérifiez le profil et les réglages de déverrouillage de la clé.",
+    "プロファイルと鍵のロック解除の設定を確認してください。",
+  ],
+  "Проверяем доступ к локальному ключу…": [
+    "Checking access to the local key…",
+    "Comprobando el acceso a la clave local…",
+    "Vérification de l’accès à la clé locale…",
+    "ローカル鍵へのアクセスを確認中…",
+  ],
+  "Не удалось разблокировать локальный ключ. Проверьте системное хранилище в настройках.":
+    [
+      "Couldn’t unlock the local key. Check your system store in Settings.",
+      "No se pudo desbloquear la clave local. Comprueba el almacén del sistema en Ajustes.",
+      "Impossible de déverrouiller la clé locale. Vérifiez le trousseau du système dans les réglages.",
+      "ローカル鍵のロックを解除できませんでした。設定でシステムの保管庫を確認してください。",
+    ],
   "Проверяем Octez Signer и локальный ключ…": [
     "Checking Octez Signer and local key…",
     "Verificando Octez Signer y clave local…",

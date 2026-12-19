@@ -20,6 +20,7 @@ import (
 	"baker/internal/octez"
 	"baker/internal/platform"
 	"baker/internal/power"
+	"baker/internal/vault"
 )
 
 const rpcPort = 18732
@@ -27,6 +28,7 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
+	Vault           vaultRef `json:",omitzero"`
 	Network, Wizard string
 	WatchOnly       bool
 	RemindKey       string
@@ -51,6 +53,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Unlock                              UnlockState
 	Language, NetworkName, Notification string
 	BakerStartLevel                     int64
 	PendingAction                       string
@@ -81,6 +84,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	unlock                       unlockSession
 	launch                       *launchAttempt
 	setup                        *setupPlan
 	installNode, installServices setupInstaller
@@ -143,6 +147,7 @@ func New(home string) (*Controller, error) {
 	cfg.Login = power.LoginEnabled()
 	c.s = State{LaunchNonce: rand.Text(), Config: cfg, NetworkName: cfg.Network, Language: "ru", NetworkID: octez.ChainID, Port: rpcPort, Machine: platform.Local(cfg.Root), Battery: power.Read(), Phase: "idle", Protection: "off", DAL: "off", Baker: "off", Signer: "unknown"}
 	c.s.LocalKey = account.ReadLocalKey(c.keyDir())
+	c.unlock.store = vault.System()
 	c.keyPrompt = desktop.KeyPassword
 	c.notifyActivation = desktop.NotifyActivation
 	c.s.ManagedSigner = "off"
@@ -165,11 +170,21 @@ func (c *Controller) detect() {
 	c.exe = path
 	c.s.Version = v
 }
-func (c *Controller) Start(background bool) {
+func (c *Controller) Start(background bool) { c.start(background, false) }
+func (c *Controller) StartAtLogin()         { c.start(true, true) }
+func (c *Controller) start(background, login bool) {
 	c.spawn(c.monitorPower)
 	c.spawn(c.connection)
 	c.spawn(c.monitorHead)
 	c.spawn(c.monitorStorage)
+	if login {
+		c.mu.Lock()
+		launched := c.startAtLoginLocked(c.launchServiceLocked)
+		c.mu.Unlock()
+		if launched {
+			return
+		}
+	}
 	if background && c.Read().Config.Resume {
 		if err := c.Do("start", ""); err != nil {
 			c.log(err.Error())
@@ -190,6 +205,8 @@ func (c *Controller) Read() State {
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
 	s := c.s
+	s.Unlock = c.unlockStateLocked()
+	s.Config.Vault = vaultRef{}
 	if s.Config.Address != "" {
 		if a, e := c.attemptLocked(); e != nil {
 			s.PendingAction = "error"
@@ -229,6 +246,9 @@ func (c *Controller) event(msg string) {
 	}
 }
 func (c *Controller) save(cfg Config) error {
+	if (cfg.Address != c.s.Config.Address || cfg.WatchOnly != c.s.Config.WatchOnly) && c.hasUnlockLocked() {
+		return errors.New("Сначала отключите сохранение пароля в настройках подписанта")
+	}
 	if err := platform.Store(c.home, "config.json", cfg); err != nil {
 		return fmt.Errorf("Сохранение настроек: %w", err)
 	}
@@ -342,6 +362,26 @@ func (c *Controller) Do(cmd, value string) error {
 	if cfg.WatchOnly && (cmd == "startSigner" || cmd == "bake" || cmd == "createConsensusKey" || cmd == "dal") {
 		return errors.New("В режиме наблюдения подпись отключена")
 	}
+	switch cmd {
+	case "stop", "bakeStop", "stopSigner", "dalStop", "cancelLaunch":
+		if value != "" {
+			return notReady
+		}
+		if (cmd != "cancelLaunch" || c.launch != nil) && (cmd != "stopSigner" || c.stopSigning == nil || c.launch != nil) {
+			if c.unlock.busy {
+				c.s.LaunchNonce = rand.Text()
+			}
+			if err := c.revokeLoginLocked(); err != nil {
+				c.event(err.Error())
+			}
+		}
+	case "unlockMode", "autoBake", "forgetUnlock":
+		return c.unlockCommandLocked(cmd, value)
+	case "startSigner", "bake", "launch", "launchCold":
+		if c.unlock.busy {
+			return busy
+		}
+	}
 	if handled, err := c.launchCommandLocked(cmd, value); handled {
 		return err
 	}
@@ -401,6 +441,18 @@ func (c *Controller) Do(cmd, value string) error {
 		defer signal(c.clientCheck)
 		return c.save(cfg)
 	case "login":
+		if value != "on" && value != "off" || c.unlock.busy {
+			return notReady
+		}
+		if value == "off" {
+			if c.launch != nil && c.launch.login.Grant != "" {
+				c.cancelLaunchLocked("cancelled")
+			}
+			if err := c.revokeLoginLocked(); err != nil {
+				return err
+			}
+			cfg = c.s.Config
+		}
 		exe, err := os.Executable()
 		if err != nil {
 			return err
@@ -419,6 +471,9 @@ func (c *Controller) Do(cmd, value string) error {
 			return errors.New("Укажите публичный адрес Tezos с корректной контрольной суммой")
 		}
 		if cfg.Address != value {
+			if c.hasUnlockLocked() {
+				return busy
+			}
 			c.s.LaunchNonce, c.s.LaunchError = rand.Text(), ""
 			if !c.walletSettledLocked() {
 				return attemptError

@@ -418,6 +418,7 @@ func (c *Controller) services(cmd, value string) error {
 					c.finishLaunchLocked("")
 				}
 				c.s.Baker = "running"
+				c.unlock.vote = vote
 				c.event(message)
 			}
 		})
@@ -431,6 +432,7 @@ func (c *Controller) services(cmd, value string) error {
 		cancel()
 		c.stopSigning = nil
 		c.s.Baker = "off"
+		c.unlock.vote = ""
 	})
 	return nil
 }

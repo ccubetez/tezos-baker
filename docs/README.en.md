@@ -45,6 +45,24 @@ If the snapshot check fails, choose **Sync without a snapshot**. This can take l
 
 With a configured profile, **Start baker** can start and sync a stopped node first. Launch approval expires after 8 minutes or on cancellation or interruption. If time runs out, the node keeps syncing. Click again when ready.
 
+## Unlock the local signer
+
+**From 0.2.1**, go to **Settings → Signer unlock** for the current profile. Use the password you set when creating the local consensus key. Never enter your Temple password here.
+
+- **Enter password** is the default. You enter it each time the signer starts.
+- **Touch ID** on a compatible Mac asks for a fingerprint before the app reads the saved password from Keychain. The consensus key stays in its encrypted Octez file.
+- **Automatic** retrieves the password from macOS Keychain or Linux Secret Service. Only use this on a trusted computer. Someone with access to your unlocked session may be able to start signing.
+
+To save the password, select Touch ID or Automatic, click **Remember after verification** and start the signer. Enter the password in the system dialog. The app saves it only after the signer confirms the correct public key. Keep a separate backup.
+
+**Forget password** disables baking at login and keeps the key and signing history. If deletion fails, unlock the keyring and click **Retry deletion**. To end an active session, stop the baker and signer.
+
+### Start baking at login
+
+1. Enable **Open at login** and start the baker with automatic unlock. Wait for it to be running.
+2. In Settings, check the network, delegate, consensus key and Liquidity Baking vote. Confirm that no other baker can sign for this delegate. Mainnet requires extra confirmation.
+3. Click **Enable baking at login**. At login the app makes one attempt, allowing 8 minutes for all checks. A manual stop, cancellation or **Stop and quit** disables baking at login. After a failure or sleep, check the status before starting again.
+
 ## Run your first test baker
 
 1. **Computer.** Connect power and check available storage. Choose a data folder, install Octez and install the baker services. On macOS, the installer may ask for Homebrew libraries.
@@ -52,7 +70,7 @@ With a configured profile, **Start baker** can start and sync a stopped node fir
 3. **Account.** Use a separate test account in the Temple extension for Chrome. Check that the wallet and the app both show Shadownet. Connect Temple or enter your public address. Use **Get test XTZ** if needed. If the account is unregistered, delegate to your own address in Temple and wait for the app to show an active delegate.
 4. **Stake.** Compare your own stake and baking power with the minimums shown in the app. If necessary, review and confirm the stake operation in Temple. Leave some XTZ available for fees.
 5. **Consensus key.** Create a separate local key. Compare the public key in the app with the one in the wallet request before authorizing it. If the assignment is pending, wait for the network to activate it. The countdown is an estimate. You only need to assign the key once.
-6. **Services.** Choose **Start DAL** to start the data availability node. Once it has connections, choose **Unlock signer**. Enter the password for your local consensus key in the system prompt.
+6. **Services.** Choose **Start DAL** to start the data availability node. Once it has connections, choose **Unlock signer**. If prompted, enter the password for your local consensus key in the system dialog.
 7. **Start baking.** Make sure no other baker can sign for the same delegate. Select **Start baker**, review your Liquidity Baking vote and confirm. The app waits for both Baker and Accuser to report startup and checks the node and signer again.
 
 **Never enter your wallet seed phrase or private key in Tezos Baker.** Keep the delegate address in your wallet. Do not send XTZ to the consensus key address. Always check the account, network and operation before approving a wallet request.

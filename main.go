@@ -194,7 +194,8 @@ func run() error {
 		}
 		return err
 	}
-	bg := len(os.Args) == 2 && os.Args[1] == "--background"
+	login := len(os.Args) == 3 && os.Args[1] == "--background" && os.Args[2] == "--login"
+	bg := login || len(os.Args) == 2 && os.Args[1] == "--background"
 	prefs, err := loadPreferences(home)
 	if err != nil {
 		return err
@@ -227,7 +228,11 @@ func run() error {
 		return err
 	}
 	defer os.Remove(filepath.Join(home, "session.json"))
-	ctrl.Start(bg)
+	if login {
+		ctrl.StartAtLogin()
+	} else {
+		ctrl.Start(bg)
+	}
 	defer ctrl.Close()
 	defer a.window.Close()
 	defer a.wallet.close()
@@ -243,7 +248,7 @@ func run() error {
 	select {
 	case <-ctx.Done():
 		if a.switched.Load() {
-			if a.shown.Load() {
+			if a.shown.Load() || login {
 				os.Args = os.Args[:1]
 			}
 			return restart

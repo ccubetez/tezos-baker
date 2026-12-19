@@ -1,0 +1,95 @@
+.unlockSettings,
+.unlockCompact,
+.unlockLogin,
+.unlockBody {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.unlockSettings > .line:first-child,
+.unlockBody p,
+.unlockSettings p,
+.unlockCompact p {
+  margin: 0;
+}
+.unlockSettings .line {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.unlockSettings h3 svg,
+.unlockCompact .unlockSummary svg,
+.unlockCompact .unlockSummary strong {
+  color: var(--accent);
+}
+.unlockCompact .unlockSummary {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  background: var(--bg);
+  color: var(--sub);
+  font-weight: 450;
+}
+.unlockSummary svg:last-child {
+  margin-left: auto;
+}
+.unlockSummary[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.unlockBody p {
+  color: var(--sub);
+}
+.unlockBody label {
+  margin: 0;
+  padding: 4px 0;
+}
+.unlockBody label + label {
+  border-top: 0;
+  padding: 4px 0;
+  margin: 0;
+}
+.unlockBody button {
+  justify-self: start;
+  white-space: normal;
+}
+.unlockModes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.unlockBody .unlockModes label {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+.unlockModes label:has(input:checked) {
+  color: var(--accent);
+  background: var(--bluebg);
+  border-color: var(--accent);
+}
+.unlockSettings .unlockAlert,
+.unlockCompact .unlockAlert {
+  padding: 11px 13px;
+  background: var(--warn);
+  border-radius: 10px;
+  color: var(--red);
+}
+.unlockLogin {
+  margin-top: 6px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.unlockProfile {
+  display: grid;
+  gap: 5px;
+  color: var(--sub);
+  background: var(--bg);
+  padding: 14px;
+  border-radius: 10px;
+}
