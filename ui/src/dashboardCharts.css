@@ -294,3 +294,13 @@
     max-width: 48%;
   }
 }
+.db-chart-heading .db-chart-link {
+  font: inherit;
+  color: var(--ink);
+  letter-spacing: inherit;
+}
+.db-chart-heading .db-chart-link svg {
+  color: var(--accent);
+  width: 17px;
+  height: 17px;
+}

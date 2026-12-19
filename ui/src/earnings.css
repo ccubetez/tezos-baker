@@ -1,0 +1,571 @@
+.earnings {
+  --earn-gap: clamp(14px, 1.5vw, 22px);
+  --earn-in: clamp(16px, 1.65vw, 24px);
+  --earn-main: #3768ee;
+  --earn-teal: #17b394;
+  --earn-secondary: #9c7af3;
+  --earn-other: #efab45;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--earn-gap);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .earnings {
+  --earn-main: #578bff;
+  --earn-teal: #44d5b9;
+  --earn-secondary: #b296ff;
+}
+.earn-tools,
+.earn-account,
+.earn-actions,
+.earn-footer,
+.earn-heading,
+.earn-value,
+.earn-kpis span,
+.earnings dl > div,
+.earnings dt,
+.earn-footer summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.earn-tools,
+.earn-actions,
+.earn-footer,
+.earn-heading,
+.earn-value {
+  flex-wrap: wrap;
+}
+.earn-tools,
+.earn-footer,
+.earn-heading,
+.earnings dl > div {
+  justify-content: space-between;
+}
+.earn-account > svg,
+.earn-kpis svg,
+.earn-empty > svg {
+  color: var(--accent);
+}
+.earn-account > svg {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--bluebg);
+  padding: 8px;
+}
+.earn-account b {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.earn-account small {
+  display: block;
+  font-size: 12px;
+  margin-top: 3px;
+  color: var(--muted);
+}
+.earn-actions {
+  gap: 12px;
+}
+.earn-actions .db-chart-period {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.earn-actions .db-chart-period button {
+  font-size: 13px;
+  padding: 6px 12px;
+}
+.earn-actions > button {
+  font-size: 13px;
+  min-height: 38px;
+  color: var(--accent);
+}
+.earn-actions > button svg,
+.earn-footer summary svg {
+  width: 16px;
+  height: 16px;
+}
+.earn-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1.58fr) minmax(305px, 1fr);
+  gap: var(--earn-gap);
+}
+.earn-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: var(--earn-in);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  min-width: 0;
+}
+.earn-heading h3 {
+  font-size: 17px;
+}
+.earn-heading > span,
+.earn-rewards p {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.earn-rewards,
+.earn-split {
+  display: flex;
+  flex-direction: column;
+}
+.earn-value {
+  margin: 9px 0 4px;
+  gap: 12px;
+}
+.earn-value strong {
+  font-size: clamp(26px, 2.5vw, 38px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+}
+.earn-value small {
+  display: inline;
+  line-height: 1;
+  font-size: 0.58em;
+  font-weight: 550;
+  letter-spacing: normal;
+  color: var(--sub);
+}
+.earn-value .db-chart-trend {
+  font-size: 12px;
+  padding: 4px 7px;
+  gap: 3px;
+}
+.earn-plot {
+  display: flex;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+  flex: 1;
+  min-height: 134px;
+  margin: 22px 0 25px;
+  line-height: 1;
+}
+.earn-axis,
+.earn-guides {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.earn-axis {
+  margin: -5px 0;
+  text-align: right;
+  max-width: 22%;
+}
+.earn-grid {
+  flex: 1;
+  min-width: 0;
+  position: relative;
+}
+.earn-guides,
+.earn-bars {
+  position: absolute;
+  inset: 0;
+}
+.earn-guides i {
+  height: 0;
+  border-top: 1px dashed var(--line);
+}
+.earn-guides i:last-child {
+  border-top-style: solid;
+}
+.earn-dates {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  inset: auto 0 -24px;
+  gap: 6px;
+}
+.earn-dates span:only-child {
+  margin: auto;
+}
+.earn-bars {
+  display: flex;
+  align-items: stretch;
+}
+.earn-bars button,
+.earn-bars button:hover:not(:disabled) {
+  flex: 1;
+  align-items: end;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  min-width: 0;
+  border-radius: 4px;
+}
+.earn-bars button i {
+  display: block;
+  width: 72%;
+  max-width: 32px;
+  background: linear-gradient(to bottom, var(--earn-main), #3768eeaa);
+  border-radius: 4px 4px 1px 1px;
+}
+.earn-bars button.active {
+  background: var(--bluebg);
+}
+.earn-bars button.active i {
+  background: var(--earn-teal);
+}
+.earn-tip {
+  z-index: 1;
+  position: absolute;
+  pointer-events: none;
+  top: -14px;
+  width: 164px;
+  max-width: 100%;
+  margin-left: -82px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  box-shadow: 0 6px 20px #0001;
+  color: var(--sub);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.earn-tip strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  margin-top: 3px;
+}
+
+.earn-split > .db-link {
+  margin-top: auto;
+  align-self: start;
+  font-size: 13px;
+  text-align: left;
+}
+.earnings dl,
+.earnings dd,
+.earnings h4 {
+  margin: 0;
+}
+.earnings dl {
+  display: grid;
+  gap: 14px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.earnings dt {
+  color: var(--sub);
+  gap: 9px;
+}
+.earnings dd {
+  font-weight: 600;
+  text-align: right;
+  flex-shrink: 0;
+  max-width: 55%;
+}
+.earn-stack {
+  display: flex;
+  background: var(--line);
+  height: 10px;
+  border-radius: 6px;
+  overflow: hidden;
+  margin: 22px 0;
+}
+.earn-stack i,
+.earn-mix dl i {
+  background: var(--earn-main);
+}
+.earn-stack i:nth-child(2),
+.earn-mix dl > div:nth-child(2) i {
+  background: var(--earn-teal);
+}
+.earn-stack i:nth-child(3),
+.earn-mix dl > div:nth-child(3) i {
+  background: var(--earn-secondary);
+}
+.earn-stack i:nth-child(4),
+.earn-mix dl > div:nth-child(4) i {
+  background: var(--earn-other);
+}
+.earn-mix dl i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+.earn-split .earn-mix {
+  margin-bottom: 20px;
+}
+.earn-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding-inline: 0;
+}
+.earn-kpis > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 var(--earn-in);
+}
+.earn-kpis > div + div {
+  border-left: 1px solid var(--line);
+}
+.earn-kpis span {
+  align-items: start;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.35;
+  gap: 8px;
+}
+.earn-kpis svg {
+  width: 17px;
+  height: 17px;
+}
+.earn-kpis strong {
+  font-size: clamp(17px, 1.5vw, 23px);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+.earn-history {
+  padding: 0 0 5px;
+}
+.earn-history .earn-heading {
+  padding: var(--earn-in);
+}
+.earn-columns {
+  display: grid;
+  width: 100%;
+  align-items: center;
+  grid-template-columns: 0.73fr 1.05fr 1.26fr 1.25fr 1.25fr 17px;
+  gap: 12px;
+  text-align: left;
+  padding: 12px var(--earn-in);
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--bg);
+  line-height: 1.35;
+}
+.earn-columns > :nth-child(n + 3) {
+  text-align: right;
+}
+.earn-entry + .earn-entry {
+  border-top: 1px solid var(--line);
+}
+button.earn-columns {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  white-space: normal;
+  padding-block: 15px;
+  scroll-margin-top: 12px;
+}
+button.earn-columns time {
+  color: var(--sub);
+}
+button.earn-columns > span:first-child {
+  color: var(--accent);
+  font-weight: 600;
+}
+button.earn-columns svg {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+button.earn-columns[aria-expanded="true"] {
+  background: var(--bluebg);
+}
+button.earn-columns[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+  color: var(--accent);
+}
+.earn-entry:last-child button.earn-columns {
+  border-radius: 0 0 14px 14px;
+}
+.earn-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+.earn-detail {
+  display: grid;
+  gap: var(--earn-gap);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--earn-in);
+}
+.earn-detail .earn-stack {
+  margin: 14px 0;
+  height: 7px;
+}
+.earn-detail dl {
+  gap: 10px;
+}
+.earn-detail > dl {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--earn-gap);
+}
+.earnings .earn-detail .earn-compact {
+  display: none;
+}
+.earn-more[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.earn-detail h4 {
+  font-size: 14px;
+  font-weight: 600;
+}
+.earn-more.db-link {
+  width: 100%;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 14px 0 10px;
+  font-size: 13px;
+}
+.earn-warning {
+  color: var(--red);
+  background: var(--warn);
+  padding: 14px 18px;
+  border-radius: 12px;
+}
+.earn-empty {
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 15px;
+  padding: clamp(24px, 5vw, 72px) 20px;
+}
+.earn-empty > svg {
+  background: var(--bluebg);
+  padding: 13px;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+}
+.earn-empty p {
+  max-width: 500px;
+  line-height: 1.6;
+  color: var(--sub);
+}
+.earn-footer {
+  align-items: flex-start;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.earn-footer details {
+  flex: 1;
+  min-width: min(100%, 210px);
+}
+.earn-footer summary {
+  width: fit-content;
+  cursor: pointer;
+  gap: 6px;
+  font-weight: 550;
+}
+.earn-footer summary::-webkit-details-marker {
+  display: none;
+}
+.earn-footer p {
+  max-width: 76ch;
+  margin-top: 10px;
+}
+.earn-footer button {
+  font-size: inherit;
+  color: var(--muted);
+}
+@container (max-width:835px) {
+  .earn-actions .db-chart-period button {
+    padding-inline: 9px;
+  }
+  .earn-kpis span {
+    font-size: 12px;
+  }
+  .earn-kpis > div {
+    padding-inline: 13px;
+  }
+  .earn-columns {
+    font-size: 12px;
+    gap: 8px;
+  }
+  button.earn-columns {
+    font-size: 13px;
+  }
+}
+@container (max-width:720px) {
+  .earnings .earn-detail .earn-compact {
+    display: flex;
+  }
+  .earn-panels,
+  .earn-detail,
+  .earn-detail > dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .earn-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 22px;
+  }
+  .earn-kpis > div:nth-child(3) {
+    border: 0;
+  }
+  .earn-kpis svg {
+    display: none;
+  }
+  .earn-columns {
+    grid-template-columns: 0.8fr 1fr 1.4fr 16px;
+  }
+  .earn-columns > :nth-child(4),
+  .earn-columns > :nth-child(5) {
+    display: none;
+  }
+  .earn-tools,
+  .earn-actions {
+    gap: 10px;
+  }
+  .earn-actions {
+    justify-content: space-between;
+    flex-grow: 1;
+  }
+}
+@container (max-width:470px) {
+  .earn-actions .db-chart-period button {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  .earn-actions > button {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .earn-value strong {
+    font-size: 24px;
+  }
+  .earn-kpis strong {
+    font-size: 16px;
+  }
+  .earn-kpis span {
+    font-size: 12px;
+  }
+  .earn-heading h3 {
+    font-size: 16px;
+  }
+  .earn-bars button i {
+    border-radius: 1px;
+  }
+  .earn-tip {
+    font-size: 11px;
+  }
+  .earn-columns {
+    padding-inline: 10px;
+    gap: 5px;
+  }
+  button.earn-columns {
+    font-size: 12px;
+  }
+}

@@ -30,6 +30,26 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release.updates("0.0.0")
 
+    def test_feature_versions_survive_two_releases(self):
+        # После публикации прежний номер должен сохраниться в описании функции.
+        major = int(release.check_version().split(".")[0]) + 1
+        previous, current = f"{major}.0.0", f"{major}.0.1"
+        feature = f"**From {previous}**, open **Earnings**."
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for path, data in release.updates(previous).items():
+                target = root / path.relative_to(release.ROOT)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(data + "\n" + feature + "\n" if path.suffix == ".md" else data)
+            with patch.object(release, "ROOT", root):
+                updates = release.updates(current)
+                for path in [root / "README.md", root / "docs/GUIDE.ru.md",
+                             *(root / f"docs/README.{lang}.md" for lang in release.LANGUAGES)]:
+                    self.assertIn(feature, updates[path])
+                    self.assertEqual(updates[path].count(previous), 1)
+                    self.assertIn(f"/releases/tag/v{current})", updates[path])
+        self.assertIn("Earnings and reward history", release.notes("0.2.8"))
+
     def test_only_tag_push_can_publish(self):
         with patch.dict("os.environ", {"GITHUB_EVENT_NAME": "workflow_dispatch"}), \
                 patch.object(release, "command") as command, self.assertRaises(SystemExit):

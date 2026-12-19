@@ -2,7 +2,7 @@
 
 [English](README.en.md) · [Español](README.es.md) · **Français** · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**Télécharger la version de test 0.2.7**
+**[Télécharger la version de test 0.2.7](https://github.com/ccubetez/tezos-baker/releases/tag/v0.2.7)**
 
 [macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_arm64.deb) · [Sommes de contrôle SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/SHA256SUMS.txt)
 
@@ -12,7 +12,7 @@ L’application exécute Octez sur votre ordinateur. L’assistant vérifie ce q
 
 ![Choix entre la configuration d’un baker local et le suivi d’un baker déjà en service](screenshots/welcome-fr.png)
 
-> **Commencez sur Shadownet.** Ce réseau de test est sélectionné par défaut. Dans la version 0.2.7, la prise en charge de Mainnet reste expérimentale. Les opérations sur Mainnet engagent de vrais XTZ. Le parcours complet n’a pas été testé avec des fonds réels.
+> **Commencez sur Shadownet.** Ce réseau de test est sélectionné par défaut. La prise en charge de Mainnet reste expérimentale. Les opérations sur Mainnet engagent de vrais XTZ. Le parcours complet n’a pas été testé avec des fonds réels.
 
 ## Installer l’application
 
@@ -91,6 +91,14 @@ Gardez l’ordinateur branché et connecté à Internet. La fonction **Gestion d
 
 Choisissez 24 heures, 7 jours ou 30 jours. Chaque cycle compte à sa date de fin. Le graphique indique les récompenses brutes avant les paiements aux délégants. Il exclut la part des autres stakers, les frais de transaction et les pénalités. Si aucun cycle ne s’est terminé sur la période choisie, le total est nul.
 
+## Revenus et historique des récompenses
+
+**À partir de la version 0.2.8**, ouvrez **Revenus** et choisissez 7, 30 ou 60 jours. Cette page utilise la même autorisation TzKT que la vue d’ensemble. Sélectionnez un cycle terminé pour voir le détail des récompenses brutes et votre participation aux créneaux d’attestation attribués.
+
+Pour chaque cycle, l’application divise les récompenses de votre propre mise par son montant sur ce cycle. Elle additionne ces pourcentages sans capitalisation ni annualisation. Les récompenses manquées pour les blocs, les attestations et le DAL incluent la part des stakers externes et apparaissent séparément.
+
+Cliquez sur **Exporter en CSV** pour enregistrer la période choisie. Le fichier contient le réseau, l’adresse publique du baker, les dates de fin en UTC et les montants en mutez (1 XTZ = 1 000 000 mutez).
+
 ## Staking externe et commissions
 
 **À partir de la version 0.2.3**, ouvrez **Baker → Staking externe** une fois le nœud synchronisé. Cette étape est facultative dans l’assistant. Les nouveaux bakers peuvent laisser le staking externe désactivé. Le désactiver par la suite ne bloque pas la délégation et ne restitue pas les fonds déjà mis en jeu par des tiers.
@@ -138,7 +146,7 @@ Laissez la **Surveillance** activée pour recevoir les alertes automatiques. Le 
 
 1. Cliquez sur **Vérifier maintenant** ou activez **Vérifier chaque jour** pour consulter GitHub Releases au démarrage puis toutes les 24 heures tant que l’application reste ouverte. Le téléchargement en arrière-plan et les versions de test sont deux options distinctes. Essayez ces versions sur Shadownet en premier.
 2. Si nécessaire, cliquez sur **Télécharger**. Une fois le paquet vérifié, attendez la confirmation des opérations en cours dans Temple puis arrêtez le baker et le nœud. Cliquez sur **Installer…**, vérifiez la version et confirmez. Sous Linux, autorisez l’installation dans la fenêtre du système. Quittez l’application et relancez-la depuis le Finder ou le menu des applications. Si une installation manuelle est requise, cliquez sur **Afficher le paquet** avant de quitter.
-3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Les versions 0.2.6 et 0.2.7 de Tezos Baker proposent Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
+3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Les versions 0.2.6 à 0.2.8 de Tezos Baker proposent Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
 
 L’application compare la somme SHA-256 du paquet aux métadonnées de GitHub et au fichier `SHA256SUMS.txt`. Les deux proviennent du même dépôt et ne fournissent aucune signature indépendante de l’éditeur. La version macOS ne porte pas de signature Apple Developer ID. Après la mise à jour, vérifiez les versions installées et démarrez le nœud quand vous le souhaitez.
 

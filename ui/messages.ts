@@ -1,6 +1,12 @@
 // Localize only application-owned messages. Preserve system and Octez diagnostics.
 type Translations = readonly [en: string, es: string, fr: string, ja: string];
 const copy: Record<string, Translations> = {
+  "Награды изменились или недоступны. Проверьте период и повторите экспорт": [
+    "Reward data changed or is unavailable. Check the period and export again.",
+    "Los datos han cambiado o no están disponibles. Revisa el periodo y repite la exportación.",
+    "Les données ont changé ou sont indisponibles. Vérifiez la période et relancez l’export.",
+    "報酬データが変更されたか、利用できません。期間を確認し、もう一度エクスポートしてください。",
+  ],
   "Узел и службы должны быть одной версии. Откройте раздел «Обновления»": [
     "The node and services must use the same version. Open Updates.",
     "El nodo y los servicios deben usar la misma versión. Abre Actualizaciones.",

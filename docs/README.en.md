@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**Download the 0.2.7 test build**
+**[Download the 0.2.7 test build](https://github.com/ccubetez/tezos-baker/releases/tag/v0.2.7)**
 
 [macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_arm64.deb) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/SHA256SUMS.txt)
 
@@ -12,7 +12,7 @@ The app runs Octez, the Tezos software, on your computer. The setup wizard check
 
 ![Choose between setting up a local baker and monitoring an existing one](screenshots/welcome-en.png)
 
-> **Start with Shadownet.** This is the default test network. Mainnet support in version 0.2.7 is experimental. Mainnet uses real XTZ. This build has not been tested end to end with real funds.
+> **Start with Shadownet.** This is the default test network. Mainnet support is experimental. Mainnet uses real XTZ. This build has not been tested end to end with real funds.
 
 ## Install the app
 
@@ -91,6 +91,14 @@ Keep the computer powered and online. Baking Mode helps prevent idle sleep. Clos
 
 Choose 24 hours, 7 days or 30 days. Each cycle counts when it ends. The chart shows gross rewards before payouts to delegators. It excludes other stakers’ shares, transaction fees and penalties. If no cycle ended during that period, the total is zero.
 
+## Earnings and reward history
+
+**From 0.2.8**, open **Earnings** and select 7, 30 or 60 days. The page uses the same TzKT permission as Overview. Choose a completed cycle to see the breakdown of gross rewards and participation in assigned attestation slots.
+
+For each cycle, the app divides rewards on your own stake by your stake in that cycle. It adds these percentages without compounding or annualizing them. Missed rewards for blocks, attestations and DAL include external stakers’ shares and appear separately.
+
+Select **Export CSV** to save this period. The file includes the network, public baker address, cycle end times in UTC and amounts in mutez (1 XTZ = 1,000,000 mutez).
+
 ## External staking and fees
 
 **From 0.2.3**, open **Baker → External staking** after the node syncs. External staking is optional during setup. New bakers can leave it closed. Closing it later does not block delegation or return funds already staked by others.
@@ -138,7 +146,7 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker 0.2.6 and 0.2.7 both support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.2.8 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 

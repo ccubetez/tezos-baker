@@ -60,11 +60,31 @@ func (c *Controller) dashboardLocked(now time.Time) DashboardState {
 				v.RewardStatus = "stale"
 			}
 			if v.RewardStatus == "ready" {
-				v.Rewards = append(v.Rewards, cache.samples...)
+				v.Rewards = copyRewards(cache.samples)
 			}
 		}
 	}
 	return v
+}
+
+// В снимке сохраняем разницу между нулём и отсутствием данных,
+// не передавая вызывающему коду указатели в кэш.
+func copyRewards(samples []rewards.Sample) []rewards.Sample {
+	optional := func(n *int64) *int64 {
+		if n == nil {
+			return nil
+		}
+		return new(*n)
+	}
+	out := make([]rewards.Sample, len(samples))
+	for i, r := range samples {
+		r.OwnStake = optional(r.OwnStake)
+		r.Attested = optional(r.Attested)
+		r.MissedAttestations = optional(r.MissedAttestations)
+		r.Missed = optional(r.Missed)
+		out[i] = r
+	}
+	return out
 }
 
 func (c *Controller) freshReportLocked(now time.Time) bool {

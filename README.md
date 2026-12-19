@@ -44,11 +44,15 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 ## Keep Tezos Baker and Octez up to date
 
-**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6 and 0.2.7 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.2.8 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
 
 ## Find and fix a problem
 
 **From 0.2.7**, [Diagnostics](docs/README.en.md#diagnostics) checks the selected network and your local services at startup, every 30 seconds and after an Octez update. If a node stops unexpectedly, review the suggested fix and confirm a retry when available. Diagnostics never starts signing. You can save a local report without wallet addresses, keys or raw logs.
+
+## Review rewards by cycle
+
+**From 0.2.8**, open [Earnings](docs/README.en.md#earnings-and-reward-history) to review the last 7, 30 or 60 days. Select a completed cycle to see gross rewards before delegator payouts, the return on your own stake and attestation participation. You can export the period as CSV. Earnings uses the same optional TzKT access as Overview.
 
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 

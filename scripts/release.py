@@ -53,17 +53,24 @@ def updates(version):
     buttons = [docs / "buttons" / f"{name}.svg" for name in ("macos", "linux-amd64", "linux-arm64")]
     paths = [index, *guides, docs / "PLATFORMS.md", docs / "SIGNER.md", *buttons]
     output = {}
+    marker = re.compile(rf"(?<![0-9.]){re.escape(previous)}(?![0-9]|\.[0-9])")
     for path in paths:
         require(path.is_file() and not path.is_symlink(), f"Missing regular file {path}")
         content = path.read_text()
-        # Не заменяем похожие номера в других версиях или IP-адресах.
-        updated = re.sub(rf"(?<![0-9.]){re.escape(previous)}(?![0-9]|\.[0-9])", version, content)
+        # Меняем подписи и ссылки на загрузки, но сохраняем версии появления функций.
+        updated = "".join(
+            marker.sub(version, line) if (
+                path in buttons or line.startswith("# ") or f"{BASE}/releases/" in line
+                or "tezos-baker_" in line or "Tezos-Baker-" in line
+            ) else line
+            for line in content.splitlines(keepends=True)
+        )
         if path == index or path in guides:
             links = re.findall(r"https://[^)\s]+/releases/download/[^)\s]+", updated)
             expected = [f"{BASE}/releases/download/v{version}/{name}" for name in packages(version)]
+            require(f"{BASE}/releases/tag/v{version})" in updated, f"Wrong release page in {path}")
             if path == index:
                 expected.pop(1)  # Резервный tar.gz доступен в инструкциях.
-                require(f"{BASE}/releases/tag/v{version})" in updated, "Wrong release page")
                 for button, link in zip(buttons, expected):
                     require(f"]({button.relative_to(ROOT)})]({link})" in updated, f"Wrong button {button}")
             require(sorted(links) == sorted(expected), f"Invalid download links in {path}")
@@ -77,7 +84,16 @@ def notes(version):
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
     highlights = ""
-    if version == "0.2.7":
+    if version == "0.2.8":
+        highlights = """
+### Earnings and reward history
+
+- Open **Earnings** to review cycles that ended in the last 7, 30 or 60 days.
+- Select a cycle to see reward sources, your own stake return and attestation rate. Export the period as CSV.
+- Gross rewards are shown before delegator payouts. Missed rewards include external stakers’ shares and appear separately.
+- Reward history uses the existing TzKT permission for this address and network. No wallet signature is required.
+"""
+    elif version == "0.2.7":
         highlights = """
 ### Diagnostics and recovery
 

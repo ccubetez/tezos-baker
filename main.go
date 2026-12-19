@@ -123,6 +123,8 @@ func (a *app) handler() http.Handler {
 			err = a.openTempleFor(action.Value)
 		case "diagnosticExport":
 			err = a.ctrl.ExportDiagnostics(r.Context(), action.Value)
+		case "rewardsCSV":
+			err = a.ctrl.ExportRewards(r.Context(), action.Value)
 		case "payoutCSV":
 			err = a.ctrl.ExportPayouts(r.Context(), action.Value)
 		case "choose":

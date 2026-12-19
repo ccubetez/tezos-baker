@@ -27,6 +27,16 @@ type Sample struct {
 	Own       int64 // Награды за собственный стейк.
 	Edge      int64 // Доля бейкера от наград внешних стейкеров.
 	Delegated int64 // Включает вклад свободного баланса самого бейкера.
+
+	// Те же начисления по источнику. Их сумма также равна Amount.
+	Blocks, Attestations, DAL, Revelations int64
+
+	// nil означает отсутствие данных. Пропущенные награды относятся
+	// ко всему пулу, включая внешних стейкеров, и не входят в Amount.
+	OwnStake           *int64 // Снимок собственного стейка для прав цикла.
+	Missed             *int64 // Блоки, аттестации и DAL, без комиссий.
+	Attested           *int64 // Успешно подтверждённые слоты.
+	MissedAttestations *int64 // Пропущенные слоты.
 }
 
 var (
@@ -66,6 +76,8 @@ var fields = func() []string {
 	}
 	return result
 }()
+
+const analyticsFields = "ownStakedBalance,attestations,missedAttestations,missedBlockRewards,missedAttestationRewards,missedDalAttestationRewards"
 
 type indexedHead struct {
 	ChainID           string
@@ -108,7 +120,7 @@ func fetch(ctx context.Context, cl *http.Client, network, address string, now ti
 	if h.ChainID != n.ID {
 		return nil, ErrNetwork
 	}
-	if h.Cycle == nil || *h.Cycle < 0 || h.Level < 1 || h.Timestamp.IsZero() {
+	if h.Cycle == nil || *h.Cycle < 0 || *h.Cycle > maxSafe || h.Level < 1 || h.Timestamp.IsZero() {
 		return nil, ErrInvalid
 	}
 	// synced может быть false, пока индексатор обрабатывает один новый блок.
@@ -133,7 +145,7 @@ func fetch(ctx context.Context, cl *http.Client, network, address string, now ti
 	}
 
 	// Публичный адрес передаём только после сверки сети и границ циклов.
-	path = fmt.Sprintf("rewards/bakers/%s?sort.desc=cycle&cycle.ge=%d&cycle.le=%d&limit=%d&select.fields=cycle,%s", address, first, last, limit, strings.Join(fields, ","))
+	path = fmt.Sprintf("rewards/bakers/%s?sort.desc=cycle&cycle.ge=%d&cycle.le=%d&limit=%d&select.fields=cycle,%s,%s", address, first, last, limit, strings.Join(fields, ","), analyticsFields)
 	var rows []map[string]*int64
 	if err := read(ctx, cl, base+path, &rows); err != nil {
 		return nil, err
@@ -182,7 +194,7 @@ func samples(rows []map[string]*int64, closed map[int64]int64) ([]Sample, error)
 		return nil, ErrInvalid
 	}
 	out := make([]Sample, 0, len(rows))
-	var total int64
+	var total, missed, slots int64
 	seen := make(map[int64]bool)
 	for _, row := range rows {
 		idx := row["cycle"]
@@ -195,30 +207,77 @@ func samples(rows []map[string]*int64, closed map[int64]int64) ([]Sample, error)
 		}
 		seen[*idx] = true
 		sample := Sample{Time: stamp, Cycle: *idx}
-		for _, field := range fields {
-			p := row[field]
-			if p == nil || *p < 0 || *p > maxSafe-total {
-				return nil, ErrInvalid
-			}
-			// Берём начисления соответствующего цикла. Текущая ставка
-			// комиссии могла измениться между циклами.
-			switch {
-			case strings.HasSuffix(field, "StakedOwn"):
-				sample.Own += *p
-			case strings.HasSuffix(field, "StakedEdge"):
-				sample.Edge += *p
-			case strings.HasSuffix(field, "Delegated"):
-				sample.Delegated += *p
-			default:
-				return nil, ErrInvalid
-			}
-			total += *p
+		if err := sample.load(row); err != nil {
+			return nil, err
 		}
-		sample.Amount = sample.Own + sample.Edge + sample.Delegated
+		total += sample.Amount
+		if sample.Missed != nil {
+			missed += *sample.Missed
+		}
+		if sample.Attested != nil {
+			slots += *sample.Attested
+		}
+		if sample.MissedAttestations != nil {
+			slots += *sample.MissedAttestations
+		}
+		if total > maxSafe || missed > maxSafe || slots > maxSafe {
+			return nil, ErrInvalid
+		}
 		out = append(out, sample)
 	}
 	slices.SortFunc(out, func(a, b Sample) int { return cmp.Compare(a.Time, b.Time) })
 	return out, nil
+}
+
+// load разбирает одну строку TzKT. Обе разбивки используют одни и те же
+// начисления, поэтому в Amount каждое из них входит только один раз.
+func (sample *Sample) load(row map[string]*int64) error {
+	for _, field := range fields {
+		p := row[field]
+		if p == nil || *p < 0 || *p > maxSafe-sample.Amount {
+			return ErrInvalid
+		}
+		// Берём начисления соответствующего цикла. Текущая ставка
+		// комиссии могла измениться между циклами.
+		source, share, _ := strings.Cut(field, "Rewards")
+		switch share {
+		case "StakedOwn":
+			sample.Own += *p
+		case "StakedEdge":
+			sample.Edge += *p
+		case "Delegated":
+			sample.Delegated += *p
+		default:
+			return ErrInvalid
+		}
+		switch source {
+		case "block":
+			sample.Blocks += *p
+		case "attestation":
+			sample.Attestations += *p
+		case "dalAttestation":
+			sample.DAL += *p
+		case "nonceRevelation", "vdfRevelation":
+			sample.Revelations += *p
+		default:
+			return ErrInvalid
+		}
+		sample.Amount += *p
+	}
+
+	for key := range strings.SplitSeq(analyticsFields, ",") {
+		if p := row[key]; p != nil && (*p < 0 || *p > maxSafe) {
+			return ErrInvalid
+		}
+	}
+	sample.OwnStake = row["ownStakedBalance"]
+	sample.Attested, sample.MissedAttestations = row["attestations"], row["missedAttestations"]
+	// В TzKT пропуски не разбиты на доли. Неполную сумму не показываем.
+	blocks, attestations, dal := row["missedBlockRewards"], row["missedAttestationRewards"], row["missedDalAttestationRewards"]
+	if blocks != nil && attestations != nil && dal != nil {
+		sample.Missed = new(*blocks + *attestations + *dal)
+	}
+	return nil
 }
 
 func read(ctx context.Context, cl *http.Client, url string, out any) error {

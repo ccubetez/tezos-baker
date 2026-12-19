@@ -139,7 +139,10 @@ func TestDashboardSnapshot(t *testing.T) {
 	now := time.Now()
 	c.s.Report.Cycle, c.s.Report.Level = 10, 1000
 	c.s.Config.RewardsAddress = walletManager
-	c.dashboard.rewards = &rewardCache{status: "ready", updated: now.Unix(), samples: []rewards.Sample{{Amount: 2}}}
+	c.dashboard.rewards = &rewardCache{status: "ready", updated: now.Unix(), samples: []rewards.Sample{{
+		Amount: 2, OwnStake: new(int64(500)), Attested: new(int64(3)),
+		MissedAttestations: new(int64(1)), Missed: new(int64(0)),
+	}}}
 	c.dashboard.totals = &account.Totals{Cycle: 10, Level: 998, Assigned: 12, Successful: 11, Missed: 1}
 	c.dashboard.started, c.unlock.vote = now.Unix()-10, "pass"
 	v := c.dashboardLocked(now)
@@ -147,9 +150,13 @@ func TestDashboardSnapshot(t *testing.T) {
 		t.Fatal("Показано неверное состояние остановленного бейкера")
 	}
 	v.Totals.Assigned, v.Rewards[0].Amount = 0, 0
+	row := v.Rewards[0]
+	*row.OwnStake, *row.Attested, *row.MissedAttestations, *row.Missed = 9, 9, 9, 9
 	c.s.Baker = "running"
 	v = c.dashboardLocked(now)
-	if v.Totals.Assigned != 12 || v.Rewards[0].Amount != 2 || v.Vote != "pass" || v.Started != now.Unix()-10 {
+	row = v.Rewards[0]
+	if v.Totals.Assigned != 12 || row.Amount != 2 || v.Vote != "pass" || v.Started != now.Unix()-10 ||
+		*row.OwnStake != 500 || *row.Attested != 3 || *row.MissedAttestations != 1 || *row.Missed != 0 {
 		t.Fatal("Снимок затронул исходные данные или потерял параметры запуска")
 	}
 	for _, at := range []time.Time{now.Add(16 * time.Minute), now.Add(-time.Minute)} {

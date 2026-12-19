@@ -4,6 +4,7 @@ import { version } from "../../package.json";
 import {
   Bell,
   HandCoins,
+  ChartNoAxesCombined,
   Activity,
   Stethoscope,
   Languages,
@@ -80,6 +81,8 @@ import {
 } from "./Diagnostics";
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
+import { Earnings } from "./Earnings";
+import { earningsLabels } from "./earningsLocales";
 import { PayoutFee } from "./BakerFees";
 import { Dashboard, DashboardMode, RewardSetting } from "./Dashboard";
 import { labels } from "./dashboardLocales";
@@ -150,6 +153,7 @@ const icons = [
   Activity,
   ArrowDownToLine,
   Stethoscope,
+  ChartNoAxesCombined,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -541,6 +545,7 @@ function App() {
     "Watchdog",
     updateTitle(lang),
     diagnosticTitle(lang),
+    earningsLabels(lang)("title"),
   ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
@@ -1815,7 +1820,13 @@ function App() {
                     <button
                       key={i}
                       aria-current={page === i ? "page" : undefined}
-                      data-testid={i === 8 ? "diagnostic-nav" : undefined}
+                      data-testid={
+                        i === 8
+                          ? "diagnostic-nav"
+                          : i === 9
+                            ? "earnings-nav"
+                            : undefined
+                      }
                       disabled={
                         i !== 7 &&
                         (!!s.Updates?.Restart ||
@@ -1899,7 +1910,15 @@ function App() {
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {page === 8 ? (
+                {page === 9 ? (
+                  <Earnings
+                    key={c.Network + ":" + c.Address}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                  />
+                ) : page === 8 ? (
                   <Diagnostics
                     key={c.Network + ":" + c.Address}
                     s={s}

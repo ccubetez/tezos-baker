@@ -78,14 +78,22 @@ func TestFetch(t *testing.T) {
 						t.Fatal(r.URL)
 					}
 					selected := strings.Split(q.Get("select.fields"), ",")
-					if len(selected) != 16 {
+					if len(selected) != 22 {
 						t.Fatalf("invalid selection %v", selected)
 					}
 					r2, r1 := reward(2), reward(1)
+					for key, value := range map[string]int64{
+						"ownStakedBalance": 800, "attestations": 73, "missedAttestations": 2,
+						"missedBlockRewards": 12, "missedAttestationRewards": 9, "missedDalAttestationRewards": 4,
+					} {
+						r2[key] = value
+					}
+					seen := map[string]bool{}
 					for _, key := range selected {
-						if val, ok := r2[key]; !ok || val >= 1000 {
+						if val, ok := r2[key]; !ok || val >= 1000 || seen[key] {
 							t.Fatalf("bad field %s", key)
 						}
+						seen[key] = true
 					}
 					r2["blockRewardsStakedOwn"] += 1000000
 					data, err := json.Marshal([]map[string]int64{r2, r1})
@@ -100,8 +108,11 @@ func TestFetch(t *testing.T) {
 			})}
 			got, err := fetch(t.Context(), cl, tc.network, address, now)
 			want := []Sample{
-				{Time: now.Add(-25 * time.Hour).Unix(), Amount: 120, Cycle: 1, Own: 40, Edge: 45, Delegated: 35},
-				{Time: now.Add(-time.Hour).Unix(), Amount: 1000120, Cycle: 2, Own: 1000040, Edge: 45, Delegated: 35},
+				{Time: now.Add(-25 * time.Hour).Unix(), Amount: 120, Cycle: 1, Own: 40, Edge: 45, Delegated: 35,
+					Blocks: 6, Attestations: 15, DAL: 24, Revelations: 75},
+				{Time: now.Add(-time.Hour).Unix(), Amount: 1000120, Cycle: 2, Own: 1000040, Edge: 45, Delegated: 35,
+					Blocks: 1000006, Attestations: 15, DAL: 24, Revelations: 75, OwnStake: new(int64(800)),
+					Attested: new(int64(73)), MissedAttestations: new(int64(2)), Missed: new(int64(25))},
 			}
 			if err != nil || requests != 3 || !reflect.DeepEqual(got, want) {
 				t.Fatalf("got %v, %v in %d requests", got, err, requests)
@@ -135,11 +146,45 @@ func TestRewardShares(t *testing.T) {
 	}
 	got, err := samples(rows, map[int64]int64{0: 42, 1: 43})
 	want := []Sample{
-		{Time: 42, Cycle: 0, Amount: 3, Own: 1, Edge: 0, Delegated: 2},
-		{Time: 43, Cycle: 1, Amount: 100003, Own: 1, Edge: 100000, Delegated: 2},
+		{Time: 42, Cycle: 0, Amount: 3, Own: 1, Edge: 0, Delegated: 2, DAL: 1, Revelations: 2},
+		{Time: 43, Cycle: 1, Amount: 100003, Own: 1, Edge: 100000, Delegated: 2, Blocks: 100000, DAL: 1, Revelations: 2},
 	}
 	if err != nil || !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %v, %v, want %v", got, err, want)
+	}
+}
+
+func TestAnalyticsAbsentAndZero(t *testing.T) {
+	first, second := reward(1), reward(2)
+	for _, k := range strings.Split(analyticsFields, ",") {
+		first[k], second[k] = 0, 0
+	}
+	delete(second, "missedDalAttestationRewards")
+	second["missedBlockRewards"] = 20
+	second["missedBlockFees"] = 10
+	delete(second, "ownStakedBalance")
+	delete(second, "missedAttestations")
+	data, _ := json.Marshal([]map[string]int64{first, second})
+	var rows []map[string]*int64
+	if err := json.Unmarshal(data, &rows); err != nil {
+		t.Fatal(err)
+	}
+	got, err := samples(rows, map[int64]int64{1: 1, 2: 2})
+	if err != nil || len(got) != 2 {
+		t.Fatalf("got %v, %v", got, err)
+	}
+	for _, p := range []*int64{got[0].OwnStake, got[0].Attested, got[0].MissedAttestations, got[0].Missed, got[1].Attested} {
+		if p == nil || *p != 0 {
+			t.Fatal("expected explicit zero")
+		}
+	}
+	if got[1].Missed != nil || got[1].OwnStake != nil || got[1].MissedAttestations != nil {
+		t.Fatalf("expected unknowns for missing fields, got %+v", got[1])
+	}
+	for _, row := range got {
+		if row.Amount != 120 || row.Amount != row.Blocks+row.Attestations+row.DAL+row.Revelations {
+			t.Fatalf("source mismatch %+v", row)
+		}
 	}
 }
 
@@ -241,6 +286,15 @@ func TestRejectInvalidTotals(t *testing.T) {
 		{"missing", func(a, b map[string]int64) { delete(a, "attestationRewardsStakedOwn") }},
 		{"negative", func(a, b map[string]int64) { a["blockRewardsStakedOwn"] = -1 }},
 		{"unsafe total", func(a, b map[string]int64) { b["blockRewardsStakedOwn"] = maxSafe - 120 }},
+		{"negative historical stake", func(a, b map[string]int64) { a["ownStakedBalance"] = -1 }},
+		{"unsafe historical stake", func(a, b map[string]int64) { b["ownStakedBalance"] = maxSafe + 1 }},
+		{"negative missed", func(a, b map[string]int64) { a["missedBlockRewards"] = -1 }},
+		{"negative slots", func(a, b map[string]int64) { b["missedAttestations"] = -1 }},
+		{"unsafe slots", func(a, b map[string]int64) { a["attestations"], b["missedAttestations"] = maxSafe, 1 }},
+		{"unsafe missed", func(a, b map[string]int64) {
+			a["missedBlockRewards"], a["missedAttestationRewards"], a["missedDalAttestationRewards"] = maxSafe, 0, 0
+			b["missedBlockRewards"], b["missedAttestationRewards"], b["missedDalAttestationRewards"] = 0, 0, 1
+		}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			a, b := reward(1), reward(2)

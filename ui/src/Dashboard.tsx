@@ -346,7 +346,7 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
           : t("error");
   const kpi = (
     icon: ReactNode,
-    label: string,
+    label: ReactNode,
     value: ReactNode,
     caption: ReactNode,
   ) => (
@@ -420,7 +420,7 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
             {kpi(<Layers3 />, t("dalParticipation"), pct(dal), slots)}
             {kpi(
               <Coins />,
-              l("week"),
+              link(l("week"), () => go(9)),
               week ? (
                 <>
                   {week.total.toLocaleString(locale, {
@@ -448,7 +448,7 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
                   d.RewardStatus === "off"
                     ? l("turnOn") + " · TzKT"
                     : l("rewards"),
-                  () => send("dashboardMode", "simple"),
+                  () => go(9),
                   busy,
                 )
               ),
@@ -512,7 +512,12 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
             </div>
           </section>
           <div className="db-pair">
-            <RewardChart s={s} busy={busy || !c.Address} send={send} />
+            <RewardChart
+              onDetails={() => go(9)}
+              s={s}
+              busy={busy || !c.Address}
+              send={send}
+            />
             <section className="db-panel db-participation">
               <div className="line">
                 <h3>{l("activity")}</h3>

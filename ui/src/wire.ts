@@ -62,6 +62,14 @@ export type State = {
       Own: number;
       Edge: number;
       Delegated: number;
+      Blocks: number;
+      Attestations: number;
+      DAL: number;
+      Revelations: number;
+      OwnStake: number | null;
+      Attested: number | null;
+      MissedAttestations: number | null;
+      Missed: number | null;
     }[];
     RewardStatus: "off" | "loading" | "ready" | "error" | "stale" | "waiting";
     RewardTime: number;

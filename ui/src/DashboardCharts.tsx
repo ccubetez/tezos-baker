@@ -1,5 +1,11 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Coins, HardDrive, TrendingDown, TrendingUp } from "lucide-react";
+import {
+  ChevronRight,
+  Coins,
+  HardDrive,
+  TrendingDown,
+  TrendingUp,
+} from "lucide-react";
 import { desktopFormat, type Language } from "./ru";
 import type { State } from "./wire";
 import {
@@ -11,7 +17,7 @@ import {
 } from "./dashboardSeries";
 import "./dashboardCharts.css";
 
-const words = {
+export const chartWords = {
   ru: {
     rewards: "Награды",
     resources: "Ресурсы компьютера",
@@ -124,18 +130,29 @@ const words = {
 
 function ChartHeading<T extends number>({
   title,
+  onDetails,
   options,
   value,
   select,
 }: {
   title: string;
+  onDetails?: () => void;
   options: [T, string][];
   value: T;
   select: (n: T) => void;
 }) {
   return (
     <div className="db-chart-heading">
-      <h3>{title}</h3>
+      <h3>
+        {onDetails ? (
+          <button className="db-link db-chart-link" onClick={onDetails}>
+            {title}
+            <ChevronRight />
+          </button>
+        ) : (
+          title
+        )}
+      </h3>
       <div role="group" aria-label={title} className="db-chart-period">
         {options.map(([n, label]) => (
           <button
@@ -173,7 +190,7 @@ function Plot({ points, lang, days }: PlotProps) {
     observer.observe(box.current!);
     return () => observer.disconnect();
   }, []);
-  const w = words[lang];
+  const w = chartWords[lang];
   const { locale } = useMemo(() => desktopFormat(lang), [lang]);
   const last = points.length - 1,
     firstTime = points[0].time,
@@ -433,13 +450,14 @@ function Plot({ points, lang, days }: PlotProps) {
 }
 
 type RewardProps = {
+  onDetails: () => void;
   s: State;
   busy: boolean;
   send: (cmd: string, value?: string) => Promise<boolean>;
 };
-export function RewardChart({ s, busy, send }: RewardProps) {
+export function RewardChart({ s, busy, send, onDetails }: RewardProps) {
   const [days, select] = useState<1 | 7 | 30>(7);
-  const w = words[s.Language],
+  const w = chartWords[s.Language],
     { t, locale } = desktopFormat(s.Language);
   const status = s.Dashboard?.RewardStatus ?? "off";
   const data =
@@ -461,6 +479,7 @@ export function RewardChart({ s, busy, send }: RewardProps) {
     <section className="db-panel db-chart db-chart-reward">
       <ChartHeading<1 | 7 | 30>
         title={w.rewards}
+        onDetails={onDetails}
         value={days}
         select={select}
         options={[
@@ -532,7 +551,7 @@ export function RewardChart({ s, busy, send }: RewardProps) {
 export function ResourceChart({ s }: { s: State }) {
   const [hours, select] = useState<1 | 6 | 24>(1);
   const { t, storage, gib, locale } = desktopFormat(s.Language),
-    w = words[s.Language];
+    w = chartWords[s.Language];
   const { points, fresh } = resourceSeries(
     s.Dashboard?.Resources,
     s.Dashboard?.Updated || Math.floor(Date.now() / 1000),
