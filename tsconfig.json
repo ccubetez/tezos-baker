@@ -1,1 +1,1 @@
-{"compilerOptions":{"module":"ESNext","target":"ES2021","lib":["ES2021","DOM","DOM.Iterable"],"moduleResolution":"bundler","strict":true,"jsx":"react-jsx","skipLibCheck":true,"noEmit":true},"include":["ui/src","ui/wallet"]}
+{"compilerOptions":{"module":"ESNext","target":"ES2021","lib":["ES2021","DOM","DOM.Iterable"],"moduleResolution":"bundler","resolveJsonModule":true,"strict":true,"jsx":"react-jsx","skipLibCheck":true,"noEmit":true},"include":["ui/src","ui/wallet"]}

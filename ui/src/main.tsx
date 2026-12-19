@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { version } from "../../package.json";
 import {
   Languages,
   ListChecks,
@@ -1704,7 +1705,7 @@ function App() {
                   <Power />
                   <span>{t("stopAndQuit")}</span>
                 </button>
-                <div className="version">Tezos Baker · v0.1.9</div>
+                <div className="version">Tezos Baker · v{version}</div>
               </div>
             </aside>
             <main>

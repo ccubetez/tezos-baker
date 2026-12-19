@@ -32,4 +32,4 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 Find ready-to-install packages in [Releases](https://github.com/ccubetez/tezos-baker/releases/). GitHub’s **Code → Download ZIP** gives you the source code. To build the app yourself, follow the [build instructions](docs/README.en.md#build-from-source).
 
-[Third-party notices](THIRD_PARTY_NOTICES.txt) · [Test notes in Russian](docs/TESTS.md) · [Detailed guide in Russian](docs/GUIDE.ru.md)
+[Build checks and releases](docs/RELEASING.md) · [Third-party notices](THIRD_PARTY_NOTICES.txt) · [Test notes in Russian](docs/TESTS.md) · [Detailed guide in Russian](docs/GUIDE.ru.md)
