@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · **Русский**
 
-**Скачать тестовую версию 0.1.9**
+**Скачать тестовую версию 0.2.7**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/SHA256SUMS.txt)
 
 **Tezos Baker поможет вам запустить собственного валидатора в сети Tezos на домашнем компьютере, даже если вы никогда не программировали.** В Tezos такого валидатора называют *бейкером*. Он проверяет блоки и, когда сеть назначает ему задание, подтверждает их или предлагает новый блок.
 
@@ -12,13 +12,13 @@
 
 ![Выбор режима в Tezos Baker после выбора языка](screenshots/welcome-ru.png)
 
-> **Начните с Shadownet.** Это тестовая сеть, выбранная по умолчанию. В версии 0.1.9 поддержка Mainnet экспериментальная. На Mainnet используются реальные XTZ. Сквозная проверка с реальными средствами не проводилась.
+> **Начните с Shadownet.** Это тестовая сеть, выбранная по умолчанию. В версии 0.2.7 поддержка Mainnet экспериментальная. На Mainnet используются реальные XTZ. Сквозная проверка с реальными средствами не проводилась.
 
 ## Как начать
 
 Вверху страницы выберите пакет для своего компьютера. Если сомневаетесь, откройте [инструкцию по установке](PLATFORMS.md). Перед установкой проверьте источник и контрольную сумму SHA-256. В архиве GitHub **Code → Download ZIP** находятся [исходники для самостоятельной сборки](GUIDE.ru.md#сборка-из-исходников).
 
-Для macOS 14 и новее доступен универсальный ZIP для Apple Silicon и Intel, а также [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.tar.gz). Сборка для Mac без подписи Developer ID и нотариализации Apple. Для Debian и Ubuntu выберите пакет под архитектуру своего компьютера.
+Для macOS 14 и новее доступен универсальный ZIP для Apple Silicon и Intel, а также [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.tar.gz). Сборка для Mac без подписи Developer ID и нотариализации Apple. Для Debian и Ubuntu выберите пакет под архитектуру своего компьютера.
 
 **При первом запуске** выберите язык, затем режим настройки. Убедитесь, что справа вверху указана сеть Shadownet. Позже язык можно сменить на верхней панели.
 
@@ -153,7 +153,7 @@
 
 ## Если вы уже управляете валидатором
 
-Начните с наблюдения. Версия 0.1.9 не переносит историю подписей и ключи со старой машины. Одновременная работа двух бейкеров за одного делегата создаёт риск двойной подписи и штрафа. [Руководство Octez](https://octez.tezos.com/introduction/howtorun.html) · [Профили и защита ключей](SIGNER.md).
+Начните с наблюдения. Версия 0.2.7 не переносит историю подписей и ключи со старой машины. Одновременная работа двух бейкеров за одного делегата создаёт риск двойной подписи и штрафа. [Руководство Octez](https://octez.tezos.com/introduction/howtorun.html) · [Профили и защита ключей](SIGNER.md).
 
 ## Дополнительные материалы
 

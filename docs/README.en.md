@@ -2,9 +2,9 @@
 
 **English** · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**Download the 0.1.9 test build**
+**Download the 0.2.7 test build**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_arm64.deb) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_arm64.deb) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/SHA256SUMS.txt)
 
 **Tezos Baker helps you run your own Tezos validator on macOS or Linux, even if you’ve never written code.** Tezos calls a validator a *baker*. When the network selects your baker, it can propose a block or confirm a block proposed by another baker.
 
@@ -12,7 +12,7 @@ The app runs Octez, the Tezos software, on your computer. The setup wizard check
 
 ![Choose between setting up a local baker and monitoring an existing one](screenshots/welcome-en.png)
 
-> **Start with Shadownet.** This is the default test network. Mainnet support in version 0.1.9 is experimental. Mainnet uses real XTZ. This build has not been tested end to end with real funds.
+> **Start with Shadownet.** This is the default test network. Mainnet support in version 0.2.7 is experimental. Mainnet uses real XTZ. This build has not been tested end to end with real funds.
 
 ## Install the app
 
@@ -20,9 +20,9 @@ Download the package for your computer above and verify its SHA-256 checksum bef
 
 | System | Package | Installation |
 | --- | --- | --- |
-| macOS 14 or later, Apple Silicon or Intel | `Tezos-Baker-0.1.9-macOS.zip` or [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.tar.gz) | Extract the archive and move Tezos Baker to Applications. This build has no Apple Developer ID signature or notarization. |
-| Debian or Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Open with your system package installer. |
-| Debian or Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Open with your system package installer. |
+| macOS 14 or later, Apple Silicon or Intel | `Tezos-Baker-0.2.7-macOS.zip` or [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.tar.gz) | Extract the archive and move Tezos Baker to Applications. This build has no Apple Developer ID signature or notarization. |
+| Debian or Ubuntu, x86-64 | `tezos-baker_0.2.7_amd64.deb` | Open with your system package installer. |
+| Debian or Ubuntu, ARM64 | `tezos-baker_0.2.7_arm64.deb` | Open with your system package installer. |
 
 For a manual update, choose **Stop and quit** in the old version first. Keep your existing data directory. From 0.2.6, you can also use [Updates](#updates).
 

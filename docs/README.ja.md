@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · **日本語** · [Русский](README.ru.md)
 
-**テスト版 0.1.9 をダウンロード**
+**テスト版 0.2.7 をダウンロード**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/tezos-baker_0.1.9_arm64.deb) · [SHA-256 チェックサム](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/tezos-baker_0.2.7_arm64.deb) · [SHA-256 チェックサム](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/SHA256SUMS.txt)
 
 **Tezos Baker は、プログラミングの経験がなくても、自分のパソコンで Tezos のバリデーターを運用できるように設計したデスクトップアプリです。** Tezos ではバリデーターを「ベーカー」と呼びます。ベーカーはブロックを検証し、ネットワークから役割を割り当てられると、ブロックの正当性を証明したり、新しいブロックを提案したりします。
 
@@ -12,7 +12,7 @@
 
 ![このパソコンでベーカーを設定するか、運用中のベーカーをモニタリングするかを選ぶ画面](screenshots/welcome-ja.png)
 
-> **まずは Shadownet でお試しください。** 初期設定では、このテストネットワークが選択されています。バージョン 0.1.9 の Mainnet 対応は試験段階です。Mainnet では実際の XTZ を使用します。実際の資金を使った一連の動作は検証していません。
+> **まずは Shadownet でお試しください。** 初期設定では、このテストネットワークが選択されています。バージョン 0.2.7 の Mainnet 対応は試験段階です。Mainnet では実際の XTZ を使用します。実際の資金を使った一連の動作は検証していません。
 
 ## インストール
 
@@ -20,9 +20,9 @@
 
 | 環境 | パッケージ | インストール方法 |
 | --- | --- | --- |
-| macOS 14 以降（Apple シリコンまたは Intel） | `Tezos-Baker-0.1.9-macOS.zip` または [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.1.9/Tezos-Baker-0.1.9-macOS.tar.gz) | 展開して Tezos Baker を「アプリケーション」フォルダに移動します。このビルドには Apple Developer ID による署名がなく、Apple の公証も受けていません。 |
-| Debian または Ubuntu（x86-64） | `tezos-baker_0.1.9_amd64.deb` | システムのパッケージインストーラーで開きます。 |
-| Debian または Ubuntu（ARM64） | `tezos-baker_0.1.9_arm64.deb` | システムのパッケージインストーラーで開きます。 |
+| macOS 14 以降（Apple シリコンまたは Intel） | `Tezos-Baker-0.2.7-macOS.zip` または [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.7/Tezos-Baker-0.2.7-macOS.tar.gz) | 展開して Tezos Baker を「アプリケーション」フォルダに移動します。このビルドには Apple Developer ID による署名がなく、Apple の公証も受けていません。 |
+| Debian または Ubuntu（x86-64） | `tezos-baker_0.2.7_amd64.deb` | システムのパッケージインストーラーで開きます。 |
+| Debian または Ubuntu（ARM64） | `tezos-baker_0.2.7_arm64.deb` | システムのパッケージインストーラーで開きます。 |
 
 手動でアップデートする場合は、先に旧バージョンで **「停止して終了」** を選びます。既存のデータフォルダはそのまま残してください。バージョン 0.2.6 以降では [アップデート](#アップデート) 画面も利用できます。
 
