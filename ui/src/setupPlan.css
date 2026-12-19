@@ -1,0 +1,99 @@
+dialog:has(.setupPlan) {
+  width: min(525px, 94vw);
+}
+.setupPlan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.setupSummary {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 12px 14px;
+  margin: 0;
+}
+.setupSummary dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.setupSummary dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.setupSummary dd svg {
+  width: 16px;
+  height: 16px;
+  vertical-align: text-bottom;
+}
+.setupSummary .mainnet {
+  color: var(--red);
+}
+.setupSummary .shadownet,
+.setupDownloads li > svg {
+  color: var(--accent);
+}
+.setupDownloads {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.setupDownloads li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.setupDownloads li:first-child {
+  padding-top: 0;
+}
+.setupDownloads strong {
+  color: var(--sub);
+  font-weight: 550;
+  font-size: 13px;
+}
+.setupDownloads details {
+  margin: 4px 0 0;
+}
+.setupDownloads code {
+  font-size: 12px;
+  color: var(--sub);
+}
+.setupPlan p,
+.setupPlan fieldset {
+  margin: 0;
+}
+.setupPlan fieldset {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+.setupPlan legend {
+  padding: 0;
+  font-weight: 600;
+}
+.setupPlan .radioGroup {
+  margin: 8px 0;
+}
+.setupPlan label {
+  padding: 9px 12px;
+}
+.setupPlan .actions button {
+  min-height: 42px;
+}
+@media (max-width: 500px) {
+  .setupPlan .actions button {
+    width: 100%;
+  }
+}

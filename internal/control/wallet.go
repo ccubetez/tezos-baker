@@ -69,7 +69,7 @@ func (c *Controller) walletReadyForLocked(intent string) bool {
 	st := &c.s
 	rep := st.Report
 	age := time.Since(st.Node.HeadTime)
-	if c.switching || st.Config.WatchOnly || c.ctx.Err() != nil || st.Task != "node" || st.Phase != "ready" || !st.Node.Synced ||
+	if c.launch != nil || c.switching || st.Config.WatchOnly || c.ctx.Err() != nil || st.Task != "node" || st.Phase != "ready" || !st.Node.Synced ||
 		st.Node.ChainID != octez.ChainID || age >= time.Minute || age <= -30*time.Second {
 		return false
 	}

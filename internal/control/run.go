@@ -65,6 +65,7 @@ func (c *Controller) runNode(ctx context.Context, root string) error {
 }
 func (c *Controller) stopServices() {
 	c.mu.Lock()
+	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()
 	c.clearWalletLocked()
 	if c.stopSigning != nil {
@@ -172,6 +173,11 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 		aux := c.stopAux != nil
 		baking := c.stopSigning != nil
 		if err != nil || !st.Synced {
+			// При холодном старте дожидаемся первой синхронизации, но не
+			// переносим разрешение через обрыв RPC или повторное подключение.
+			if c.s.LaunchStage != "node" || phase == "ready" || (err != nil && phase != "starting") {
+				c.cancelLaunchLocked("interrupted")
+			}
 			c.stopManagedSignerLocked()
 			c.clearWalletLocked()
 			c.s.Report = nil
@@ -205,6 +211,12 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 func (c *Controller) review(ctx context.Context, addr, root, exe string) {
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	c.mu.Lock()
+	var verified *launchAttempt
+	if c.s.LaunchStage == "verify" && c.s.ManagedSigner == "ready" {
+		verified = c.launch
+	}
+	c.mu.Unlock()
 	rep, err := account.Inspect(ctx, rpcPort, addr)
 	signer := "unknown"
 	var warning string
@@ -224,7 +236,7 @@ func (c *Controller) review(ctx context.Context, addr, root, exe string) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.s.Config.Address != addr || !c.s.Node.Synced {
+	if c.s.Config.Address != addr || !c.s.Node.Synced || c.s.Phase != "ready" {
 		return
 	}
 	prev := c.s.Report
@@ -252,6 +264,7 @@ func (c *Controller) review(ctx context.Context, addr, root, exe string) {
 		c.onDelegateLocked(rep)
 		c.s.Wallet.Pending, c.s.Wallet.PendingCycle = rep.Pending, rep.PendingCycle
 	}
+	c.advanceLaunchLocked(verified)
 	if c.stopSigning != nil && (signer != "ready" || prev == nil || rep.Consensus != prev.Consensus || rep.Companion != prev.Companion) {
 		c.stopSigning()
 		c.s.ServiceError = "Ключ или подписант изменился. Подписание остановлено."
@@ -271,6 +284,7 @@ func (c *Controller) checkDAL(ctx context.Context) {
 		return
 	}
 	c.s.DALPeers = max(0, n)
+	defer c.advanceLaunchLocked(nil)
 	if err != nil || n <= 0 {
 		if c.s.DAL == "ready" {
 			c.s.DALInfo = "Связь с сетью DAL потеряна. Ждём подключения"
@@ -349,6 +363,7 @@ func (c *Controller) services(cmd, value string) error {
 			if err != nil && ctx.Err() == nil {
 				c.dalFailed(err)
 			}
+			c.cancelLaunchLocked("dal")
 			cancel()
 			c.s.DAL = "off"
 			c.s.DALPort, c.s.DALPeers, c.s.DALInfo = 0, 0, ""
@@ -395,6 +410,13 @@ func (c *Controller) services(cmd, value string) error {
 			c.mu.Lock()
 			defer c.mu.Unlock()
 			if ctx.Err() == nil {
+				if c.launch != nil && c.launch.ownBaker {
+					c.advanceLaunchLocked(nil)
+					if c.launch == nil {
+						return
+					}
+					c.finishLaunchLocked("")
+				}
 				c.s.Baker = "running"
 				c.event(message)
 			}
@@ -405,6 +427,7 @@ func (c *Controller) services(cmd, value string) error {
 			c.s.ServiceError = err.Error()
 			c.event(err.Error())
 		}
+		c.cancelLaunchLocked("failed")
 		cancel()
 		c.stopSigning = nil
 		c.s.Baker = "off"

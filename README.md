@@ -22,6 +22,12 @@ On first launch, choose **English, Español, Français, 日本語 or Русск�
 - **Run a test baker.** Follow the [seven setup steps](docs/README.en.md#run-your-first-test-baker) with a separate test account in the Temple browser extension. The wizard checks your stake, guides you through creating a local consensus key and shows when the network activates it. You decide when to start baking.
 - **Monitor an existing baker.** Select **I already run a baker** and enter its public address. You can keep your current baker online while you check its activity. Monitoring leaves your signing keys in place.
 
+## Automatic setup and one-click launch
+
+This feature requires **0.2.0 or later**. Check the version on the download buttons above. If they still show an earlier build, follow the seven manual steps or [build the development version](docs/README.en.md#build-from-source).
+
+Review one download plan to install missing Octez components and start syncing. You still approve wallet operations and set up a separate consensus key. Once the network activates the key and your node is ready, **Start baker** brings up the DAL node, local signer and baker in sequence. [Walk through automatic setup](docs/README.en.md#automatic-setup).
+
 ## See what your baker is doing
 
 The dashboard shows your node’s block height, network height, sync speed and disk usage. After startup, open **Baker → Address activity** to check for a new attestation, the record that your baker confirmed a block. Your first assignment can take time.

@@ -561,3 +561,14 @@
 .wizRow strong .wizLink {
   margin-left: 8px;
 }
+
+.setupOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+  justify-content: space-between;
+}
+.setupOptions .wizLink {
+  white-space: normal;
+  text-align: left;
+}

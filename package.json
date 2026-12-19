@@ -1,6 +1,6 @@
 {
   "name":"tezos-baker-desktop",
-  "version":"0.1.9",
+  "version":"0.2.0",
   "scripts":{
     "build":"tsc --noEmit && node build.mjs",
     "fmt":"prettier --write ui/src ui/wallet build.mjs",

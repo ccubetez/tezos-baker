@@ -54,16 +54,22 @@ import "./style.css";
 import "./desktop.css";
 import { LanguagePicker } from "./LanguagePicker";
 import { Wizard, ActivationStatus } from "./Wizard";
+import { SetupPlan, setupLabels } from "./SetupPlan";
+import {
+  QuickLaunch,
+  canQuickLaunch,
+  launchErrors,
+  MAINNET,
+  PROTOCOL_026,
+  validLocalKey,
+  syncedNetwork,
+} from "./QuickLaunch";
 
 const DesktopContext = React.createContext(desktopFormat());
 const initialLanguage =
   (Object.keys(languages) as Language[]).find(
     (lang) => navigator.language?.split("-")[0] === lang,
   ) || "ru";
-const MAINNET = "NetXdQprcVkpaWU";
-const SHADOWNET = "NetXsqzbfFenSTS";
-const PROTOCOL_026 = "PtUSHuaiA2pg9vB3Lruk6qkuvu55J41qxECxUuNRXj3HDFmykQy";
-
 // Localize presentation fields only. Network IDs, addresses, hashes and command
 // parameters must always match the original values checked by the controller.
 function displayState(raw: State, lang: Language): State {
@@ -85,7 +91,14 @@ function displayState(raw: State, lang: Language): State {
       evidence: local(report.evidence),
       dal: local(report.dal),
     },
-    Offer: raw.Offer && { ...raw.Offer, Title: local(raw.Offer.Title) },
+    Offer: raw.Offer && {
+      ...raw.Offer,
+      Title: local(raw.Offer.Title),
+      Items: raw.Offer.Items?.map((item) => ({
+        ...item,
+        Title: local(item.Title),
+      })),
+    },
     Wallet: raw.Wallet && { ...raw.Wallet, Message: local(raw.Wallet.Message) },
     ProtectionInfo: local(raw.ProtectionInfo),
     DALFailure: local(raw.DALFailure),
@@ -188,24 +201,6 @@ function PublicValue({ label, value }: { label: string; value: string }) {
         <span aria-live="polite">{t(feedback || "copy")}</span>
       </button>
     </div>
-  );
-}
-
-function validLocalKey(key: State["LocalKey"]) {
-  return (
-    key?.State === "ready" &&
-    /^tz1[1-9A-HJ-NP-Za-km-z]{33}$/.test(key.Address) &&
-    /^edpk[1-9A-HJ-NP-Za-km-z]{50}$/.test(key.PublicKey)
-  );
-}
-
-function syncedNetwork(s: State) {
-  return (
-    s.Task === "node" &&
-    s.Phase === "ready" &&
-    s.Node.Synced &&
-    s.Node.ChainID === (s.NetworkName === "mainnet" ? MAINNET : SHADOWNET) &&
-    s.NetworkID === s.Node.ChainID
   );
 }
 
@@ -660,6 +655,7 @@ function App() {
             ? ""
             : setupHint;
   const canBake =
+    !s.LaunchStage &&
     !c.WatchOnly &&
     (!mainnet || (mainnetKeyReady && managed === "ready")) &&
     delegateReady &&
@@ -692,6 +688,7 @@ function App() {
   const atZero =
     s.Phase === "sync" && node.ChainID === s.NetworkID && node.Level === 0;
   const freshStart = s.Fresh && !!s.Version;
+  const automatic = s.Offer?.Kind === "planSetup";
   const snapshot = s.Offer?.Kind === "planSnapshot";
   const startDirect = () => (c.Consent ? send("start") : open("power"));
   const askStart = () => {
@@ -701,7 +698,13 @@ function App() {
   };
   const approve = async () => {
     if (!s.Offer) return;
-    if (snapshot && !c.Consent && !(await send("policy", policy))) return;
+    if (
+      (snapshot || automatic) &&
+      !c.Consent &&
+      !(await send("policy", policy))
+    )
+      return;
+    if (automatic) return next("confirmSetup", s.Offer.Approval);
     await next("confirm", s.Offer.Kind);
   };
   const alternate = !working && !planned && !!s.Version;
@@ -728,6 +731,7 @@ function App() {
           <input
             type="radio"
             name="power"
+            value={v}
             checked={policy === v}
             onChange={() => setPolicy(v)}
           />
@@ -904,9 +908,36 @@ function App() {
       ? s.ProtectionInfo
       : t("configuredPolicy") + policies[c.Policy].toLowerCase() + "."
     : t("policyHint");
+  const quickLaunch =
+    !wizard && (s.LaunchStage || canQuickLaunch(s, Date.now())) ? (
+      <QuickLaunch s={s} send={send} busy={busy}>
+        <Row icon={<Wallet />} name={t("publicAddress")} sub={c.Address}>
+          {mainnet ? "Mainnet" : "Shadownet"}
+        </Row>
+        <Row
+          icon={<KeyRound />}
+          name={t("consensusKey")}
+          sub={s.LocalKey.Address}
+        >
+          {rep?.consensus === s.LocalKey.Address ? (
+            <Tag status="active" />
+          ) : (
+            <Tag status="unknown" />
+          )}
+        </Row>
+      </QuickLaunch>
+    ) : null;
+  const launchNotice =
+    !quickLaunch && !c.WatchOnly && s.LaunchError && s.Baker === "off" ? (
+      <Notice info={s.LaunchError === "cancelled"}>
+        {t(launchErrors[s.LaunchError])}
+      </Notice>
+    ) : null;
   const home = (
     <>
       {hero}
+      {quickLaunch}
+      {launchNotice}
       <ActivationStatus
         s={s}
         lang={lang}
@@ -1145,6 +1176,8 @@ function App() {
       : s.AccountError;
   const baker = (
     <>
+      {quickLaunch}
+      {launchNotice}
       {c.WatchOnly ? (
         <Notice info>{t("monitoringHint")}</Notice>
       ) : mainnet ? (
@@ -1287,7 +1320,7 @@ function App() {
                 </button>
               ) : (
                 <button
-                  disabled={busy || !!signerHint}
+                  disabled={busy || !!s.LaunchStage || !!signerHint}
                   onClick={() => {
                     setChecked(false);
                     open("signer");
@@ -1373,7 +1406,7 @@ function App() {
                 </button>
               ) : (
                 <button
-                  disabled={busy || !delegateReady}
+                  disabled={busy || !!s.LaunchStage || !delegateReady}
                   onClick={() => send("dal")}
                 >
                   {s.DALFailure ? t("retryDalStartup") : t("startDal")}
@@ -1385,38 +1418,40 @@ function App() {
                 {s.DALFailure} {right(t("openLog"), () => go(3))}
               </Notice>
             )}
-            <Row
-              icon={<Shield />}
-              name={t("baker")}
-              sub={
-                !delegateReady || !rep.ready
-                  ? t("waitForStake")
-                  : s.DAL !== "ready"
-                    ? t("waitForDal")
-                    : !canBake
-                      ? t("waitForSigner")
-                      : t("checkSigningSettingsBeforeStarting")
-              }
-            >
-              {s.Baker !== "off" ? (
-                <button onClick={() => send("bakeStop")}>
-                  {t("stopBaker")}
-                </button>
-              ) : (
-                <button
-                  className="primary"
-                  disabled={busy || !canBake}
-                  onClick={() => {
-                    setVote("");
-                    acceptRisk(false);
-                    setChecked(false);
-                    open("bake");
-                  }}
-                >
-                  {t("startBaker")}
-                </button>
-              )}
-            </Row>
+            {!quickLaunch && (
+              <Row
+                icon={<Shield />}
+                name={t("baker")}
+                sub={
+                  !delegateReady || !rep.ready
+                    ? t("waitForStake")
+                    : s.DAL !== "ready"
+                      ? t("waitForDal")
+                      : !canBake
+                        ? t("waitForSigner")
+                        : t("checkSigningSettingsBeforeStarting")
+                }
+              >
+                {s.Baker !== "off" ? (
+                  <button onClick={() => send("bakeStop")}>
+                    {t("stopBaker")}
+                  </button>
+                ) : (
+                  <button
+                    className="primary"
+                    disabled={busy || !canBake}
+                    onClick={() => {
+                      setVote("");
+                      acceptRisk(false);
+                      setChecked(false);
+                      open("bake");
+                    }}
+                  >
+                    {t("startBaker")}
+                  </button>
+                )}
+              </Row>
+            )}
           </>
         )}
         {bakerError && (
@@ -1731,9 +1766,11 @@ function App() {
                   ? requirements.Brew
                     ? t("octezLibraries")
                     : t("installHomebrew")
-                  : snapshot
-                    ? t("netSnapshot")
-                    : t("confirmDownload")
+                  : automatic
+                    ? setupLabels[lang].planTitle
+                    : snapshot
+                      ? t("netSnapshot")
+                      : t("confirmDownload")
                 : (
                     {
                       power: t("sleepProtection"),
@@ -1807,13 +1844,29 @@ function App() {
                     <button
                       className="primary"
                       disabled={busy}
-                      onClick={() => send(s.Offer!.Kind)}
+                      onClick={async () => {
+                        const o = s.Offer!;
+                        if (!automatic) return send(o.Kind);
+                        if (await send("cancelOffer"))
+                          await send(
+                            "planSetup",
+                            o.SkipSnapshot ? "genesis" : "",
+                          );
+                      }}
                     >
                       <RefreshCw /> {t("checkAgain")}
                     </button>
                   </>
                 )}
               </>
+            ) : automatic ? (
+              <SetupPlan
+                s={s}
+                busy={busy}
+                confirm={approve}
+                close={close}
+                power={mode()}
+              />
             ) : s.Offer ? (
               <>
                 <p>{s.Offer.Title}</p>

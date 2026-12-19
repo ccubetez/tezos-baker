@@ -149,6 +149,10 @@ func (c *Controller) importSnapshot(ctx context.Context, exe, root string, plan 
 	if ctx.Err() != nil {
 		return nil
 	}
+	// Автонастройка не меняет выбор, если за время загрузки уже появился узел.
+	if c.setup != nil && !c.fresh() {
+		return errSnapshotPath
+	}
 	cfg.NodeFolder = name
 	if err := c.save(cfg); err != nil {
 		return err

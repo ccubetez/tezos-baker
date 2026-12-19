@@ -36,6 +36,8 @@ import { en, ru } from "./wizardText";
 import { es } from "./wizardEs";
 import { fr } from "./wizardFr";
 import { ja } from "./wizardJa";
+import { QuickLaunch, canQuickLaunch, launchErrors } from "./QuickLaunch";
+import { setupLabels } from "./SetupPlan";
 import "./wizard.css";
 
 type Props = {
@@ -145,7 +147,8 @@ export function Wizard({
 }: Props) {
   const [now, setTime] = useState(Date.now),
     [address, enter] = useState(""),
-    [edit, setEdit] = useState(false);
+    [edit, setEdit] = useState(false),
+    [manual, setManual] = useState(false);
   useEffect(() => {
     const timer = setInterval(() => setTime(Date.now()), 1000);
     return () => clearInterval(timer);
@@ -170,7 +173,18 @@ export function Wizard({
     powerText,
   } = desktopFormat(lang, net);
   const xtz = (v: string) => (v ? coin(v) + " XTZ" : "—");
+  const labels = setupLabels[lang];
   const mode = deriveStep(s, now),
+    canSetup =
+      !watch &&
+      !s.Task &&
+      s.Phase === "idle" &&
+      ["install", "servicesInstall", "snapshot"].includes(mode),
+    quick =
+      !watch &&
+      (!!s.LaunchStage ||
+        (["start", "dal", "signer", "launch"].includes(mode) &&
+          canQuickLaunch(s, now))),
     n = mode === "previous" && s.PendingAction === "bind" ? 5 : steps[mode],
     names = watch
       ? [t.computer, t.node, t.account]
@@ -184,6 +198,7 @@ export function Wizard({
   const blocked =
     busy ||
     !!s.Offer ||
+    !!s.LaunchStage ||
     s.Wallet.Busy ||
     k.State === "creating" ||
     s.ManagedSigner === "starting";
@@ -358,7 +373,10 @@ export function Wizard({
     case "preparing":
     case "download":
       title = phases[s.Phase]?.[0] || t.waiting;
-      text = s.Step || phases[s.Phase]?.[1] || t.waiting;
+      text =
+        s.Task === "planSetup" && s.Phase === "planning"
+          ? labels.planning
+          : s.Step || phases[s.Phase]?.[1] || t.waiting;
       progress = s.Total > 0 ? Math.min(100, (s.Bytes * 100) / s.Total) : -1;
       rows = (
         <>
@@ -720,9 +738,57 @@ export function Wizard({
       break;
     }
   }
+  if (canSetup && !manual) {
+    title = labels.auto;
+    text = labels.intro;
+    action = (
+      <button
+        type="button"
+        className="wizPrimary setupAuto"
+        disabled={blocked}
+        onClick={() => send("planSetup")}
+      >
+        {labels.auto}
+        <ArrowRight />
+      </button>
+    );
+  }
+  if (quick) {
+    title = labels.launchTitle;
+    const cold = mode === "start" || s.LaunchStage === "node";
+    text = cold ? labels.resume : labels.launchHint;
+    rows = (
+      <>
+        <Row icon={Wallet} label={t.address} sub={c.Address}>
+          {net}
+        </Row>
+        {cold && (
+          <Row icon={Server} label={tr("localNodeLabel")} sub={s.Version}>
+            {phases[s.Phase]?.[0] || t.waiting}
+          </Row>
+        )}
+        {serviceRows}
+      </>
+    );
+    note = s.LaunchStage === "signer" ? s.ManagedSignerInfo : "";
+    trouble =
+      s.ServiceError ||
+      (s.ManagedSigner === "failed"
+        ? s.ManagedSignerInfo
+        : s.LaunchError === "signer"
+          ? s.AccountError
+          : "");
+    action =
+      mode === "start" ? (
+        <button className="wizLink" disabled={blocked} onClick={askStart}>
+          {tr("startNode")}
+        </button>
+      ) : null;
+  }
+  const screen = quick ? "quick" : mode;
   useEffect(() => {
     document.querySelector(".wizMain")?.scrollTo(0, 0);
-  }, [n, mode]);
+  }, [screen]);
   const alert = trouble && (
     <div role="alert" className="wizAlert">
       <AlertTriangle />
@@ -811,6 +877,16 @@ export function Wizard({
               </div>
             )}
             {problem}
+            {!quick &&
+              !watch &&
+              !welcome &&
+              s.LaunchError &&
+              s.Baker === "off" && (
+                <div role="status" className="wizNote">
+                  <Info />
+                  {tr(launchErrors[s.LaunchError])}
+                </div>
+              )}
             {s.Problem && (
               <div role="alert" className="wizAlert">
                 <AlertTriangle />
@@ -858,14 +934,24 @@ export function Wizard({
               <div className="wizChoices">
                 {(
                   [
-                    ["new", t.first, t.firstHint, Server],
+                    ["new", t.first, labels.intro, Server],
                     ["existing", t.watch, t.watchHint, Eye],
                   ] as const
                 ).map(([m, label, hint, Icon]) => (
                   <button
                     key={m}
                     disabled={busy}
-                    onClick={() => send("wizard", m)}
+                    onClick={async () => {
+                      setManual(false);
+                      if (
+                        (await send("wizard", m)) &&
+                        m === "new" &&
+                        !s.Task &&
+                        s.Phase === "idle" &&
+                        (!s.LocalNode || !s.LocalServices || s.Fresh)
+                      )
+                        await send("planSetup");
+                    }}
                   >
                     <Icon />
                     <span>
@@ -886,6 +972,29 @@ export function Wizard({
               </div>
             )}
             {mode !== "launch" && alert}
+            {quick && <QuickLaunch s={s} send={send} busy={busy} />}
+            {canSetup && (
+              <div className="setupOptions">
+                <button
+                  type="button"
+                  className="wizLink"
+                  disabled={blocked}
+                  onClick={() => setManual(!manual)}
+                >
+                  {manual ? labels.auto : labels.manual}
+                </button>
+                {!manual && s.Fresh && (
+                  <button
+                    type="button"
+                    className="wizLink setupGenesis"
+                    disabled={blocked}
+                    onClick={() => send("planSetup", "genesis")}
+                  >
+                    {labels.genesis}
+                  </button>
+                )}
+              </div>
+            )}
             <div className="wizFoot">
               <button className="wizLink" onClick={() => go(0)} disabled={busy}>
                 {t.overview}

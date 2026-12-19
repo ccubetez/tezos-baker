@@ -33,6 +33,18 @@ To update, choose **Stop and quit** in the old version first. Keep your existing
 - **Set up a local baker** starts the wizard. You can try the first two steps without a wallet.
 - **I already run a baker** lets you monitor a public address. Your current baker can stay online. Monitoring does not import signing keys, sign operations or transfer signing history.
 
+## Automatic setup
+
+**Requires 0.2.0 or later.** For an older build, follow all seven steps below.
+
+1. Select **Shadownet** and **Set up a local baker**. Check the download size, then click **Set up and sync** to install missing Octez components and start the node. The app offers a snapshot only for a new database and keeps existing data. On macOS, missing Homebrew libraries need separate approval.
+2. Complete **steps 3–5** below. You approve operations in Temple and create a separate local key. Wait for the network to activate it and for the app to confirm your stake and sync status.
+3. Choose your Liquidity Baking vote and confirm that no other baker can sign for this delegate. Mainnet requires an additional confirmation. Click **Start baker** once. The app starts or reuses the DAL node and local signer, checks readiness again and starts the baker. Enter the local key password in the system prompt if requested.
+
+If the snapshot check fails, choose **Sync without a snapshot**. This can take longer.
+
+With a configured profile, **Start baker** can start and sync a stopped node first. Launch approval expires after 8 minutes or on cancellation or interruption. If time runs out, the node keeps syncing. Click again when ready.
+
 ## Run your first test baker
 
 1. **Computer.** Connect power and check available storage. Choose a data folder, install Octez and install the baker services. On macOS, the installer may ask for Homebrew libraries.

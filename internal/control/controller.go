@@ -4,6 +4,7 @@ package control
 import (
 	"baker/internal/chain"
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
@@ -45,12 +46,16 @@ type Offer struct {
 	Size              int64
 	Libraries         *install.Requirements
 	Approval          string
+	Items             []SetupItem
+	SkipSnapshot      bool
 }
 type Entry struct{ Time, Message string }
 type State struct {
 	Language, NetworkName, Notification string
 	BakerStartLevel                     int64
 	PendingAction                       string
+	LaunchStage, LaunchError            string
+	LaunchNonce                         string
 	Config                              Config
 	Fresh, LocalNode, LocalServices     bool
 	Machine                             platform.Machine
@@ -76,39 +81,42 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
-	notifyActivation            func(string, string, int64) error
-	switching                   bool
-	mu                          sync.Mutex
-	s                           State
-	home, exe                   string
-	ctx                         context.Context
-	close                       context.CancelFunc
-	wg                          sync.WaitGroup
-	stop                        context.CancelFunc
-	stopAux, stopSigning        context.CancelFunc
-	auxDone                     chan struct{}
-	plan                        install.Plan
-	guard                       power.Guard
-	check                       chan struct{}
-	clientCheck                 chan struct{}
-	refreshStorage, refreshHead chan struct{}
-	samples                     measurements
-	headTime                    time.Time
-	snapshotAfterStop           bool
-	fetchSnapshot               func(context.Context, install.Plan, string, func(int64)) error
-	planSnapshot                func(context.Context) (install.Plan, error)
-	run                         func(context.Context, string, string, int, func(string)) error
-	probe                       func(context.Context, int) (octez.Status, error)
-	delays                      []time.Duration
-	requirements                func(bool) install.Requirements
-	installLibraries            func(context.Context, bool, []string) error
-	keyPrompt                   func(context.Context) (*os.File, error)
-	managed                     managedProcess
-	wallet                      walletSession
-	inspectWallet               func(context.Context, int, string) (account.WalletInfo, error)
-	verifyWalletRPC             func(context.Context) error
-	prepareBind                 func(context.Context, int, string, account.LocalKey, account.WalletInfo) (account.BindPlan, error)
-	injectBind                  func(context.Context, int, string, account.LocalKey, account.BindPlan, string, func() bool) (string, error)
+	launch                       *launchAttempt
+	setup                        *setupPlan
+	installNode, installServices setupInstaller
+	notifyActivation             func(string, string, int64) error
+	switching                    bool
+	mu                           sync.Mutex
+	s                            State
+	home, exe                    string
+	ctx                          context.Context
+	close                        context.CancelFunc
+	wg                           sync.WaitGroup
+	stop                         context.CancelFunc
+	stopAux, stopSigning         context.CancelFunc
+	auxDone                      chan struct{}
+	plan                         install.Plan
+	guard                        power.Guard
+	check                        chan struct{}
+	clientCheck                  chan struct{}
+	refreshStorage, refreshHead  chan struct{}
+	samples                      measurements
+	headTime                     time.Time
+	snapshotAfterStop            bool
+	fetchSnapshot                func(context.Context, install.Plan, string, func(int64)) error
+	planSnapshot                 func(context.Context) (install.Plan, error)
+	run                          func(context.Context, string, string, int, func(string)) error
+	probe                        func(context.Context, int) (octez.Status, error)
+	delays                       []time.Duration
+	requirements                 func(bool) install.Requirements
+	installLibraries             func(context.Context, bool, []string) error
+	keyPrompt                    func(context.Context) (*os.File, error)
+	managed                      managedProcess
+	wallet                       walletSession
+	inspectWallet                func(context.Context, int, string) (account.WalletInfo, error)
+	verifyWalletRPC              func(context.Context) error
+	prepareBind                  func(context.Context, int, string, account.LocalKey, account.WalletInfo) (account.BindPlan, error)
+	injectBind                   func(context.Context, int, string, account.LocalKey, account.BindPlan, string, func() bool) (string, error)
 }
 
 func New(home string) (*Controller, error) {
@@ -126,13 +134,14 @@ func New(home string) (*Controller, error) {
 	ctx, cancel := context.WithCancel(context.Background())
 	c := &Controller{home: home, ctx: ctx, close: cancel, check: make(chan struct{}, 1), clientCheck: make(chan struct{}, 1), run: octez.Run, probe: octez.Probe, delays: []time.Duration{3 * time.Second, 10 * time.Second, 30 * time.Second}}
 	c.refreshStorage, c.refreshHead = make(chan struct{}, 1), make(chan struct{}, 1)
+	c.installNode, c.installServices = install.InstallNode, install.InstallServices
 	c.fetchSnapshot = install.FetchSnapshot
 	c.planSnapshot = install.PlanSnapshot
 	c.requirements = install.MacRequirements
 	c.installLibraries = install.InstallMissing
 	// Автозапуск принадлежит приложению, оба профиля используют одну запись ОС.
 	cfg.Login = power.LoginEnabled()
-	c.s = State{Config: cfg, NetworkName: cfg.Network, Language: "ru", NetworkID: octez.ChainID, Port: rpcPort, Machine: platform.Local(cfg.Root), Battery: power.Read(), Phase: "idle", Protection: "off", DAL: "off", Baker: "off", Signer: "unknown"}
+	c.s = State{LaunchNonce: rand.Text(), Config: cfg, NetworkName: cfg.Network, Language: "ru", NetworkID: octez.ChainID, Port: rpcPort, Machine: platform.Local(cfg.Root), Battery: power.Read(), Phase: "idle", Protection: "off", DAL: "off", Baker: "off", Signer: "unknown"}
 	c.s.LocalKey = account.ReadLocalKey(c.keyDir())
 	c.keyPrompt = desktop.KeyPassword
 	c.notifyActivation = desktop.NotifyActivation
@@ -296,6 +305,7 @@ func (c *Controller) connection() {
 	}
 }
 func (c *Controller) stopLocked(reason string) {
+	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()
 	c.clearWalletLocked()
 	if c.stop == nil {
@@ -332,7 +342,21 @@ func (c *Controller) Do(cmd, value string) error {
 	if cfg.WatchOnly && (cmd == "startSigner" || cmd == "bake" || cmd == "createConsensusKey" || cmd == "dal") {
 		return errors.New("В режиме наблюдения подпись отключена")
 	}
+	if handled, err := c.launchCommandLocked(cmd, value); handled {
+		return err
+	}
+	// До отмены или завершения общего плана не заменяем его отдельной задачей.
+	if c.setup != nil {
+		switch cmd {
+		case "wizard", "start", "confirm", "planNode", "planSnapshot", "planServices", "createConsensusKey":
+			return busy
+		}
+	}
 	switch cmd {
+	case "planSetup":
+		return c.startSetupPlan(value)
+	case "confirmSetup":
+		return c.confirmSetup(value)
 	case "wizard":
 		return c.wizardLocked(value)
 	case "remind":
@@ -395,6 +419,7 @@ func (c *Controller) Do(cmd, value string) error {
 			return errors.New("Укажите публичный адрес Tezos с корректной контрольной суммой")
 		}
 		if cfg.Address != value {
+			c.s.LaunchNonce, c.s.LaunchError = rand.Text(), ""
 			if !c.walletSettledLocked() {
 				return attemptError
 			}
@@ -419,6 +444,7 @@ func (c *Controller) Do(cmd, value string) error {
 		c.s.Offer = nil
 		c.s.Problem = ""
 		if cmd == "cancelOffer" {
+			c.setup = nil
 			return nil
 		}
 		if c.s.Phase == "planning" {
@@ -454,7 +480,7 @@ func (c *Controller) Do(cmd, value string) error {
 		required := reserve
 		task := "node"
 		if cmd == "confirm" {
-			if c.s.Offer == nil || c.s.Offer.Libraries != nil || c.s.Offer.Kind != value {
+			if value == "planSetup" || c.s.Offer == nil || c.s.Offer.Libraries != nil || c.s.Offer.Kind != value {
 				return errors.New("Сначала проверьте объём загрузки")
 			}
 			if value == "planSnapshot" && (!cfg.Consent || c.exe == "") {
@@ -471,27 +497,34 @@ func (c *Controller) Do(cmd, value string) error {
 				return err
 			}
 		}
-		cfg.Resume = task == "node"
-		if err := c.save(cfg); err != nil {
-			return err
-		}
-		c.s.Offer = nil
-		c.s.Try = 0
-		c.s.Phase = "starting"
-		c.s.Step = ""
-		c.s.Problem = ""
-		c.s.Task = task
-		c.s.Bytes = 0
-		c.s.Total = 0
-		c.s.ServiceError, c.s.DALFailure = "", ""
-		var ctx context.Context
-		ctx, c.stop = context.WithCancel(c.ctx)
-		c.spawn(func() { c.work(ctx, task, cfg.Root) })
-		signal(c.clientCheck)
-		return nil
+		return c.beginTaskLocked(task)
 	}
 	return errors.New("Неизвестная команда")
 }
+
+func (c *Controller) beginTaskLocked(task string) error {
+	c.s.LaunchNonce, c.s.LaunchError = rand.Text(), ""
+	cfg := c.s.Config
+	cfg.Resume = task == "node"
+	if err := c.save(cfg); err != nil {
+		return err
+	}
+	c.s.Offer = nil
+	c.s.Try = 0
+	c.s.Phase = "starting"
+	c.s.Step = ""
+	c.s.Problem = ""
+	c.s.Task = task
+	c.s.Bytes = 0
+	c.s.Total = 0
+	c.s.ServiceError, c.s.DALFailure = "", ""
+	var ctx context.Context
+	ctx, c.stop = context.WithCancel(c.ctx)
+	c.spawn(func() { c.work(ctx, task, cfg.Root) })
+	signal(c.clientCheck)
+	return nil
+}
+
 func (c *Controller) fresh() bool {
 	for _, name := range []string{"store", "context"} {
 		if _, err := os.Lstat(filepath.Join(nodeDir(c.s.Config), name)); !os.IsNotExist(err) {
@@ -538,6 +571,7 @@ func (c *Controller) Choose(parent string) error {
 	c.s.Machine = platform.Local(root)
 	c.s.Metrics.NodeBytes = -1
 	signal(c.refreshStorage)
+	c.setup = nil
 	c.s.Offer = nil
 	c.s.Problem = ""
 	signal(c.check)
@@ -576,13 +610,18 @@ func (c *Controller) offer(kind string) {
 func (c *Controller) work(ctx context.Context, task, root string) {
 	var err error
 	if task != "node" {
-		err = c.fetch(ctx, task, root)
-		if task == "planSnapshot" && err == nil {
-			// Подтверждение снимка разрешает запуск только узла в этой же задаче.
+		if task == "planSetup" {
+			err = c.runSetup(ctx, root)
+		} else {
+			err = c.fetch(ctx, task, root, c.plan)
+		}
+		if (task == "planSnapshot" || task == "planSetup") && err == nil {
+			// Подтверждение загрузок разрешает запуск только узла в этой же задаче.
 			c.mu.Lock()
 			if ctx.Err() == nil {
 				cfg := c.s.Config
 				cfg.Resume = true
+				c.setup = nil
 				if err = c.save(cfg); err == nil {
 					c.s.Task = "node"
 					c.s.Phase = "starting"
@@ -600,6 +639,7 @@ func (c *Controller) work(ctx context.Context, task, root string) {
 	defer c.mu.Unlock()
 	cancelled := ctx.Err() != nil
 	c.stop()
+	c.setup = nil
 	c.stop = nil
 	c.s.Task = ""
 	c.s.Phase = "idle"
@@ -629,27 +669,35 @@ func (c *Controller) work(ctx context.Context, task, root string) {
 	signal(c.refreshStorage)
 	signal(c.clientCheck)
 }
-func (c *Controller) fetch(ctx context.Context, task, root string) error {
+func (c *Controller) fetch(ctx context.Context, task, root string, plan install.Plan) error {
 	c.mu.Lock()
-	plan := c.plan
+	if ctx.Err() != nil {
+		c.mu.Unlock()
+		return nil
+	}
+	c.s.Task = task
+	c.s.Bytes = 0
 	exe := c.exe
 	c.s.Total = plan.Size
 	c.s.Phase = "download"
+	c.s.Step = plan.Title
 	c.event("Загрузка • " + plan.Title)
 	c.mu.Unlock()
 	progress := func(count int64) { c.mu.Lock(); c.s.Bytes = count; c.mu.Unlock() }
 	if task == "planNode" || task == "planServices" {
-		installer := install.InstallNode
+		installer := c.installNode
 		if task == "planServices" {
-			installer = install.InstallServices
+			installer = c.installServices
 		}
 		err := installer(ctx, plan, filepath.Join(c.home, "bin"), progress)
-		if ctx.Err() != nil {
-			return nil
-		}
 		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
 			return err
 		}
+		// Установленные до отмены файлы уже опубликованы. При повторной
+		// попытке они не должны попасть в список загрузок.
 		c.mu.Lock()
 		c.detect()
 		c.event("Установка Octez завершена")
@@ -675,6 +723,8 @@ func checkSpace(free, required int64) error {
 }
 
 func (c *Controller) wakeLocked() {
+	c.s.LaunchNonce = rand.Text()
+	c.cancelLaunchLocked("interrupted")
 	c.stopManagedSignerLocked()
 	c.clearWalletLocked()
 	c.event("После паузы повторно проверяем сеть и службы")

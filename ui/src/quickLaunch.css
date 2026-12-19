@@ -1,0 +1,103 @@
+.quickLaunch {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: clamp(16px, 2vw, 22px);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  border-radius: 17px;
+  color: var(--ink);
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.quickLaunch h3,
+.quickLaunch .quickWarning {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+}
+
+.quickLaunch h3 {
+  font-size: 17px;
+}
+
+.quickLaunch h3 svg,
+.quickLaunch strong {
+  color: var(--accent);
+}
+
+.quickLaunch p {
+  margin: 0;
+  color: var(--sub);
+}
+
+.quickLaunch .quickFeedback,
+.quickLaunch .quickWarning {
+  align-items: flex-start;
+  padding: 11px 13px;
+  background: var(--warn);
+  color: var(--red);
+  border-radius: 10px;
+}
+
+.quickLaunch label {
+  padding: 4px 0;
+  gap: 10px;
+}
+
+.quickLaunch label + label {
+  padding-top: 10px;
+  margin-top: 6px;
+}
+
+.quickLaunch .quickActions,
+.quickLaunch .quickProgress {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
+.quickLaunch .quickActions {
+  align-items: flex-end;
+}
+
+.quickLaunch .quickProgress > div,
+.quickLaunch .quickActions label {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.quickLaunch .quickActions label {
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  color: var(--sub);
+}
+
+.quickLaunch select,
+.quickLaunch .quickStart {
+  min-height: 46px;
+  margin: 0;
+}
+
+.quickLaunch progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  margin-top: 9px;
+  accent-color: var(--accent);
+}
+
+.quickLaunch .quickProgress strong {
+  display: inline-block;
+  margin-right: 6px;
+}
+
+@media (max-width: 600px) {
+  .quickLaunch button {
+    width: 100%;
+    white-space: normal;
+  }
+}

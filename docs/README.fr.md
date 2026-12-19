@@ -33,6 +33,18 @@ Pour une mise à jour, sélectionnez d’abord **Arrêter et quitter** dans l’
 - **Configurer un baker local** lance l’assistant. Vous pouvez effectuer les deux premières étapes sans portefeuille.
 - **J’ai déjà un baker en service** permet de suivre l’activité d’une adresse publique. Laissez votre baker actuel en ligne. Le mode de suivi n’importe aucune clé, ne signe aucune opération et ne transfère pas l’historique des signatures.
 
+## Configuration automatique
+
+**Disponible à partir de la version 0.2.0.** Si vous utilisez une version antérieure, suivez les sept étapes ci-dessous.
+
+1. Sélectionnez **Shadownet** puis **Configurer un baker local**. Vérifiez la taille des téléchargements et cliquez sur **Configurer et synchroniser**. L’application installe les composants Octez manquants et lance la synchronisation. Elle propose un instantané uniquement pour une nouvelle base et conserve les données existantes. Sur macOS, l’installation des bibliothèques Homebrew nécessite une autorisation distincte.
+2. Suivez les **étapes 3 à 5**. Confirmez les opérations dans Temple, créez une clé locale distincte et attendez son activation par le réseau. Vérifiez que l’application confirme la synchronisation et que votre mise est suffisante.
+3. Choisissez votre vote sur le Liquidity Baking et confirmez qu’aucun autre baker ne peut signer pour ce délégué. Mainnet exige une confirmation supplémentaire. Cliquez une fois sur **Démarrer le baker**. L’application démarre le nœud DAL et le signataire local si nécessaire, vérifie à nouveau leur état et lance le baker. Si le système vous le demande, saisissez le mot de passe de la clé locale.
+
+Si la vérification de l’instantané échoue, choisissez **Synchroniser sans instantané**. Cela peut prendre plus de temps.
+
+Avec un profil déjà configuré, **Démarrer le baker** démarre et synchronise d’abord le nœud si celui-ci est arrêté. L’autorisation expire au bout de 8 minutes ou en cas d’annulation ou d’interruption. Si ce délai est dépassé, le nœud poursuit la synchronisation. Cliquez à nouveau quand il est prêt.
+
 ## Lancer votre premier baker sur Shadownet
 
 1. **Ordinateur.** Branchez votre ordinateur sur secteur et vérifiez l’espace libre. Choisissez un dossier de données, puis installez Octez et les services du baker. Sur macOS, l’installation peut nécessiter des bibliothèques Homebrew.

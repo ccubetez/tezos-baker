@@ -90,6 +90,10 @@ export type State = {
     Hash: string;
     Size: number;
     Approval: string;
+    Items?:
+      | { Kind: string; Title: string; Hash: string; Size: number }[]
+      | null;
+    SkipSnapshot?: boolean;
     Libraries: { Brew: boolean; Missing: string[] } | null;
   } | null;
   Metrics: {
@@ -128,6 +132,17 @@ export type State = {
   };
   Signer: string;
   Baker: string;
+  LaunchNonce: string;
+  LaunchStage: "" | "node" | "dal" | "signer" | "verify" | "baker";
+  LaunchError:
+    | ""
+    | "interrupted"
+    | "timeout"
+    | "signer"
+    | "dal"
+    | "changed"
+    | "failed"
+    | "cancelled";
   ServiceError: string;
   DALPeers: number;
   Events: { Time: string; Message: string }[];

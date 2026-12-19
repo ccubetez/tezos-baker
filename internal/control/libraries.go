@@ -34,8 +34,15 @@ func (c *Controller) startLibraries(approval string) error {
 		return busy
 	}
 	o := c.s.Offer
-	if o == nil || o.Libraries == nil || !o.Libraries.Brew || len(o.Libraries.Missing) == 0 || approval == "" || approval != o.Approval || (o.Kind != "planNode" && o.Kind != "planServices") {
+	if o == nil || o.Libraries == nil || !o.Libraries.Brew || len(o.Libraries.Missing) == 0 || approval == "" || approval != o.Approval || (o.Kind != "planNode" && o.Kind != "planServices" && o.Kind != "planSetup") {
 		return errors.New("Повторите проверку библиотек перед установкой")
+	}
+	var mode string
+	if o.Kind == "planSetup" {
+		if err := c.checkSetupOffer(approval); err != nil {
+			return err
+		}
+		mode = c.setup.mode
 	}
 	if power.Critical(c.s.Battery) {
 		return errors.New("Подключите питание")
@@ -52,9 +59,10 @@ func (c *Controller) startLibraries(approval string) error {
 	kind := o.Kind
 	c.spawn(func() {
 		defer stop()
-		err := c.installLibraries(ctx, kind == "planServices", approved)
+		err := c.installLibraries(ctx, kind == "planServices" || kind == "planSetup", approved)
 		c.mu.Lock()
 		c.stop = nil
+		c.setup = nil
 		c.s.Task = ""
 		c.s.Phase = "idle"
 		c.s.Step = ""
@@ -70,9 +78,16 @@ func (c *Controller) startLibraries(approval string) error {
 		default:
 			c.event("Homebrew завершил работу. Проверяем библиотеки.")
 			c.detect()
-			c.s.Phase = "planning"
+			if kind == "planSetup" {
+				if err := c.startSetupPlan(mode); err != nil {
+					c.s.Problem = err.Error()
+					c.event(c.s.Problem)
+				}
+			} else {
+				c.s.Phase = "planning"
+			}
 		}
-		again := c.s.Phase == "planning"
+		again := c.s.Phase == "planning" && kind != "planSetup"
 		c.mu.Unlock()
 		signal(c.clientCheck)
 		// После установки библиотек вновь показываем объём Octez и ждём согласия.

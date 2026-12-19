@@ -56,6 +56,7 @@ func (c *Controller) manageSigner(cmd, value string) error {
 	ctx, cancel := context.WithCancel(c.ctx)
 	c.managed.cancel = cancel
 	c.s.ManagedSigner = "starting"
+	c.s.Signer = "unknown"
 	c.s.ManagedSignerInfo = "Проверяем Octez Signer и локальный ключ…"
 	c.spawn(func() {
 		defer cancel()
@@ -73,6 +74,10 @@ func (c *Controller) manageSigner(cmd, value string) error {
 					c.s.ManagedSignerInfo = "Octez Signer · Mainnet · UNIX"
 				}
 				c.event(c.s.ManagedSignerInfo)
+				c.advanceLaunchLocked(nil)
+				if ctx.Err() != nil {
+					return false
+				}
 			}
 			return true
 		}
@@ -82,6 +87,12 @@ func (c *Controller) manageSigner(cmd, value string) error {
 		if c.stopSigning != nil {
 			c.stopSigning()
 		}
+		if errors.Is(err, desktop.ErrPasswordCancelled) {
+			c.cancelLaunchLocked("cancelled")
+		} else {
+			c.cancelLaunchLocked("signer")
+		}
+		c.s.Signer = "unknown"
 		c.managed.cancel = nil
 		c.s.ManagedSigner = "off"
 		switch {

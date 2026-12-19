@@ -2548,6 +2548,12 @@ const copy: Record<string, Translations> = {
     "Vérifiez le profil du réseau choisi",
     "選択したネットワークのプロファイルを確認してください",
   ],
+  "Не удалось проверить снимок. %w": [
+    "Could not verify the snapshot. $1",
+    "No se pudo verificar la instantánea. $1",
+    "Impossible de vérifier l’instantané. $1",
+    "スナップショットを確認できませんでした。$1",
+  ],
   "Неизвестный язык": [
     "Unknown language",
     "Idioma desconocido",

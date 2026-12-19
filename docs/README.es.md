@@ -33,6 +33,18 @@ Si vas a actualizar, pulsa **Detener y salir** en la versión anterior y conserv
 - **Configurar un baker local** abre el asistente. Puedes probar los dos primeros pasos sin tener un monedero.
 - **Ya tengo un baker en marcha** te permite supervisar una dirección pública mientras tu baker sigue funcionando. Este modo no importa claves, no firma operaciones ni transfiere el historial de firmas.
 
+## Configuración automática
+
+**Disponible a partir de la versión 0.2.0.** Si usas una versión anterior, sigue los siete pasos que se indican más abajo.
+
+1. Selecciona **Shadownet** y **Configurar un baker local**. Comprueba el tamaño de las descargas y pulsa **Configurar y sincronizar**. La aplicación instalará los componentes de Octez que falten e iniciará la sincronización. Solo ofrece una instantánea para una base de datos nueva y conserva los datos existentes. En macOS, la instalación de bibliotecas de Homebrew requiere una autorización aparte.
+2. Sigue los **pasos 3 a 5**. Confirma las operaciones en Temple, crea una clave local independiente y espera a que la red la active. Comprueba que la aplicación ha confirmado la sincronización y que tu staking es suficiente.
+3. Elige tu voto sobre Liquidity Baking y confirma que ningún otro baker puede firmar por este delegado. Mainnet requiere una confirmación adicional. Pulsa **Iniciar baker** una vez. La aplicación inicia el nodo DAL y el firmante local si aún no están en marcha, repite las comprobaciones e inicia el baker. Si el sistema te lo pide, introduce la contraseña de la clave local.
+
+Si falla la verificación de la instantánea, elige **Sincronizar sin instantánea**. Puede tardar más.
+
+Con el perfil ya configurado, **Iniciar baker** también arranca y sincroniza el nodo si está detenido. La autorización caduca a los 8 minutos o si el inicio se cancela o se interrumpe. Si se agota el tiempo, el nodo sigue sincronizándose. Vuelve a pulsar el botón cuando esté listo.
+
 ## Pon en marcha tu primer baker de prueba
 
 1. **Equipo.** Conecta el equipo a la corriente y comprueba el espacio libre. Elige la carpeta de datos e instala Octez y los servicios del baker. En macOS, el instalador puede pedirte que instales bibliotecas de Homebrew.
