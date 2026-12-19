@@ -73,6 +73,7 @@ jobs:
           python scripts/auto-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/unlock-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/dashboard-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
+          python scripts/policy-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/wallet-smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

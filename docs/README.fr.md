@@ -91,6 +91,16 @@ Gardez l’ordinateur branché et connecté à Internet. La fonction **Gestion d
 
 Choisissez 24 heures, 7 jours ou 30 jours. Chaque cycle compte à sa date de fin. Le graphique indique les récompenses brutes avant les paiements aux délégants. Il exclut la part des autres stakers, les frais de transaction et les pénalités. Si aucun cycle ne s’est terminé sur la période choisie, le total est nul.
 
+## Staking externe et commissions
+
+**À partir de la version 0.2.3**, ouvrez **Baker → Staking externe** une fois le nœud synchronisé. Cette étape est facultative dans l’assistant. Les nouveaux bakers peuvent laisser le staking externe désactivé. Le désactiver par la suite ne bloque pas la délégation et ne restitue pas les fonds déjà mis en jeu par des tiers.
+
+1. Vérifiez les paramètres actifs et les changements en attente. Pour accepter le staking externe, sélectionnez **Modifier → Public**. Choisissez un plafond en multiples de votre propre mise et le pourcentage des **récompenses** des autres stakers que vous conservez. Vérifiez la capacité restante estimée.
+2. Sélectionnez **Vérifier dans Temple**. Dans Chrome, vérifiez le réseau, le compte du délégué et les deux valeurs. Une seule opération `set_delegate_parameters` de **0 XTZ vers votre propre compte** doit apparaître, avec des frais de réseau. Mainnet exige une confirmation supplémentaire. Ne saisissez jamais votre phrase de récupération dans l’application.
+3. Après confirmation, consultez le cycle d’activation indiqué par le nœud local. Les paramètres précédents restent en vigueur jusque-là.
+
+Vous pouvez enregistrer une **commission de délégation** sur votre ordinateur pour planifier les versements (de 0 à 100 %, jusqu’à deux décimales). L’application ne publie pas ce taux sur la blockchain, ne calcule pas les versements et ne les effectue pas. La vue d’ensemble affiche la mise et la commission. Si vous activez TzKT, les récompenses des cycles terminés sont indiquées avant les versements aux délégants.
+
 ## Votre validateur fonctionne déjà sur une autre machine ?
 
 Commencez par le mode de suivi. Cette version ne permet pas de migrer un baker actif. Si deux bakers signent pour le même délégué, vous risquez des pénalités. Consultez la [documentation d’Octez](https://octez.tezos.com/docs/introduction/howtorun.html) avant de préparer une migration.

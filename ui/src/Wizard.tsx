@@ -36,6 +36,7 @@ import { en, ru } from "./wizardText";
 import { es } from "./wizardEs";
 import { fr } from "./wizardFr";
 import { ja } from "./wizardJa";
+import { StakingPolicy } from "./StakingPolicy";
 import { QuickLaunch, canQuickLaunch, launchErrors } from "./QuickLaunch";
 import { setupLabels } from "./SetupPlan";
 import { UnlockSettings, unlockPrompt } from "./UnlockSettings";
@@ -978,6 +979,25 @@ export function Wizard({
               </div>
             )}
             {mode !== "launch" && alert}
+            {!watch &&
+              c.Wizard === "new" &&
+              c.Address &&
+              !s.PendingAction &&
+              !s.LaunchStage &&
+              r?.address === c.Address &&
+              r.delegate === "active" &&
+              !r.forbidden &&
+              [
+                "stake",
+                "create",
+                "bind",
+                "countdown",
+                "signer",
+                "dal",
+                "launch",
+              ].includes(mode) && (
+                <StakingPolicy s={s} busy={busy} send={send} compact />
+              )}
             {quick && <QuickLaunch s={s} send={send} busy={busy} />}
             {!quick && mode === "signer" && (
               <UnlockSettings s={s} send={send} busy={busy} compact />

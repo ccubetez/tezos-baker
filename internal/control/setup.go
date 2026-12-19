@@ -51,6 +51,9 @@ func loadConfig(home, name string) (Config, error) {
 		cfg.Network != "" && cfg.Network != name || name == "mainnet" && cfg.Network != "mainnet" {
 		return cfg, errors.New("Проверьте сохранённые настройки профиля")
 	}
+	if cfg.Address == "" || !localPercent.MatchString(cfg.PayoutFee) {
+		cfg.PayoutFee = ""
+	}
 	return cfg, nil
 }
 func ValidateProfile(home, name string) error {
@@ -168,14 +171,14 @@ func (c *Controller) onDelegateLocked(r account.Report) {
 		}
 	}
 	// Сверяем запись даже если пользователь закрыл вкладку сразу после подписи.
-	if c.s.Wallet.Busy || r.Level <= 0 {
+	if c.s.Wallet.Busy || r.Level <= 0 || r.Address != cfg.Address {
 		return
 	}
 	a, err := c.attemptLocked()
 	if err != nil || a == nil || r.Level <= a.Level {
 		return
 	}
-	w := account.WalletInfo{Level: r.Level, Pending: r.Pending, Active: r.Consensus}
+	w := account.WalletInfo{Level: r.Level, Pending: r.Pending, Active: r.Consensus, Policy: r.Policy}
 	if a.Kind == "stake" {
 		whole, part, _ := strings.Cut(r.Staked, ".")
 		if whole == "" || len(part) > 6 {
@@ -187,6 +190,9 @@ func (c *Controller) onDelegateLocked(r account.Report) {
 		}
 	}
 	if reflects(w, a) && c.recordLocked(WalletAttempt{Status: "cleared"}) == nil {
+		if a.Kind == "policy" && c.wallet.intent == "policy" {
+			c.wallet.recovery = true
+		}
 		c.s.Wallet.Message = "Локальный узел подтвердил изменение состояния делегата."
 		c.event(c.s.Wallet.Message)
 	}

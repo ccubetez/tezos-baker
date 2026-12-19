@@ -46,6 +46,7 @@ func (rpc localRPC) verifiedHead(ctx context.Context) (blockHeader, localRPC, er
 }
 
 type parameters struct {
+	policyConstants
 	Stake   string `json:"minimal_frozen_stake"`
 	Power   string `json:"minimal_stake"`
 	Blocks  int64  `json:"blocks_per_cycle"`

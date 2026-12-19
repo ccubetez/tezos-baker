@@ -26,11 +26,14 @@ BIND = dict(Payload='03c00bd8326e5360e90c9def401811c604605523afd4ecfa057d1045383
 SIGNATURE = 'edsigtYj61UZryL5fhmj8GuPjkzXCi5xEieuNS3SKKQ2YSD3KxnJY1WK3jbVdKmNCnBb2HsUwsThyWvCw6ftBVfWdjLdPhgiQv6'
 HASHES = {'bind':'onfYCj5ukLdadXBt5YHPrRsfN8doR2W72Vx7QirMB5AAX1uUFxy',
           'stake':'onfyr4vgnoo4RxAebKDty1qXMRwuigsgCuyigviKLAmRPaWRwdQ'}
+HASHES['policy'] = HASHES['stake']
+POLICY = dict(Limit=2500001, Edge=35000001, PreviousLimit=0, PreviousEdge=1000000000,
+              MaxLimit=9000000, Delay=5)
 RPC = 'https://rpc.shadownet.teztnets.com'
 CHAIN = 'NetXsqzbfFenSTS'
 MAIN_RPC = 'https://rpc.tzkt.io/mainnet'
 MAIN_CHAIN = 'NetXdQprcVkpaWU'
-CASES = ('bind','stake','wrong','refused','switched','rpc','tampered','guided','session')
+CASES = ('bind','stake','wrong','refused','switched','rpc','tampered','guided','session','policy')
 
 def emulator(case,rpc=RPC):
     config = dict(mode=case,addr=ADDR,pub=PUB,key=KEY,rpc=rpc,stakeHash=HASHES['stake'],signature=SIGNATURE)
@@ -59,7 +62,9 @@ def emulator(case,rpc=RPC):
         if (mode === "refused") return send("NOT_GRANTED",true,145);
         if (mode === "bind") return send({type:"SIGN_RESPONSE", signature},false,145);
       }
-      if (cmd.type === "OPERATION_REQUEST" && mode === "stake")
+      if (cmd.type === "OPERATION_REQUEST" && mode === "unknown-policy")
+        return send({type:"OPERATION_RESPONSE", opHash:"invalid"},false,145);
+      if (cmd.type === "OPERATION_REQUEST" && ["stake","policy"].includes(mode))
         return send({type:"OPERATION_RESPONSE", opHash:stakeHash},false,145);
       throw Error("Unexpected request: " + cmd.type);
     });
@@ -71,13 +76,15 @@ class Fixture:
         self.commands = []
         self.errors = []
         self.switch_response = False
-        self.kind = 'stake' if case == 'stake' else 'bind'
+        self.kind = case if case in ('stake','policy') else 'bind'
         self.info = dict(Level=BIND['Level'], Cycle=483, Delay=2, PendingCycle=0,
                          Active=KEY if self.kind=='stake' else ADDR, Pending='', Balance='9329999216',
                          Staked='0', MinPower='6000000000', MinStake='600000000')
         self.state = dict(Connected=False, Busy=False, Address=ADDR, Message='Подключите Temple.',
                           Pending='', Cycle=483, PendingCycle=0, Chain=CHAIN, KeyAddress=KEY,
                           PublicKey=PUB, Attempt=None, CanReset=False)
+        if self.kind=='policy':
+            self.state.update(Policy=POLICY.copy(),Intent='policy',KeyAddress='',PublicKey='')
     def api(self, d):
         s,w = self.state,self.info
         cmd = d['Cmd']
@@ -102,16 +109,23 @@ class Fixture:
             s.update(Busy=True, Message='Проверьте параметры в Temple.',
                      Attempt=dict(ID='a'*26,Kind=d['Kind'],Amount=amount,Before=w['Staked'],
                                   KeyAddress=s['KeyAddress'], Hash='',Status='review',Level=w['Level'],Created=int(time.time())))
+            if self.kind=='policy':
+                assert 'Amount' not in d and d.get('Policy')==POLICY, d
+                s['Attempt']['Policy'] = d['Policy'].copy()
+            else:
+                assert 'Policy' not in d
         elif cmd in ('injectBind','submitted','unknown','rejected'):
             assert a and d['ID']==a['ID'] and a['Status']=='review', d
             s['Busy']=False
+            if self.kind=='policy' and cmd in ('unknown','submitted'):
+                s['PolicyReadOnly']=True
             if cmd == 'injectBind':
                 assert self.case=='bind',d
                 assert d==dict(Cmd='injectBind',Manager=ADDR,ID=a['ID'],Signature=SIGNATURE),d
                 a.update(Hash=HASHES['bind'], Status='submitted')
                 s['Message']='Локальный узел вернул хеш. Ждём обновления делегата в Shadownet.'
             elif cmd == 'submitted':
-                assert self.kind=='stake',d
+                assert self.kind in ('stake','policy'),d
                 assert d['Hash']==HASHES[self.kind],d
                 a.update(Hash=d['Hash'], Status='submitted')
                 s['Message']='Temple вернул хеш. Ждём обновления делегата в Shadownet.'
@@ -120,6 +134,9 @@ class Fixture:
                 s['Message']='Результат не подтверждён. Проверьте историю Temple до повторной попытки.'
             else:
                 s.update(Attempt=None, Message='Запрос отклонён в Temple.')
+        elif cmd=='reset':
+            assert s['CanReset'] and d['ID']==a['ID'], d
+            s.update(Attempt=None,CanReset=False,PolicyReadOnly=True)
         elif cmd=='info':
             if a and a['Status']=='submitted' and w['Level']>a['Level']:
                 s.update(Attempt=None, Message='Локальный узел подтвердил изменение состояния делегата.')
@@ -130,7 +147,12 @@ class Fixture:
         view = w if cmd not in ('injectBind','submitted','unknown','rejected','disconnect') else {k:type(v)() for k,v in w.items()}
         response = dict(s,Info={} if s.get('Intent')=='connect' else view)
         if cmd=='prepare' and self.switch_response:
-            response.update(Chain=CHAIN,RPC=RPC)
+            if self.switch_response=='draft':
+                response['Policy']=dict(POLICY,Edge=POLICY['Edge']+1)
+            elif self.switch_response=='attempt':
+                response['Attempt']=dict(s['Attempt'],Policy=dict(POLICY,Limit=1))
+            else:
+                response.update(Chain=CHAIN,RPC=RPC)
         if cmd=='prepare' and self.kind=='bind':
             response['Bind'] = BIND.copy()
             if self.case=='tampered':
@@ -161,8 +183,10 @@ class Fixture:
         w['Level']+=2
         if self.kind=='bind':
             w.update(Pending=KEY, PendingCycle=486, Balance=str(int(w['Balance']) - int(BIND['Fee'])))
-        else:
+        elif self.kind=='stake':
             w.update(Staked='6000000000', Balance='3329998888')
+        else:
+            w.update(Balance=str(int(w['Balance'])-470))
 
 def run(browser,case):
     fixture=Fixture(case)
@@ -323,7 +347,7 @@ def guided(browser, lang, intent, switch=False):
         assert p.evaluate('document.documentElement.lang') == lang
         assert 'Mainnet' in p.title()
         check_layout()
-        for other in ('stake','bind'):
+        for other in ('stake','bind','policy'):
             if other!=intent:
                 expect(tid(other)).to_have_count(0)
         tid('connect').click()
@@ -352,15 +376,31 @@ def guided(browser, lang, intent, switch=False):
         expect(dialog).to_contain_text('Mainnet')
         check_layout()
         tid('mainnet-confirm').check()
+        if intent=='policy':
+            expect(dialog).to_contain_text(ADDR)
+            expect(dialog).to_contain_text('0 XTZ')
+            expect(dialog).to_contain_text('set_delegate_parameters')
+            expect(dialog).to_contain_text('Pair 2500001 (Pair 35000001 Unit)')
+            expect(dialog).to_contain_text('489')
+            details=dialog.get_by_test_id('policy-details')
+            for text in ['100%', '0×', '3.5000001%', '2.500001×']:
+                assert text in details.inner_text().replace(',','.'),details.inner_text()
+            expect(tid('policy-confirm')).not_to_be_checked()
+            expect(tid('send')).to_be_disabled()
+            tid('policy-confirm').check()
         expect(tid('send')).to_be_enabled()
         tid('back').click()
         tid(intent).click()
         expect(tid('send')).to_be_disabled()
         assert 'prepare' not in f.commands and len(requests())==1
+        if intent=='policy':
+            expect(tid('policy-confirm')).not_to_be_checked()
+            tid('policy-confirm').check()
+            expect(tid('send')).to_be_disabled()
         tid('mainnet-confirm').check()
         if switch:
-            f.switch_response=True
-        tid('send').click()
+            f.switch_response=switch
+        tid('send').evaluate('(el) => { el.click(); el.click() }')
         if switch:
             expect(p.get_by_role('alert')).to_be_visible()
             assert len(requests())==1
@@ -372,10 +412,18 @@ def guided(browser, lang, intent, switch=False):
             expect(p.locator('body')).to_contain_text(HASHES[intent])
             assert len(requests())==3, requests()
             assert requests()[1]['type']=='GET_CURRENT_PERMISSION_REQUEST'
-            assert requests()[2]['type']==('OPERATION_REQUEST' if intent=='stake' else 'SIGN_REQUEST')
+            assert requests()[2]['type']==('OPERATION_REQUEST' if intent!='bind' else 'SIGN_REQUEST')
+            if intent=='policy':
+                op = dict(kind='transaction',to=ADDR,mutez=True,amount=0,
+                          parameter=dict(entrypoint='set_delegate_parameters',value=dict(prim='Pair',args=[
+                              {'int':'2500001'},dict(prim='Pair',args=[{'int':'35000001'},{'prim':'Unit'}])])))
+                assert requests()[2]==dict(type='OPERATION_REQUEST',sourcePkh=ADDR,opParams=[op]),requests()[2]
             assert f.commands.count('injectBind' if intent=='bind' else 'submitted')==1
             f.advance()
             tid('refresh').click()
+            if intent=='policy':
+                expect(tid('policy-details')).to_have_count(0)
+                expect(tid('policy-return')).to_be_visible()
             expect(tid(intent)).to_have_count(0)
             expect(p.locator('body')).to_contain_text(HASHES[intent])
             assert f.state['Attempt'] is None
@@ -383,7 +431,53 @@ def guided(browser, lang, intent, switch=False):
         assert f.commands.count('prepare')==1
     finally:
         p.close()
-    print('PASS', lang, 'session' if switch else intent, f.commands, flush=True)
+    print('PASS', lang, ('session',switch) if switch else intent, f.commands, flush=True)
+
+def unknown_policy(browser):
+    f=Fixture('policy')
+    p=browser.new_page(viewport={'width':960,'height':800}, service_workers='block',color_scheme='dark')
+    p.set_default_timeout(3900)
+    p.on('pageerror', lambda e: f.errors.append(str(e)))
+    p.route('**/*', f.route)
+    p.add_init_script(script=emulator('unknown-policy'))
+    tid=p.get_by_test_id
+    try:
+        p.goto(ORIGIN+'/#'+TOKEN)
+        expect(tid('policy')).to_be_disabled()
+        expect(tid('mainnet-warning')).to_have_count(0)
+        tid('connect').click()
+        tid('policy').click()
+        expect(tid('mainnet-confirm')).to_have_count(0)
+        expect(tid('send')).to_be_disabled()
+        tid('policy-confirm').check()
+        tid('send').click()
+        expect(p.get_by_role('alert')).to_be_visible()
+        assert 'unknown' in f.commands and 'submitted' not in f.commands
+        expect(tid('policy')).to_have_count(0)
+        f.state.update(CanReset=True)
+        tid('refresh').click()
+        result=p.locator('.result')
+        reset=result.get_by_role('button')
+        expect(reset).to_be_disabled()
+        result.get_by_role('checkbox').check()
+        reset.click()
+        expect(tid('policy-return')).to_be_visible()
+        expect(tid('policy')).to_have_count(0)
+        expect(tid('send')).to_have_count(0)
+        assert f.commands.count('prepare')==1 and f.commands.count('reset')==1
+        assert p.evaluate('window.__templeCalls.filter(c=>c.type==="OPERATION_REQUEST").length')==1
+        # A fresh recovery tab with a reconciled journal cannot send a new operation.
+        f.state.update(Connected=False)
+        p.goto('about:blank')
+        p.goto(ORIGIN+'/#'+TOKEN)
+        expect(tid('policy-return')).to_be_visible()
+        expect(tid('policy')).to_have_count(0)
+        expect(tid('connect')).to_have_count(0)
+        assert not p.evaluate('window.__templeCalls')
+        assert not f.errors,f.errors
+        print('PASS policy unknown',f.commands,flush=True)
+    finally:
+        p.close()
 
 if __name__=='__main__':
     assert (DIST/'wallet.html').exists(),'Build the wallet UI first'
@@ -397,6 +491,12 @@ if __name__=='__main__':
                     for lang in ('ru','en','es','fr','ja'):
                         for intent in ('connect','bind','stake'):
                             guided(browser,lang,intent)
+                elif name=='policy':
+                    for lang in ('ru','en','es','fr','ja'):
+                        guided(browser,lang,'policy')
+                    for key in ('draft','attempt'):
+                        guided(browser,'en','policy',switch=key)
+                    unknown_policy(browser)
                 elif name=='session':
                     guided(browser,'en','stake',switch=True)
                 else:

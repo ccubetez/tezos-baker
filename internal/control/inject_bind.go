@@ -61,6 +61,8 @@ func (c *Controller) submitBind(ctx context.Context, id string, d WalletAction) 
 		err = errors.New("Не удалось повторно проверить делегата. Операция не отправлена")
 	} else {
 		expected.Level = w.Level
+		// Показатели стейкинга не входят в проверяемую смену ключа.
+		expected.Policy, w.Policy = nil, nil
 		if w != expected || w.Pending != "" || w.Active == key.Address || !allowed() {
 			err = errors.New("Данные делегата или сеанс изменились. Операция не отправлена")
 		} else {

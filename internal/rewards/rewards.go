@@ -19,11 +19,14 @@ import (
 )
 
 // Sample относится ко времени последнего блока цикла, а не ко времени
-// каждого начисления. Amount в мьютезах, до выплат делегаторам.
+// каждого начисления. Все суммы в мьютезах, до выплат делегаторам.
 type Sample struct {
-	Time   int64 // Unix, секунды
-	Amount int64
-	Cycle  int64
+	Time      int64 // Unix, секунды
+	Amount    int64 // Own + Edge + Delegated
+	Cycle     int64
+	Own       int64 // Награды за собственный стейк.
+	Edge      int64 // Доля бейкера от наград внешних стейкеров.
+	Delegated int64 // Включает вклад свободного баланса самого бейкера.
 }
 
 var (
@@ -52,7 +55,7 @@ var client = &http.Client{
 
 // TzKT OpenAPI https://api.tzkt.io/v1/swagger.json, схема BakerRewards.
 // Выплаты на ликвидный баланс, собственный стейк и доля бейкера от
-// внешнего стейка. Исключены доли стейкеров (StakedShared), комиссии,
+// внешнего стейка. Исключены доли стейкеров (StakedShared), комиссии за операции,
 // доносы, штрафы, прогнозы и устаревшие дубли endorsementRewards.
 var fields = func() []string {
 	var result []string
@@ -191,16 +194,28 @@ func samples(rows []map[string]*int64, closed map[int64]int64) ([]Sample, error)
 			return nil, ErrInvalid
 		}
 		seen[*idx] = true
-		var amount int64
+		sample := Sample{Time: stamp, Cycle: *idx}
 		for _, field := range fields {
 			p := row[field]
 			if p == nil || *p < 0 || *p > maxSafe-total {
 				return nil, ErrInvalid
 			}
-			amount += *p
+			// Берём начисления соответствующего цикла. Текущая ставка
+			// комиссии могла измениться между циклами.
+			switch {
+			case strings.HasSuffix(field, "StakedOwn"):
+				sample.Own += *p
+			case strings.HasSuffix(field, "StakedEdge"):
+				sample.Edge += *p
+			case strings.HasSuffix(field, "Delegated"):
+				sample.Delegated += *p
+			default:
+				return nil, ErrInvalid
+			}
 			total += *p
 		}
-		out = append(out, Sample{Time: stamp, Amount: amount, Cycle: *idx})
+		sample.Amount = sample.Own + sample.Edge + sample.Delegated
+		out = append(out, sample)
 	}
 	slices.SortFunc(out, func(a, b Sample) int { return cmp.Compare(a.Time, b.Time) })
 	return out, nil

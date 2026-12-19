@@ -25,14 +25,16 @@ import {
   connect,
   disconnect,
   stake,
+  setPolicy,
   TempleError,
 } from "./temple";
+import { type Policy, validPolicy, samePolicy, policyIdentity } from "./policy";
 import { mutez, xtz as displayAmount } from "./amount";
 import { language, setLanguage, setNetworkName, t } from "./language";
 import { backend } from "../messages";
 import "./wallet.css";
 
-type Kind = "bind" | "stake";
+type Kind = "bind" | "stake" | "policy";
 type Info = {
   Level: number;
   Cycle: number;
@@ -46,6 +48,7 @@ type Info = {
   MinStake: string;
 };
 type Attempt = {
+  Policy?: Policy;
   ID: string;
   Kind: Kind;
   Amount: string;
@@ -54,6 +57,8 @@ type Attempt = {
   Status: string;
 };
 type View = {
+  Policy?: Policy;
+  PolicyReadOnly?: boolean;
   Bind?: BindPlan;
   Address: string;
   KeyAddress: string;
@@ -95,22 +100,46 @@ function invalidate(): never {
 function validate(v: View, cmd: string) {
   if (blocked) invalidate();
   if (!session) setLanguage(v.Language);
+  const policy = v.Intent === "policy";
+  const attempt = v.Attempt;
+  if (policy) {
+    if (
+      !validPolicy(v.Policy) ||
+      v.KeyAddress !== "" ||
+      v.PublicKey !== "" ||
+      v.Bind != null ||
+      (attempt &&
+        (attempt.Kind !== "policy" ||
+          attempt.Amount !== "" ||
+          attempt.KeyAddress !== "" ||
+          !samePolicy(attempt.Policy, v.Policy)))
+    )
+      invalidate();
+  } else if (
+    v.Policy != null ||
+    v.PolicyReadOnly ||
+    attempt?.Kind === "policy" ||
+    attempt?.Policy != null
+  ) {
+    invalidate();
+  }
   const identity = JSON.stringify([
     v.Chain,
     v.RPC,
     v.Intent,
     v.KeyAddress,
     v.PublicKey,
+    v.Policy && policyIdentity(v.Policy),
   ]);
   const select = v.Intent === "connect";
   if (
     (session ? session !== identity : cmd !== "info") ||
-    !["", "bind", "stake", "connect"].includes(v.Intent ?? "") ||
+    !["", "bind", "stake", "connect", "policy"].includes(v.Intent ?? "") ||
     (!select && !v.Address) ||
     (current && current !== v.Address) ||
     !!v.KeyAddress !== !!v.PublicKey ||
     (v.KeyAddress && v.Address === v.KeyAddress) ||
-    (!select && v.Intent !== "stake" && !v.KeyAddress)
+    (!select && !policy && v.Intent !== "stake" && !v.KeyAddress)
   )
     invalidate();
   if (!session) {
@@ -134,7 +163,7 @@ const message = (error: unknown) =>
 
 async function call(
   Cmd: string,
-  params: Record<string, string | number | boolean> = {},
+  params: Record<string, string | number | boolean | Policy> = {},
   keepalive = false,
 ): Promise<View> {
   if (blocked) invalidate();
@@ -197,6 +226,54 @@ function Code({ value }: { value: string }) {
     </div>
   );
 }
+function PolicyDetails({
+  policy: p,
+  cycle,
+}: {
+  policy: Policy;
+  cycle?: number;
+}) {
+  const format = (n: number, digits: number) =>
+    (n / 10 ** digits).toLocaleString(language, {
+      maximumFractionDigits: digits,
+      useGrouping: false,
+    });
+  return (
+    <>
+      <table className="policy" data-testid="policy-details">
+        <thead>
+          <tr>
+            <td />
+            <th scope="col">{t("policyNow")}</th>
+            <th scope="col">{t("policyAfter")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">{t("policyCommission")}</th>
+            <td>{format(p.PreviousEdge, 7)}%</td>
+            <td>{format(p.Edge, 7)}%</td>
+          </tr>
+          <tr>
+            <th scope="row">{t("policyLimit")}</th>
+            <td>{format(p.PreviousLimit, 6)}×</td>
+            <td>{format(p.Limit, 6)}×</td>
+          </tr>
+        </tbody>
+      </table>
+      {cycle !== undefined && (
+        <p>{t("policyTarget", { cycle: cycle + p.Delay + 1 })}</p>
+      )}
+    </>
+  );
+}
+function PolicyParameters({ policy: p }: { policy: Policy }) {
+  return (
+    <code>
+      Pair {p.Limit} (Pair {p.Edge} Unit)
+    </code>
+  );
+}
 function ReviewDialog({
   review,
   onBack,
@@ -214,6 +291,8 @@ function ReviewDialog({
   }, []);
   const { view: v, amount, kind } = review;
   const isBind = kind === "bind";
+  const policy = kind === "policy" ? v.Policy : undefined;
+  const [accepted, accept] = useState(false);
   const mainnet = networkFor(v.Chain, v.RPC).name === "Mainnet";
   const [confirmed, confirm] = useState(false);
   return (
@@ -227,14 +306,24 @@ function ReviewDialog({
       <h2 id="review">
         {isBind
           ? t("assignQuestion")
-          : t("stakeQuestion", { amount: xtz(amount) })}
+          : policy
+            ? t("policyQuestion")
+            : t("stakeQuestion", { amount: xtz(amount) })}
       </h2>
-      <p>{isBind ? t("bindReview") : t("stakeReview")}</p>
+      {policy ? (
+        <PolicyDetails policy={policy} cycle={v.Info.Cycle} />
+      ) : (
+        <p>{isBind ? t("bindReview") : t("stakeReview")}</p>
+      )}
       <dl>
         <dt>{t("opType")}</dt>
         <dd>
           <code>
-            {isBind ? "update_consensus_key" : "transaction · stake · Unit"}
+            {isBind
+              ? "update_consensus_key"
+              : policy
+                ? "transaction · set_delegate_parameters"
+                : "transaction · stake · Unit"}
           </code>
         </dd>
         <dt>{isBind ? t("delegate") + " · source" : t("both")}</dt>
@@ -256,6 +345,15 @@ function ReviewDialog({
             <dt>{t("limits")} · gas / storage</dt>
             <dd>15000 / 0</dd>
           </>
+        ) : policy ? (
+          <>
+            <dt>{t("amount")} · amount</dt>
+            <dd>0 XTZ · 0 mutez</dd>
+            <dt>parameter · value</dt>
+            <dd>
+              <PolicyParameters policy={policy} />
+            </dd>
+          </>
         ) : (
           <>
             <dt>{t("amount")} · amount</dt>
@@ -269,8 +367,20 @@ function ReviewDialog({
       </dl>
       {isBind && <p>{t("bindInfo")}</p>}
       <p className="warning">
-        {isBind ? t("bindRisk") : t("stakeRisk")} {t("decline")}
+        {isBind ? t("bindRisk") : policy ? t("policyFee") : t("stakeRisk")}{" "}
+        {t("decline")}
       </p>
+      {policy && (
+        <label className="check">
+          <input
+            type="checkbox"
+            data-testid="policy-confirm"
+            checked={accepted}
+            onChange={(e) => accept(e.target.checked)}
+          />
+          {t("policyCheck")}
+        </label>
+      )}
       {mainnet && (
         <label className="check warning">
           <input
@@ -288,8 +398,10 @@ function ReviewDialog({
         </button>
         <button
           data-testid="send"
-          disabled={mainnet && !confirmed}
-          onClick={() => onSend(confirmed)}
+          disabled={(mainnet && !confirmed) || (!!policy && !accepted)}
+          onClick={() => {
+            if (!policy || accepted) onSend(confirmed);
+          }}
         >
           {isBind ? t("signSend") : t("continue")} <ArrowUpRight />
         </button>
@@ -320,11 +432,16 @@ function App() {
     }
     if (
       v.Info.Level <= 0 ||
+      (v.Policy &&
+        (!Number.isSafeInteger(v.Info.Cycle) ||
+          v.Info.Cycle < 0 ||
+          v.Info.Cycle + v.Policy.Delay + 1 > 2_147_483_647)) ||
       !v.Info.Active ||
       !/^\d+$/.test(v.Info.Balance) ||
       !/^\d+$/.test(v.Info.Staked)
     )
       throw new RequestError(t("nodeFail"));
+    if (v.Intent === "policy" && v.Attempt?.Hash) setHash(v.Attempt.Hash);
     setView(v);
     showReview((old) => {
       if (!old) return null;
@@ -332,6 +449,7 @@ function App() {
       return v.Connected &&
         !v.Attempt &&
         !v.Busy &&
+        !v.PolicyReadOnly &&
         old.view.PublicKey === v.PublicKey &&
         old.view.KeyAddress === v.KeyAddress &&
         w.Pending === v.Info.Pending &&
@@ -421,7 +539,15 @@ function App() {
   }
   async function send({ kind, amount, view: v }: Review, confirmed: boolean) {
     const mainnet = networkFor(v.Chain, v.RPC).name === "Mainnet";
-    if ((v.Intent && v.Intent !== kind) || (mainnet && !confirmed))
+    if (
+      (v.Intent && v.Intent !== kind) ||
+      (mainnet && !confirmed) ||
+      (kind === "policy" &&
+        (v.Intent !== "policy" ||
+          !validPolicy(v.Policy) ||
+          v.PolicyReadOnly ||
+          amount !== ""))
+    )
       invalidate();
     showReview(null);
     setHash("");
@@ -430,7 +556,7 @@ function App() {
       ...(mainnet ? { MainnetConfirmed: true } : {}),
       Manager,
       Kind: kind,
-      Amount: amount,
+      ...(kind === "policy" ? { Policy: v.Policy! } : { Amount: amount }),
       Active: v.Info.Active,
       Balance: v.Info.Balance,
       Staked: v.Info.Staked,
@@ -445,6 +571,14 @@ function App() {
       a.Status !== "review" ||
       a.Kind !== kind ||
       a.Amount !== amount ||
+      (kind === "policy" &&
+        (fresh.PolicyReadOnly ||
+          !samePolicy(a.Policy, v.Policy) ||
+          a.Hash !== "" ||
+          fresh.Info.Cycle !== v.Info.Cycle ||
+          fresh.Info.Balance !== v.Info.Balance ||
+          fresh.Info.Staked !== v.Info.Staked ||
+          fresh.Info.Active !== v.Info.Active)) ||
       a.KeyAddress !== v.KeyAddress ||
       fresh.KeyAddress !== v.KeyAddress ||
       fresh.PublicKey !== v.PublicKey ||
@@ -460,6 +594,8 @@ function App() {
       if (kind === "bind") {
         if (!fresh.Bind) throw new RequestError(t("noPlan"));
         reply = await bind(Manager, v.PublicKey, fresh.Bind);
+      } else if (kind === "policy") {
+        reply = await setPolicy(Manager, v.Policy!);
       } else {
         reply = await stake(Manager, amount);
       }
@@ -487,7 +623,17 @@ function App() {
     setHash(Hash);
     change("");
     try {
-      await call("submitted", { Manager, ID, Hash });
+      const { Attempt: sent } = await call("submitted", { Manager, ID, Hash });
+      if (kind === "policy") {
+        if (
+          sent?.ID !== ID ||
+          sent.Kind !== kind ||
+          sent.Hash !== Hash ||
+          sent.Status !== "submitted" ||
+          !samePolicy(sent.Policy, v.Policy)
+        )
+          throw new RequestError(t("lostHash"));
+      }
     } catch {
       throw new RequestError(t("lostHash"));
     }
@@ -495,6 +641,7 @@ function App() {
 
   const v = view;
   const w = v?.Info;
+  const readOnly = v?.Intent === "policy" && (v.PolicyReadOnly || !!hash);
   const select = v?.Intent === "connect";
   const mainnet = v && networkFor(v.Chain, v.RPC).name === "Mainnet";
   const a = v?.Attempt;
@@ -536,13 +683,15 @@ function App() {
             {v && !select && (
               <>
                 <h1>
-                  {v.Intent === "stake"
-                    ? t("staking")
-                    : v.Intent === "bind"
-                      ? t("assignment")
-                      : t("setup")}
+                  {v.Intent === "policy"
+                    ? t("policy")
+                    : v.Intent === "stake"
+                      ? t("staking")
+                      : v.Intent === "bind"
+                        ? t("assignment")
+                        : t("setup")}
                 </h1>
-                <p>{t("separate")}</p>
+                {!readOnly && <p>{t("separate")}</p>}
               </>
             )}
           </div>
@@ -615,29 +764,31 @@ function App() {
                 </div>
                 <Code value={v.Address} />
               </div>
-              <button
-                data-testid="connect"
-                title={ready ? t("revoke") : undefined}
-                disabled={!!busy || !!offline}
-                onClick={() =>
-                  void run(
-                    ready ? t("detaching") : t("connecting"),
-                    ready ? detach : attach,
-                  )
-                }
-              >
-                {ready ? (
-                  <>
-                    <CheckCircle2 />
-                    {t("detach")}
-                  </>
-                ) : (
-                  <>
-                    {t("attach")}
-                    <ArrowUpRight />
-                  </>
-                )}
-              </button>
+              {(!readOnly || ready) && (
+                <button
+                  data-testid="connect"
+                  title={ready ? t("revoke") : undefined}
+                  disabled={!!busy || !!offline}
+                  onClick={() =>
+                    void run(
+                      ready ? t("detaching") : t("connecting"),
+                      ready ? detach : attach,
+                    )
+                  }
+                >
+                  {ready ? (
+                    <>
+                      <CheckCircle2 />
+                      {t("detach")}
+                    </>
+                  ) : (
+                    <>
+                      {t("attach")}
+                      <ArrowUpRight />
+                    </>
+                  )}
+                </button>
+              )}
             </div>
             <div className="metrics">
               <div>
@@ -658,17 +809,26 @@ function App() {
             <section className="result" aria-live="polite">
               <h3>
                 <Clock3 />
-                {a.Kind === "stake"
-                  ? t("staking") + " · " + xtz(a.Amount)
-                  : t("assignment")}
+                {a.Kind === "policy"
+                  ? t("policy")
+                  : a.Kind === "stake"
+                    ? t("staking") + " · " + xtz(a.Amount)
+                    : t("assignment")}
               </h3>
               <p>
                 {a.Status === "submitted"
                   ? t("submitted")
                   : v.Busy
                     ? t("keepOpen")
-                    : t("uncertain")}
+                    : t(a.Kind === "policy" ? "policyUncertain" : "uncertain")}
               </p>
+              {a.Kind === "policy" && a.Policy && (
+                <div className="detail">
+                  <PolicyDetails policy={a.Policy} />
+                  <small>0 XTZ · set_delegate_parameters</small>
+                  <PolicyParameters policy={a.Policy} />
+                </div>
+              )}
               {a.Kind === "bind" && a.Status === "review" && v.Busy && (
                 <div className="detail">
                   <small>
@@ -716,6 +876,19 @@ function App() {
                 </>
               )}
             </section>
+          ) : readOnly ? (
+            <section
+              className="result"
+              data-testid="policy-return"
+              aria-live="polite"
+            >
+              <h3>
+                <ShieldCheck />
+                {t("policy")}
+              </h3>
+              <p>{t("policyReturn")}</p>
+              {hash && <Code value={hash} />}
+            </section>
           ) : hash ? (
             <section className="result">
               <h3>
@@ -727,9 +900,30 @@ function App() {
               <Code value={hash} />
             </section>
           ) : null}
-          {!(v.Intent && hash && !a) && (
+          {!readOnly && !(v.Intent && hash && !a) && (
             <div className="cards">
-              {v.Intent !== "stake" && (
+              {v.Intent === "policy" && v.Policy && !a && (
+                <section>
+                  <h2>{t("policyTitle")}</h2>
+                  <p>{t("policyInfo")}</p>
+                  <PolicyDetails policy={v.Policy} cycle={w.Cycle} />
+                  <p>{t("policyFee")}</p>
+                  {BigInt(w.Balance) === 0n && (
+                    <p className="invalid">{t("leaveFee")}</p>
+                  )}
+                  <button
+                    data-testid="policy"
+                    disabled={disabled || BigInt(w.Balance) === 0n}
+                    onClick={() =>
+                      showReview({ kind: "policy", amount: "", view: v })
+                    }
+                  >
+                    {t("policyReview")}
+                    <ChevronRight />
+                  </button>
+                </section>
+              )}
+              {(!v.Intent || v.Intent === "bind") && (
                 <section>
                   <div className="line">
                     <span className="tile">
@@ -799,7 +993,7 @@ function App() {
                   </button>
                 </section>
               )}
-              {v.Intent !== "bind" && (
+              {(!v.Intent || v.Intent === "stake") && (
                 <section>
                   <span className="tile">
                     <Coins />

@@ -62,6 +62,8 @@ type Report struct {
 	DALAttested     int64     `json:"dalAttested"` // -1 if unavailable
 	DALAttestable   int64     `json:"dalAttestable"`
 	snapshotHash    string
+
+	Policy *StakingPolicy `json:"policy"`
 }
 
 func checked58(s string, size int) []byte {
@@ -183,6 +185,7 @@ func (k key) address() string {
 }
 
 type delegate struct {
+	policySnapshot
 	Deactivated   *bool  `json:"deactivated"`
 	IsForbidden   *bool  `json:"is_forbidden"`
 	Staked        string `json:"own_staked"`
@@ -335,6 +338,7 @@ func Inspect(ctx context.Context, port int, address string) (Report, error) {
 			report.Hint = "Адрес соответствует порогам сети. Это не подтверждает работу подписанта."
 		}
 	}
+	report.Policy = d.policy(constants.policyConstants, address, report.Cycle)
 	report.loadUpcoming(ctx, block)
 	report.Evidence, report.EvidenceLevel = evidence(ctx, block, address, head.Level)
 	if err := ctx.Err(); err != nil {

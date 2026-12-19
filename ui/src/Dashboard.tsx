@@ -19,6 +19,7 @@ import {
   Vote,
   Wallet,
 } from "lucide-react";
+import { PolicyOverview } from "./BakerFees";
 import { Layers } from "./Layers";
 import { syncedNetwork } from "./QuickLaunch";
 import { fresh } from "./wizardFlow";
@@ -497,6 +498,7 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
               )}
             </section>
           </div>
+          <PolicyOverview s={s} go={go} week={week?.total ?? null} />
         </>
       ) : (
         <>

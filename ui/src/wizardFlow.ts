@@ -60,7 +60,11 @@ export function deriveStep(s: State, now: number) {
   if (watch) return "observe";
   if (s.Baker !== "off") return "baking";
   if (s.PendingAction === "error") return "journal";
-  if (s.PendingAction === "stake" || s.PendingAction === "bind")
+  if (
+    s.PendingAction === "stake" ||
+    s.PendingAction === "bind" ||
+    s.PendingAction === "policy"
+  )
     return "previous";
   if (r.delegate !== "active")
     return !r.balance || r.balance === "0" ? "fund" : "register";

@@ -15,6 +15,7 @@ import (
 // WalletInfo — публичное состояние одного блока. Все суммы в микротезах.
 // Для нового назначения ожидаемый цикл активации равен Cycle + Delay + 1.
 type WalletInfo struct {
+	Policy                                               *StakingPolicy
 	Level, Cycle, Delay, PendingCycle                    int64
 	Active, Pending, Balance, Staked, MinPower, MinStake string
 }
@@ -155,7 +156,8 @@ func InspectWallet(ctx context.Context, port int, address string) (WalletInfo, e
 		return empty, err
 	}
 	info := WalletInfo{
-		Level: head.Level, Cycle: report.Cycle, Delay: report.ActivationDelay,
+		Policy: d.policy(constants.policyConstants, address, report.Cycle),
+		Level:  head.Level, Cycle: report.Cycle, Delay: report.ActivationDelay,
 		Balance: contract.Balance, Staked: d.Staked, MinStake: constants.Stake, MinPower: constants.Power,
 		Active: d.Consensus.Active.PKH, Pending: report.Pending, PendingCycle: report.PendingCycle,
 	}

@@ -1,0 +1,93 @@
+.payout,
+.policy-overview {
+  container-type: inline-size;
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.payout .line,
+.payout form,
+.payout h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.payout h3 svg,
+.payout form span,
+.policy-next {
+  color: var(--accent);
+}
+.payout p {
+  margin: 0;
+  color: var(--sub);
+  font-size: 14px;
+}
+.payout form {
+  margin: 0;
+}
+.payout form label {
+  padding: 0;
+  display: flex;
+  position: relative;
+  align-items: center;
+  width: 158px;
+  max-width: 100%;
+}
+.payout form span {
+  position: absolute;
+  right: 13px;
+  pointer-events: none;
+}
+.payout .payout-fee {
+  width: 100%;
+  min-width: 0;
+  padding-right: 38px;
+  font-variant-numeric: tabular-nums;
+}
+.payout .payout-error {
+  color: var(--red);
+}
+.policy-overview dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px 14px;
+  margin: 0;
+}
+.policy-overview dt,
+.policy-overview small,
+.payout .line small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.policy-overview dd {
+  margin: 4px 0 0;
+  font-weight: 600;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.policy-rewards {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+}
+.policy-rewards dl {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@container (max-width:770px) {
+  .policy-overview dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width:380px) {
+  .policy-overview dl {
+    grid-template-columns: 1fr;
+  }
+  .payout form label {
+    width: 100%;
+  }
+}

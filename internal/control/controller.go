@@ -28,6 +28,7 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
+	PayoutFee       string
 	Vault           vaultRef `json:",omitzero"`
 	Network, Wizard string
 	WatchOnly       bool
@@ -258,6 +259,7 @@ func (c *Controller) save(cfg Config) error {
 	}
 	changed := cfg.Address != c.s.Config.Address || cfg.Network != c.s.Config.Network
 	if changed {
+		cfg.PayoutFee = ""
 		cfg.RewardsAddress = ""
 	}
 	if err := platform.Store(c.home, "config.json", cfg); err != nil {
@@ -444,6 +446,8 @@ func (c *Controller) Do(cmd, value string) error {
 			c.s.Problem = ""
 		}
 		return nil
+	case "payoutFee":
+		return c.setPayoutFeeLocked(value)
 	case "dashboardMode":
 		if value != "advanced" && value != "simple" {
 			return notReady

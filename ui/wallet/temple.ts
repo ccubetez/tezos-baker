@@ -1,6 +1,7 @@
 // Native postMessage protocol in @temple-wallet/dapp 12 (client.ts, types.ts).
 // The Go service checks this exact RPC's chain ID on connect and prepare.
 // Pin it in Temple too, instead of inheriting the wallet's active network.
+import { validPolicy, type Policy } from "./policy";
 import { setNetworkName, t } from "./language";
 
 const shadow = Object.freeze({
@@ -101,6 +102,23 @@ type StakeOperation = {
   parameter: { entrypoint: "stake"; value: { prim: "Unit" } };
 };
 
+type PolicyOperation = {
+  kind: "transaction";
+  to: string;
+  amount: 0;
+  mutez: true;
+  parameter: {
+    entrypoint: "set_delegate_parameters";
+    value: {
+      prim: "Pair";
+      args: [
+        { int: string },
+        { prim: "Pair"; args: [{ int: string }, { prim: "Unit" }] },
+      ];
+    };
+  };
+};
+
 type Request =
   | "PING"
   | {
@@ -114,7 +132,7 @@ type Request =
   | {
       type: "OPERATION_REQUEST";
       sourcePkh: string;
-      opParams: [StakeOperation];
+      opParams: [StakeOperation | PolicyOperation];
     };
 
 function request(attempt: Attempt, payload: Request): Promise<unknown> {
@@ -288,10 +306,10 @@ async function checkSession(attempt: Attempt, manager: string) {
   );
 }
 
-async function submitStake(
+async function submitOperation(
   attempt: Attempt,
   manager: string,
-  op: StakeOperation,
+  op: StakeOperation | PolicyOperation,
 ) {
   await checkSession(attempt, manager);
   const sent = await request(attempt, {
@@ -305,7 +323,9 @@ async function submitStake(
     typeof sent.opHash !== "string" ||
     sent.opHash.length !== 51 ||
     !sent.opHash.startsWith("o") ||
-    !(await decode58(sent.opHash, [5, 116], 32))
+    !(await decode58(sent.opHash, [5, 116], 32)) ||
+    attempt.signal.aborted ||
+    manager !== connected?.manager
   ) {
     throw new TempleError(t("unknown"));
   }
@@ -436,12 +456,39 @@ export function stake(manager: string, mutez: string): Promise<string> {
     ) {
       throw new TempleError(t("invalidStake"));
     }
-    return submitStake(attempt, manager, {
+    return submitOperation(attempt, manager, {
       kind: "transaction",
       to: manager,
       amount: Number(mutez),
       mutez: true,
       parameter: { entrypoint: "stake", value: { prim: "Unit" } },
+    });
+  });
+}
+
+// https://octez.tezos.com/docs/ushuaia2/staking.html#staking-policy-configuration
+// Только перевод 0 XTZ самому делегату. Параметры собираем из проверенных целых.
+export function setPolicy(manager: string, draft: Policy): Promise<string> {
+  return exclusive(async (attempt) => {
+    if (!validPolicy(draft)) throw new TempleError(t("changed"));
+    return submitOperation(attempt, manager, {
+      kind: "transaction",
+      to: manager,
+      amount: 0,
+      mutez: true,
+      parameter: {
+        entrypoint: "set_delegate_parameters",
+        value: {
+          prim: "Pair",
+          args: [
+            { int: String(draft.Limit) },
+            {
+              prim: "Pair",
+              args: [{ int: String(draft.Edge) }, { prim: "Unit" }],
+            },
+          ],
+        },
+      },
     });
   });
 }

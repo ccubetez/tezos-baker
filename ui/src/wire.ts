@@ -1,4 +1,17 @@
+export type StakingPolicy = {
+  Limit: number;
+  Edge: number;
+  MaxLimit: number;
+  Delay: number;
+  Pending: { Limit: number; Edge: number; Cycle: number }[] | null;
+  Own: string;
+  External: string;
+  Delegated: string;
+  Stakers: number;
+  Delegators: number;
+};
 export type Report = {
+  policy?: StakingPolicy | null;
   pending: string;
   pendingCycle: number;
   pendingCount: number;
@@ -37,7 +50,14 @@ export type Report = {
 export type State = {
   Dashboard: {
     Resources: { Time: number; CPU: number; Used: number; Total: number }[];
-    Rewards: { Time: number; Amount: number; Cycle: number }[];
+    Rewards: {
+      Time: number;
+      Amount: number;
+      Cycle: number;
+      Own: number;
+      Edge: number;
+      Delegated: number;
+    }[];
     RewardStatus: "off" | "loading" | "ready" | "error" | "stale" | "waiting";
     RewardTime: number;
     Updated: number;
@@ -76,6 +96,7 @@ export type State = {
     Wizard: "welcome" | "new" | "existing" | "dashboard";
     WatchOnly: boolean;
     Advanced: boolean;
+    PayoutFee: string;
     RemindKey: string;
     RemindCycle: number;
     Policy: "off" | "ac" | "always";

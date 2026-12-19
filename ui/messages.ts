@@ -1,6 +1,18 @@
 // Localize only application-owned messages. Preserve system and Octez diagnostics.
 type Translations = readonly [en: string, es: string, fr: string, ja: string];
 const copy: Record<string, Translations> = {
+  "Параметры стейкинга изменились или недоступны. Проверьте их в разделе «Бейкер» и откройте Temple заново": [
+    "Staking settings changed or are unavailable. Check them in Baker and reopen Temple.",
+    "Los ajustes de staking cambiaron o no están disponibles. Revísalos en Baker y vuelve a abrir Temple.",
+    "Les paramètres de staking ont changé ou sont indisponibles. Vérifiez-les dans Baker et rouvrez Temple.",
+    "ステーキング設定が変更されたか取得できません。ベイカー画面で確認してTempleを開き直してください。",
+  ],
+  "Проверьте адрес и укажите комиссию от 0 до 100% с точностью до двух знаков": [
+    "Check the address and enter a fee from 0 to 100% with up to two decimal places.",
+    "Comprueba la dirección e introduce una comisión del 0 al 100 % con dos decimales como máximo.",
+    "Vérifiez l’adresse et indiquez une commission de 0 à 100 % avec deux décimales au maximum.",
+    "アドレスを確認し、手数料を0～100%の範囲で小数点以下2桁まで入力してください。",
+  ],
   "Сеанс завершён. Откройте приложение снова.": [
     "Your session ended. Reopen the app.",
     "La sesión ha finalizado. Vuelve a abrir la aplicación.",

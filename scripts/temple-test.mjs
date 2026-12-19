@@ -11,10 +11,11 @@ const { outputFiles } = await build({
   format: "esm",
   bundle: true,
 });
-const { connect, disconnect, bind, stake, TempleError } = await import(
-  "data:text/javascript;base64," +
-    Buffer.from(outputFiles[0].contents).toString("base64")
-);
+const { connect, disconnect, bind, stake, setPolicy, TempleError } =
+  await import(
+    "data:text/javascript;base64," +
+      Buffer.from(outputFiles[0].contents).toString("base64")
+  );
 
 // Base58Check fixtures with synthetic payloads. No wallet, signer or RPC.
 const manager = "tz1KuxKxPSnwLiTqZ37LRw6AXUt553ouPvEY";
@@ -34,6 +35,14 @@ const plan = Object.freeze({
   Gas: "15000",
   Fee: "2000",
   Level: 6360439,
+});
+const policy = Object.freeze({
+  Limit: 2_500_001,
+  Edge: 35_000_001,
+  PreviousLimit: 0,
+  PreviousEdge: 1_000_000_000,
+  MaxLimit: 9_000_000,
+  Delay: 5,
 });
 const opHash = "onfYCj5ukLdadXBt5YHPrRsfN8doR2W72Vx7QirMB5AAX1uUFxy";
 const rpc = "https://rpc.shadownet.teztnets.com";
@@ -480,6 +489,7 @@ test("Mainnet requires its exact RPC and checks the permission again for each op
   for (const fn of [
     () => bind(manager, pk, plan),
     () => stake(manager, "12"),
+    () => setPolicy(manager, policy),
   ]) {
     await connect(manager, liveChain, liveRpc);
     mock.permission.rpc = rpc;
@@ -506,10 +516,11 @@ test("Chain/RPC mismatch aborts before involving the wallet", async (t) => {
   assert.equal(mock.requests.length, 0);
 });
 
-test("An address-only permission never authorizes a signature or stake", async (t) => {
+test("An address-only permission never authorizes an operation or signature", async (t) => {
   const mock = extension(t);
   assert.equal(await connect(null), manager);
   await assert.rejects(stake(manager, "12"), beforeSubmission);
+  await assert.rejects(setPolicy(manager, policy), beforeSubmission);
   await assert.rejects(bind(manager, pk, plan), beforeSubmission);
   assert.equal(mock.requests.length, 2);
   mock.permission.pkh = manager.slice(0, -1) + "A";
@@ -517,4 +528,100 @@ test("An address-only permission never authorizes a signature or stake", async (
   mock.permission.pkh = manager;
   await assert.rejects(connect(null, liveChain, liveRpc), beforeSubmission);
   assert.equal(mock.requests.length, 6);
+});
+
+test("Staking terms use one zero-amount self transaction and preserve every digit", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  for (const [Limit, Edge] of [
+    [policy.Limit, policy.Edge],
+    [0, 0],
+    [9_000_000, 1_000_000_000],
+  ]) {
+    const before = mock.requests.length;
+    assert.equal(
+      await setPolicy(manager, {
+        ...policy,
+        Limit,
+        Edge,
+        PreviousLimit: 11_000_000,
+      }),
+      opHash,
+    );
+    assert.deepEqual(mock.requests.slice(before), [
+      { type: "GET_CURRENT_PERMISSION_REQUEST" },
+      {
+        type: "OPERATION_REQUEST",
+        sourcePkh: manager,
+        opParams: [
+          {
+            kind: "transaction",
+            to: manager,
+            amount: 0,
+            mutez: true,
+            parameter: {
+              entrypoint: "set_delegate_parameters",
+              value: {
+                prim: "Pair",
+                args: [
+                  { int: String(Limit) },
+                  {
+                    prim: "Pair",
+                    args: [{ int: String(Edge) }, { prim: "Unit" }],
+                  },
+                ],
+              },
+            },
+          },
+        ],
+      },
+    ]);
+  }
+});
+test("Invalid policy snapshots never reach the extension", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  await assert.rejects(setPolicy(other, policy), beforeSubmission);
+  for (const changes of [
+    { Limit: -1 },
+    { Limit: 1.5 },
+    { Limit: 9_000_001 },
+    { Limit: "0" },
+    { Edge: 1_000_000_001 },
+    { Edge: NaN },
+    { Edge: null },
+    { Edge: "1" },
+    { PreviousLimit: 2_147_483_648 },
+    { PreviousEdge: 1_000_000_001 },
+    { PreviousLimit: policy.Limit, PreviousEdge: policy.Edge },
+    { MaxLimit: 0 },
+    { MaxLimit: 2_147_483_648 },
+    { Delay: -1 },
+    { Delay: 2_147_483_647 },
+    { Delay: undefined },
+    { Amount: "1" },
+    { Manager: other },
+  ])
+    await assert.rejects(
+      setPolicy(manager, { ...policy, ...changes }),
+      beforeSubmission,
+    );
+  assert.equal(mock.requests.length, 2);
+});
+test("An invalid policy operation hash remains unconfirmed and is never retried", async (t) => {
+  const mock = extension(t);
+  await connect(manager);
+  const normal = mock.send;
+  mock.send = (req, reply) =>
+    req.payload.type === "OPERATION_REQUEST"
+      ? reply({ type: "OPERATION_RESPONSE", opHash: opHash.slice(0, -1) + "T" })
+      : normal(req, reply);
+  await assert.rejects(setPolicy(manager, policy), {
+    name: "TempleError",
+    cancelled: false,
+  });
+  assert.equal(
+    mock.requests.filter((q) => q.type === "OPERATION_REQUEST").length,
+    1,
+  );
 });

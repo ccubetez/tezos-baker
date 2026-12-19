@@ -67,6 +67,8 @@ import {
   syncedNetwork,
 } from "./QuickLaunch";
 
+import { StakingPolicy } from "./StakingPolicy";
+import { PayoutFee } from "./BakerFees";
 import { Dashboard, DashboardMode, RewardSetting } from "./Dashboard";
 import { labels } from "./dashboardLocales";
 
@@ -1290,6 +1292,15 @@ function App() {
           </button>
         )}
       </section>
+      {c.Address && <StakingPolicy s={s} busy={busy} send={send} />}
+      {c.Address && !c.WatchOnly && (
+        <PayoutFee
+          key={[s.NetworkID, c.Address, c.PayoutFee, lang].join(":")}
+          s={s}
+          busy={busy}
+          send={send}
+        />
+      )}
       {!c.WatchOnly && (
         <>
           <ConsensusKey
@@ -1304,7 +1315,7 @@ function App() {
               wallet={s.Wallet}
               address={c.Address}
               hint={setupHint}
-              busy={busy}
+              busy={busy || s.PendingAction === "policy"}
               launch={(onError) => send("openTemple", "", onError)}
             />
             <section className="panel" aria-labelledby="signer-heading">

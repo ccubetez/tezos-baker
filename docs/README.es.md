@@ -91,6 +91,16 @@ Mantén el equipo conectado a la corriente y a internet. **Evitar suspensión** 
 
 Elige 24 horas, 7 días o 30 días. Cada ciclo se contabiliza cuando termina. El gráfico muestra las recompensas brutas antes de los pagos a los delegadores. Excluye la parte de otros participantes en el staking, las comisiones de las operaciones y las penalizaciones. Si no terminó ningún ciclo en ese período, el total será cero.
 
+## Staking externo y comisiones
+
+**Desde la versión 0.2.3**, abre **Baker → Staking externo** cuando el nodo esté sincronizado. Este paso es opcional en el asistente. Los nuevos bakers pueden dejar desactivado el staking externo. Desactivarlo después no impide la delegación ni devuelve los fondos que otras personas ya hayan puesto en staking.
+
+1. Revisa los parámetros vigentes y los cambios pendientes. Para aceptar staking externo, selecciona **Modificar → Público**. Elige el límite como múltiplo de tu propio stake y el porcentaje de las **recompensas** de los demás stakers que conservarás. Comprueba la capacidad disponible estimada.
+2. Pulsa **Revisar en Temple**. En Chrome, verifica la red, la cuenta del delegado y ambos valores. Debe aparecer una sola operación `set_delegate_parameters` de **0 XTZ a tu propia cuenta**, más la comisión de red. Mainnet requiere una confirmación adicional. Nunca introduzcas tu frase de recuperación en la aplicación.
+3. Tras aprobar la operación, comprueba el ciclo de activación que indica el nodo local. Hasta entonces se mantienen los valores anteriores.
+
+Puedes guardar una **comisión por delegación** en tu equipo para planificar los pagos (del 0 al 100 %, hasta dos decimales). La aplicación no registra esta comisión en la cadena ni calcula ni envía pagos. En «Resumen» aparecen el stake y la comisión. Si activas TzKT, verás las recompensas de ciclos finalizados antes de los pagos a los delegadores.
+
 ## ¿Ya tienes un validador en otro equipo?
 
 Empieza con el modo de supervisión. Esta versión no migra un baker en funcionamiento. Si dos bakers firman por el mismo delegado, puedes recibir una sanción. Consulta las [instrucciones de Octez](https://octez.tezos.com/docs/introduction/howtorun.html) antes de planificar el traslado.

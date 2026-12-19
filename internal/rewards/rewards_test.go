@@ -100,13 +100,46 @@ func TestFetch(t *testing.T) {
 			})}
 			got, err := fetch(t.Context(), cl, tc.network, address, now)
 			want := []Sample{
-				{Time: now.Add(-25 * time.Hour).Unix(), Amount: 120, Cycle: 1},
-				{Time: now.Add(-time.Hour).Unix(), Amount: 1000120, Cycle: 2},
+				{Time: now.Add(-25 * time.Hour).Unix(), Amount: 120, Cycle: 1, Own: 40, Edge: 45, Delegated: 35},
+				{Time: now.Add(-time.Hour).Unix(), Amount: 1000120, Cycle: 2, Own: 1000040, Edge: 45, Delegated: 35},
 			}
 			if err != nil || requests != 3 || !reflect.DeepEqual(got, want) {
 				t.Fatalf("got %v, %v in %d requests", got, err, requests)
 			}
 		})
+	}
+}
+
+func TestRewardShares(t *testing.T) {
+	// Разные комиссии в двух циклах с одинаковой общей наградой внешнего стейка.
+	// Часть стейкера и комиссия за операции не входят в доход бейкера.
+	var rows []map[string]*int64
+	for i, edge := range []int64{0, 100000} {
+		row := reward(int64(i))
+		for _, k := range fields {
+			row[k] = 0
+		}
+		row["blockRewardsStakedShared"] = 1000000 - edge
+		row["blockRewardsStakedEdge"] = edge
+		row["dalAttestationRewardsStakedOwn"] = 1
+		row["nonceRevelationRewardsDelegated"] = 2
+		data, err := json.Marshal(row)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var parsed map[string]*int64
+		if err := json.Unmarshal(data, &parsed); err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, parsed)
+	}
+	got, err := samples(rows, map[int64]int64{0: 42, 1: 43})
+	want := []Sample{
+		{Time: 42, Cycle: 0, Amount: 3, Own: 1, Edge: 0, Delegated: 2},
+		{Time: 43, Cycle: 1, Amount: 100003, Own: 1, Edge: 100000, Delegated: 2},
+	}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %v, %v, want %v", got, err, want)
 	}
 }
 

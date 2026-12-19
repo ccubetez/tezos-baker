@@ -1,0 +1,354 @@
+.stakingPolicy {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 16px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.stakingPolicy .policyHead,
+.stakingPolicy h3,
+.policyStatus,
+.policyActions,
+.policyCheck,
+.policyModes,
+.policyPending,
+.policyWarn,
+.policyMeter,
+.policyExample > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.stakingPolicy .policyHead,
+.policyActions,
+.policyExample > div {
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.stakingPolicy h3 svg,
+.policyDetails svg,
+.policyEdit svg,
+.policyCheck svg {
+  color: var(--accent);
+}
+.stakingPolicy p,
+.stakingPolicy small {
+  margin: 0;
+}
+.stakingPolicy button {
+  white-space: normal;
+}
+.policyStatus {
+  border-radius: 20px;
+  padding: 5px 11px;
+  background: var(--bluebg);
+  color: var(--accent);
+  font-weight: 560;
+  font-size: 13px;
+  gap: 6px;
+}
+.stakingPolicy .policyStatus svg,
+.stakingPolicy button svg {
+  width: 16px;
+  height: 16px;
+}
+.policyBody,
+.policyDraft,
+.policyExample,
+.policyCompact {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+.policyCompact .policyDetails {
+  justify-content: flex-start;
+  text-align: left;
+  background: var(--bg);
+  gap: 10px;
+  color: var(--ink);
+}
+.policyDetails span {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--muted);
+}
+.policyDetails[aria-expanded="true"] svg:last-child {
+  transform: rotate(180deg);
+}
+.policyCompact .policyBody {
+  padding: 0 2px;
+}
+.policySummary,
+.policyProjection,
+.policyFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.policySummary,
+.policyProjection {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 16px;
+  gap: 10px 0;
+}
+.policySummary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.policySummary > div,
+.policyProjection > div {
+  display: grid;
+  align-content: space-between;
+  gap: 5px;
+  padding-inline: 16px;
+}
+.policySummary > div:first-child,
+.policyProjection > div:first-child {
+  padding-left: 0;
+}
+.policySummary > div:last-child,
+.policyProjection > div:last-child {
+  padding-right: 0;
+}
+.policySummary > div + div,
+.policyProjection > div + div {
+  border-left: 1px solid var(--line);
+}
+.policySummary strong,
+.policyProjection strong {
+  font-size: clamp(15px, 2.1cqw, 20px);
+  line-height: 1.25;
+  font-weight: 625;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.policySummary small,
+.policyProjection small,
+.policyActions small {
+  font-size: 13px;
+}
+.policyCheck,
+.policyPending,
+.policyWarn,
+.policyMeter {
+  font-size: 13px;
+  color: var(--sub);
+}
+.policyMeter,
+.policyExample > div {
+  flex-wrap: wrap;
+}
+.policyMeter b,
+.policyPending b,
+.policyCheck b,
+.policyFields b,
+.policyExample b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.policyMeter progress {
+  flex: 1;
+  min-width: 64px;
+}
+.stakingPolicy progress {
+  display: block;
+  width: 100%;
+  height: 7px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--line);
+  color: var(--accent);
+}
+.stakingPolicy progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.stakingPolicy progress::-webkit-progress-value {
+  background: #4675ee;
+  border-radius: 6px;
+}
+.stakingPolicy progress::-moz-progress-bar {
+  background: #4675ee;
+  border-radius: 6px;
+}
+.policyExample progress,
+.policyExample progress::-webkit-progress-bar {
+  background: #32c5a5;
+}
+.policyCheck,
+.policyWarn,
+.policyPending {
+  padding: 12px 14px;
+  border-radius: 11px;
+  background: var(--bluebg);
+}
+.policyWarn,
+.policyCheck {
+  align-items: flex-start;
+}
+.policyWarn svg,
+.policyCheck svg {
+  margin-top: 1px;
+}
+.policyBody .policyWarn {
+  color: var(--red);
+  background: var(--warn);
+}
+.policyCheck p {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.policyPending > div {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+}
+.policyPending svg,
+.policyPending strong {
+  color: var(--accent);
+}
+.policyActions {
+  gap: 10px;
+}
+.policyActions > small,
+.policyActions > p {
+  flex: 1;
+  min-width: min(100%, 180px);
+}
+.policyDraft {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.policyDraft .policyActions {
+  justify-content: flex-end;
+}
+.policyModes {
+  background: var(--bg);
+  border-radius: 11px;
+  padding: 4px;
+  gap: 4px;
+  justify-self: start;
+  max-width: 100%;
+}
+.policyModes button {
+  color: var(--sub);
+  background: none;
+  border: 0;
+  white-space: normal;
+  flex: 1 1 auto;
+  padding: 10px 15px;
+}
+.policyModes button[aria-pressed="true"],
+.policyModes button[aria-pressed="true"]:hover:not(:disabled) {
+  background: #2c58df;
+  color: #fff;
+  box-shadow: 0 2px 6px #164fa224;
+}
+.policyFields label {
+  display: grid;
+  grid-template-rows: auto min-content auto;
+  gap: 6px;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  align-content: start;
+}
+.policyFields label span {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.policyFields input[type="text"] {
+  font-size: 16px;
+  padding-right: 42px;
+}
+.policyFields label span i {
+  position: absolute;
+  right: 13px;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 600;
+  font-style: normal;
+  pointer-events: none;
+}
+.policyFields input[aria-invalid="true"] {
+  border-color: var(--red);
+}
+.policyFields small.invalid {
+  color: var(--red);
+}
+.policyExample {
+  gap: 8px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.policyExample b {
+  margin-left: 3px;
+}
+@container (max-width:700px) {
+  .policySummary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 0;
+  }
+  .policySummary > div:nth-child(3) {
+    border: 0;
+    padding-left: 0;
+  }
+  .policySummary > div:nth-child(2) {
+    padding-right: 0;
+  }
+}
+@container (max-width:480px) {
+  .policyFields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .policySummary,
+  .policyProjection {
+    padding: 12px;
+  }
+  .policySummary > div,
+  .policyProjection > div {
+    padding-inline: 10px;
+  }
+  .policyModes {
+    justify-self: stretch;
+  }
+  .policyModes button {
+    padding: 9px 6px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .policyPending {
+    flex-wrap: wrap;
+  }
+  .policyPending > div {
+    min-width: 65%;
+  }
+  .policyActions > button {
+    flex: 1 1 auto;
+  }
+}
+@container (max-width:335px) {
+  .policySummary,
+  .policyProjection {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .policySummary > div + div,
+  .policyProjection > div + div {
+    padding: 0;
+    border-left: 0;
+  }
+  .policyModes button svg {
+    display: none;
+  }
+  .policyActions button {
+    width: 100%;
+  }
+}

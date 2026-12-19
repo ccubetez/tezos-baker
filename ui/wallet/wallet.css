@@ -513,3 +513,39 @@ button {
 dialog p + .warning {
   margin-top: 14px;
 }
+.policy {
+  width: 100%;
+  margin-block: 14px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.policy th,
+.policy td {
+  padding: 8px 4px;
+  overflow-wrap: anywhere;
+}
+.policy th {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.policy th[scope="row"] {
+  text-align: left;
+}
+.policy tbody tr {
+  border-top: 1px solid var(--edge);
+}
+.policy td:last-child {
+  font-weight: 700;
+  color: var(--accent);
+}
+.cards .policy ~ p:last-of-type {
+  margin-bottom: 16px;
+}
+@media (max-width: 470px) {
+  .policy,
+  .policy th {
+    font-size: 13px;
+  }
+}

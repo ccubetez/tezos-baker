@@ -91,6 +91,16 @@ Keep the computer powered and online. Baking Mode helps prevent idle sleep. Clos
 
 Choose 24 hours, 7 days or 30 days. Each cycle counts when it ends. The chart shows gross rewards before payouts to delegators. It excludes other stakers’ shares, transaction fees and penalties. If no cycle ended during that period, the total is zero.
 
+## External staking and fees
+
+**From 0.2.3**, open **Baker → External staking** after the node syncs. External staking is optional during setup. New bakers can leave it closed. Closing it later does not block delegation or return funds already staked by others.
+
+1. Check the active settings and any pending changes. To accept external stake, select **Edit → Public**. Choose a limit as a multiple of your own stake and the percentage of external stakers’ **rewards** you keep. Check the estimated remaining capacity.
+2. Select **Review in Temple**. In Chrome, verify the network, delegate account and both values. Expect a single `set_delegate_parameters` transaction of **0 XTZ to the same account**, plus a network fee. Mainnet requires extra confirmation. Never enter your recovery phrase in the app.
+3. After approval, check the activation cycle reported by your local node. The previous settings apply until then.
+
+You can save a separate **delegation fee** locally for planning (0–100%, up to two decimal places). This setting does not update the blockchain, calculate payouts or send payments. The dashboard shows stake and commission. Optional TzKT totals cover completed cycles before delegator payouts.
+
 ## Already running a validator elsewhere?
 
 Use monitoring mode first. This version does not migrate an active baker. Two bakers signing for the same delegate can trigger penalties. Read the [Octez instructions](https://octez.tezos.com/docs/introduction/howtorun.html) before planning a move.

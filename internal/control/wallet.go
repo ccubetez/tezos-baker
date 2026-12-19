@@ -26,6 +26,8 @@ type WalletStatus struct {
 	Cycle, PendingCycle       int64
 }
 type WalletView struct {
+	PolicyReadOnly        bool         `json:",omitempty"`
+	Policy                *PolicyDraft `json:",omitempty"`
 	Language, Intent, RPC string
 	WalletStatus
 	Chain, KeyAddress, PublicKey string
@@ -35,6 +37,7 @@ type WalletView struct {
 	CanReset                     bool
 }
 type WalletAction struct {
+	Policy                                          *PolicyDraft `json:",omitempty"`
 	MainnetConfirmed                                bool
 	Cmd, Manager, Kind, Amount, ID, Hash, Signature string
 	// Защита от изменения показанного пользователю состояния до нажатия кнопки.
@@ -42,6 +45,8 @@ type WalletAction struct {
 	Cycle                               int64
 }
 type walletSession struct {
+	policy                    PolicyDraft
+	recovery                  bool
 	intent                    string
 	id, manager, key, request string
 	expires, signingUntil     time.Time
@@ -49,6 +54,7 @@ type walletSession struct {
 	expected                  account.WalletInfo
 }
 type WalletAttempt struct {
+	Policy                                             *PolicyDraft `json:",omitempty"`
 	ID, Kind, Amount, Before, KeyAddress, Hash, Status string
 	Level, Created                                     int64
 }
@@ -82,6 +88,9 @@ func (c *Controller) walletReadyForLocked(intent string) bool {
 	if rep == nil || rep.Address != st.Config.Address || !account.Valid(rep.Address) || rep.Delegate != "active" || rep.Forbidden {
 		return false
 	}
+	if intent == "policy" {
+		return c.policyReadyLocked()
+	}
 	if intent == "stake" && st.LocalKey.Address == "" && st.LocalKey.PublicKey == "" && st.LocalKey.State == "none" {
 		return true
 	}
@@ -91,8 +100,18 @@ func (c *Controller) StartWallet(id string) error { return c.StartWalletFor(id, 
 func (c *Controller) StartWalletFor(id, intent string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	var draft PolicyDraft
+	var recovery bool
+	if intent == "policy" || strings.HasPrefix(intent, "policy:") {
+		var err error
+		draft, recovery, err = c.policySessionLocked(intent)
+		if err != nil {
+			return err
+		}
+		intent = "policy"
+	}
 	switch intent {
-	case "", "stake", "bind", "connect":
+	case "", "stake", "bind", "connect", "policy":
 	default:
 		return notReady
 	}
@@ -102,7 +121,12 @@ func (c *Controller) StartWalletFor(id, intent string) error {
 	if c.s.Wallet.Busy && time.Now().Before(c.wallet.signingUntil) {
 		return errors.New("Завершите открытый запрос Temple")
 	}
-	c.wallet = walletSession{id: id, intent: intent, manager: c.s.Config.Address, key: c.s.LocalKey.Address, expires: time.Now().Add(WalletTTL)}
+	if intent != "connect" && intent != "policy" {
+		if a, err := c.attemptLocked(); err == nil && a != nil && a.Kind == "policy" {
+			return attemptError
+		}
+	}
+	c.wallet = walletSession{id: id, intent: intent, policy: draft, recovery: recovery, manager: c.s.Config.Address, key: c.s.LocalKey.Address, expires: time.Now().Add(WalletTTL)}
 	c.s.Wallet = WalletStatus{Address: c.wallet.manager, Message: "В Chrome выберите «Подключить Temple» и проверьте адрес."}
 	if rep := c.s.Report; rep != nil {
 		c.s.Wallet.Pending = rep.Pending
@@ -209,7 +233,19 @@ func (c *Controller) attemptLocked() (*WalletAttempt, error) {
 	if a.Status == "cleared" {
 		return nil, nil
 	}
-	if (a.Kind != "bind" && a.Kind != "stake") || (!account.Valid(a.KeyAddress) && !(a.Kind == "stake" && a.KeyAddress == "")) || len(a.ID) != 26 || a.Created <= 0 || a.Level < 1 ||
+	switch a.Kind {
+	case "policy":
+		if a.KeyAddress != "" || a.Amount != "" || a.Policy == nil || !a.Policy.valid() {
+			return nil, attemptError
+		}
+	case "bind", "stake":
+		if a.Policy != nil || (!account.Valid(a.KeyAddress) && !(a.Kind == "stake" && a.KeyAddress == "")) {
+			return nil, attemptError
+		}
+	default:
+		return nil, attemptError
+	}
+	if len(a.ID) != 26 || a.Created <= 0 || a.Level < 1 ||
 		(a.Status != "review" && a.Status != "unknown" && a.Status != "submitted") || (a.Hash != "" && !account.ValidOperationHash(a.Hash)) {
 		return nil, attemptError
 	}
@@ -237,6 +273,9 @@ func reflects(w account.WalletInfo, a *WalletAttempt) bool {
 	if a == nil || w.Level <= a.Level {
 		return false
 	}
+	if a.Kind == "policy" {
+		return a.Policy != nil && a.Policy.reflected(w.Policy)
+	}
 	if a.Kind == "bind" {
 		return w.Active == a.KeyAddress || w.Pending == a.KeyAddress
 	}
@@ -256,7 +295,14 @@ func validatePrepare(w account.WalletInfo, d WalletAction, key string) error {
 	if !ok || balance <= 0 {
 		return errors.New("Не хватает свободных тестовых XTZ на комиссию")
 	}
+	if d.Policy != nil && d.Kind != "policy" {
+		return policyChanged
+	}
 	switch d.Kind {
+	case "policy":
+		if key != "" || d.Amount != "" || d.Policy == nil || !d.Policy.matches(w.Policy) {
+			return policyChanged
+		}
 	case "bind":
 		if !strings.HasPrefix(d.Manager, "tz1") {
 			return errors.New("Назначение ключа доступно для делегатов tz1")
@@ -283,7 +329,7 @@ func validatePrepare(w account.WalletInfo, d WalletAction, key string) error {
 // или закрытии вкладки ничего не отправляется повторно без сверки с сетью.
 func (c *Controller) WalletCall(ctx context.Context, id string, d WalletAction) (WalletView, error) {
 	c.mu.Lock()
-	intent, lang := c.wallet.intent, c.s.Language
+	intent, lang, draft := c.wallet.intent, c.s.Language, c.wallet.policy
 	live := c.walletValidLocked(id)
 	c.mu.Unlock()
 	if !live {
@@ -294,6 +340,13 @@ func (c *Controller) WalletCall(ctx context.Context, id string, d WalletAction) 
 	if intent == "connect" {
 		view, err = c.connectAddress(ctx, id, d)
 	} else {
+		if d.Cmd == "prepare" && intent == "policy" {
+			if d.Kind != "policy" || d.Policy == nil || *d.Policy != draft {
+				return WalletView{}, policyChanged
+			}
+		} else if d.Policy != nil || d.Kind == "policy" || intent == "policy" && (d.Cmd == "injectBind" || d.Kind != "" || d.KeyAddress != "" || d.Amount != "") {
+			return WalletView{}, policyChanged
+		}
 		if (d.Cmd == "prepare" && intent != "" && intent != d.Kind) || (d.Cmd == "injectBind" && intent == "stake") {
 			return WalletView{}, notReady
 		}
@@ -301,6 +354,10 @@ func (c *Controller) WalletCall(ctx context.Context, id string, d WalletAction) 
 	}
 	if err != nil {
 		return WalletView{}, err
+	}
+	if intent == "policy" {
+		view.Policy = &draft
+		view.KeyAddress, view.PublicKey = "", ""
 	}
 	view.Intent = intent
 	view.Language = lang
@@ -379,11 +436,17 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 	if err != nil {
 		return empty, err
 	}
+	if a != nil && (a.Kind == "policy") != (c.wallet.intent == "policy") {
+		return empty, attemptError
+	}
 	if !result && d.Cmd != "disconnect" {
 		st.Pending, st.PendingCycle, st.Cycle = w.Pending, w.PendingCycle, w.Cycle
 		if reflects(w, a) && !st.Busy {
 			if err = c.recordLocked(WalletAttempt{Status: "cleared"}); err != nil {
 				return empty, err
+			}
+			if a.Kind == "policy" {
+				c.wallet.recovery = true
 			}
 			st.Message = "Локальный узел подтвердил изменение состояния делегата."
 			c.event(st.Message)
@@ -405,13 +468,22 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 		if c.stopSigning != nil && d.Kind == "bind" {
 			return empty, errors.New("Перед сменой ключа остановите бейкер")
 		}
-		if account.ReadLocalKey(c.keyDir()) != c.s.LocalKey {
+		key := c.wallet.key
+		var policy *PolicyDraft
+		if d.Kind == "policy" {
+			if c.wallet.intent != "policy" || c.wallet.recovery || w.Level < 1 || d.Policy == nil || *d.Policy != c.wallet.policy || !c.wallet.policy.matches(c.s.Report.Policy) {
+				return empty, policyChanged
+			}
+			copyDraft := c.wallet.policy
+			policy = &copyDraft
+			key = ""
+		} else if account.ReadLocalKey(c.keyDir()) != c.s.LocalKey {
 			return empty, errors.New("Профиль локального ключа изменился. Откройте Tezos Baker заново")
 		}
-		if err := validatePrepare(w, d, c.wallet.key); err != nil {
+		if err := validatePrepare(w, d, key); err != nil {
 			return empty, err
 		}
-		a = &WalletAttempt{ID: rand.Text(), Kind: d.Kind, Amount: d.Amount, Before: w.Staked, Level: w.Level, KeyAddress: c.wallet.key, Created: time.Now().Unix(), Status: "review"}
+		a = &WalletAttempt{ID: rand.Text(), Kind: d.Kind, Amount: d.Amount, Before: w.Staked, Level: w.Level, KeyAddress: key, Policy: policy, Created: time.Now().Unix(), Status: "review"}
 		if err = c.recordLocked(*a); err != nil {
 			return empty, err
 		}
@@ -433,7 +505,7 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 			a.Status = "cleared"
 			st.Message = "Запрос отклонён в Temple."
 		case "submitted":
-			if a.Kind != "stake" || !account.ValidOperationHash(d.Hash) {
+			if (a.Kind != "stake" && a.Kind != "policy") || !account.ValidOperationHash(d.Hash) {
 				return empty, errors.New("Кошелёк вернул неизвестный формат хеша. Сверьте операцию в Temple")
 			}
 			a.Status = "submitted"
@@ -445,6 +517,9 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 		}
 		if err = c.recordLocked(*a); err != nil {
 			return empty, err
+		}
+		if a.Kind == "policy" && d.Cmd != "rejected" {
+			c.wallet.recovery = true
 		}
 		c.wallet.request = ""
 		c.wallet.plan = account.BindPlan{}
@@ -461,9 +536,12 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 		if err = c.recordLocked(WalletAttempt{Status: "cleared"}); err != nil {
 			return empty, err
 		}
+		if a.Kind == "policy" {
+			c.wallet.recovery = true
+		}
 		st.Message = "Проверка завершена вручную. Новый запрос не отправлялся."
 		c.event(st.Message)
 		a = nil
 	}
-	return WalletView{WalletStatus: *st, Chain: octez.ChainID, KeyAddress: c.wallet.key, PublicKey: c.s.LocalKey.PublicKey, Info: w, Attempt: a, Bind: plan, CanReset: canReset && a != nil}, nil
+	return WalletView{PolicyReadOnly: c.wallet.recovery, WalletStatus: *st, Chain: octez.ChainID, KeyAddress: c.wallet.key, PublicKey: c.s.LocalKey.PublicKey, Info: w, Attempt: a, Bind: plan, CanReset: canReset && a != nil}, nil
 }
