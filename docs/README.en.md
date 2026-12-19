@@ -24,7 +24,7 @@ Download the package for your computer above and verify its SHA-256 checksum bef
 | Debian or Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Open with your system package installer. |
 | Debian or Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Open with your system package installer. |
 
-To update, choose **Stop and quit** in the old version first. Keep your existing data directory.
+For a manual update, choose **Stop and quit** in the old version first. Keep your existing data directory. From 0.2.6, you can also use [Updates](#updates).
 
 **The first time you open the app**, choose your language before selecting a setup mode. You can change it later in the top bar.
 
@@ -131,6 +131,16 @@ Only a batch without a hash can be unlocked manually. Wait at least ten minutes 
 3. Under **Watchdog → Connect Telegram**, enter the bot token and chat ID. Approve storing them and sending alerts for this network. Choose **Test and save** and check that the message arrived in your chat. Keep the token out of browser URLs, screenshots and other bots.
 
 Keep **Monitoring** on for automatic alerts. The app stores both values in macOS Keychain or Linux Secret Service. Telegram receives the network and alert text. It cannot control the baker or authorize a payout. The app cannot send alerts when you quit, the computer sleeps or the connection is down.
+
+## Updates
+
+**From 0.2.6**, open **Updates** in the sidebar. Each network profile has its own settings. The app itself is shared across profiles.
+
+1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
+2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker 0.2.6 targets Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+
+The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 
 ## Already running a validator elsewhere?
 

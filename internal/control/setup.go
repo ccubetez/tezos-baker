@@ -72,7 +72,7 @@ func (c *Controller) SwitchProfile(persist func() error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
-	if c.alerts.busy || c.unlock.busy || c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
+	if c.updates.view.Task != "" || c.updates.view.Restart || c.alerts.busy || c.unlock.busy || c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
 		return busy
 	}
 	if !c.walletSettledLocked() {

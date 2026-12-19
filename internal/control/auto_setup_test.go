@@ -246,7 +246,7 @@ func TestAutoSetupFullPipeline(t *testing.T) {
 		return os.WriteFile(filepath.Join(bin, "octez-node"), []byte(`#!/bin/sh
 set -eu
 case "$1" in
---version) echo 'test (Octez 26.0)' ;;
+--version) echo 'test (Octez `+install.OctezVersion+`)' ;;
 config) printf '{"network":"shadownet","data-dir":"%s"}' "$PWD" >config.json ;;
 snapshot) test "$2" = import; test -s "$3"; test "$4" = --block; mkdir store context ;;
 *) exit 12 ;;

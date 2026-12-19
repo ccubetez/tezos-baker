@@ -83,7 +83,7 @@ func promptFailure(err error) account.LocalKey {
 
 func (c *Controller) makeKey() account.LocalKey {
 	signer := filepath.Join(c.home, "bin", "octez-signer")
-	invalid := keyError("K01 · Не удалось подтвердить подлинность Octez Signer 26.0. Проверьте установку служб бейкера.")
+	invalid := keyError("K01 · Не удалось подтвердить подлинность Octez Signer. Проверьте установку служб бейкера.")
 	if !install.VerifiedSigner(signer) {
 		return invalid
 	}

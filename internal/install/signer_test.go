@@ -82,6 +82,6 @@ func TestLiveVerifiedSigner(t *testing.T) {
 		t.Skip("укажите полный путь к установленному octez-signer в OCTEZ_SIGNER_BIN")
 	}
 	if !VerifiedSigner(path) {
-		t.Fatal("файл не прошёл проверку Octez 26.0")
+		t.Fatal("файл не прошёл проверку Octez Signer")
 	}
 }

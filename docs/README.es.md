@@ -24,7 +24,7 @@ Descarga el paquete para tu equipo desde los enlaces de arriba y comprueba su su
 | Debian o Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Ábrelo con el instalador de paquetes del sistema. |
 | Debian o Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Ábrelo con el instalador de paquetes del sistema. |
 
-Si vas a actualizar, pulsa **Detener y salir** en la versión anterior y conserva la carpeta de datos.
+Para una actualización manual, pulsa **Detener y salir** en la versión anterior y conserva la carpeta de datos. Desde la versión 0.2.6 también puedes usar [Actualizaciones](#actualizaciones).
 
 **Al abrir la aplicación por primera vez**, elige el idioma antes de seleccionar el modo de configuración. Puedes cambiarlo después en la barra superior.
 
@@ -131,6 +131,16 @@ Solo se puede desbloquear manualmente un lote sin hash. Espera al menos 10 minut
 3. En **Watchdog → Conectar Telegram**, introduce el token del bot y el ID del chat. Autoriza el almacenamiento y los avisos para esta red. Pulsa **Probar y guardar** y comprueba que el mensaje llegó al chat correcto. Evita que el token aparezca en direcciones web, capturas de pantalla o mensajes a otros bots.
 
 Deja **Supervisión** activada para recibir avisos automáticos. El token y el ID se guardan en el llavero de macOS o en Secret Service de Linux. Telegram recibe el nombre de la red y el texto del aviso. Desde el chat no se puede controlar el baker ni autorizar pagos. Los avisos requieren que la aplicación esté abierta y que el equipo esté activo y conectado.
+
+## Actualizaciones
+
+**Desde la versión 0.2.6**, abre **Actualizaciones** en el menú lateral. Cada red tiene sus propios ajustes. Ambas comparten la misma aplicación.
+
+1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
+2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Tezos Baker 0.2.6 permite actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+
+La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 
 ## ¿Ya tienes un validador en otro equipo?
 

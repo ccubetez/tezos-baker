@@ -40,6 +40,7 @@ import { StakingPolicy } from "./StakingPolicy";
 import { QuickLaunch, canQuickLaunch, launchErrors } from "./QuickLaunch";
 import { setupLabels } from "./SetupPlan";
 import { UnlockSettings, unlockPrompt } from "./UnlockSettings";
+import { updateTitle } from "./updateLocales";
 import "./wizard.css";
 
 type Props = {
@@ -176,8 +177,11 @@ export function Wizard({
   } = desktopFormat(lang, net);
   const xtz = (v: string) => (v ? coin(v) + " XTZ" : "—");
   const labels = setupLabels[lang];
+  const updateNeeded =
+    s.LocalNode && !s.LocalServices && s.Updates?.Octez === "available";
   const mode = deriveStep(s, now),
     canSetup =
+      !updateNeeded &&
       !watch &&
       !s.Task &&
       s.Phase === "idle" &&
@@ -370,7 +374,9 @@ export function Wizard({
       action =
         mode === "install"
           ? act(t.installNode, () => send("planNode"))
-          : act(t.installServices, () => send("planServices"));
+          : updateNeeded
+            ? act(updateTitle(lang), () => go(7))
+            : act(t.installServices, () => send("planServices"));
       break;
     case "preparing":
     case "download":
@@ -956,8 +962,10 @@ export function Wizard({
                         !s.Task &&
                         s.Phase === "idle" &&
                         (!s.LocalNode || !s.LocalServices || s.Fresh)
-                      )
-                        await send("planSetup");
+                      ) {
+                        if (updateNeeded) go(7);
+                        else await send("planSetup");
+                      }
                     }}
                   >
                     <Icon />

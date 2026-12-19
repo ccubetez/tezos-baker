@@ -24,7 +24,7 @@ var (
 // Существующий TCP-сервер не останавливаем и не считаем своим.
 func CheckManaged(home string, expected account.LocalKey) error {
 	if !filepath.IsAbs(home) || !install.VerifiedSigner(filepath.Join(home, "bin", "octez-signer")) {
-		return errors.New("Не удалось проверить Octez Signer 26.0. Проверьте установку служб бейкера.")
+		return errors.New("Не удалось проверить Octez Signer. Проверьте установку служб бейкера.")
 	}
 	if expected.State != "ready" || account.ReadLocalKey(filepath.Join(home, chain.Current().Name+"-signer")) != expected {
 		return errLocalProfile

@@ -14,6 +14,7 @@ import (
 
 func TestHomebrewRequiresConsent(t *testing.T) {
 	c := testController(t)
+	c.s.Version = install.OctezVersion
 	var allowed atomic.Bool
 	c.requirements = func(services bool) install.Requirements {
 		return install.Requirements{Brew: allowed.Load(), Missing: []string{"gmp", "libev", "hidapi"}}
@@ -46,6 +47,7 @@ func TestHomebrewRequiresConsent(t *testing.T) {
 }
 func TestHomebrewCancellation(t *testing.T) {
 	c := testController(t)
+	c.s.Version = install.OctezVersion
 	c.requirements = func(bool) install.Requirements { return install.Requirements{Brew: true, Missing: []string{"hidapi"}} }
 	called := make(chan bool, 1)
 	c.installLibraries = func(ctx context.Context, services bool, approved []string) error {
@@ -82,6 +84,7 @@ func TestHomebrewReturnsToOctezOffer(t *testing.T) {
 		t.Skip("нужен GPG для плана Linux")
 	}
 	c := testController(t)
+	c.s.Version = install.OctezVersion
 	c.exe = ""
 	var installed atomic.Bool
 	c.requirements = func(bool) install.Requirements {

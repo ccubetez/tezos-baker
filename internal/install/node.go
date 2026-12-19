@@ -12,16 +12,19 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"time"
 )
 
 const (
-	fingerprint = "7AE089A61391B6C20186DE05AB2D2EF43BE148D3"
-	linuxURL    = "https://octez.tezos.com/releases/octez-v26.0/binaries/"
-	signatures  = "https://gitlab.com/api/v4/projects/3836952/packages/generic/octez-binaries-26.0/26.0/"
-	macURL      = "https://github.com/drchrispinnock/homebrew-octez/releases/download/octez-v26.0/"
+	// OctezVersion и контрольные суммы в pins.go меняются вместе.
+	OctezVersion = "26.1"
+	fingerprint  = "7AE089A61391B6C20186DE05AB2D2EF43BE148D3"
+	linuxURL     = "https://octez.tezos.com/releases/octez-v" + OctezVersion + "/binaries/"
+	signatures   = "https://gitlab.com/api/v4/projects/3836952/packages/generic/octez-binaries-" + OctezVersion + "/" + OctezVersion + "/"
+	macURL       = "https://github.com/drchrispinnock/homebrew-octez/releases/download/octez-v" + OctezVersion + "/"
 )
 
 var node = []string{"octez-node"}
@@ -50,7 +53,7 @@ func assets(system, arch string, names []string) map[string]asset {
 			a[name+".sig"] = asset{signatures + arch + "-" + name + ".sig", 1132, p.sig}
 		} else if name != "octez-accuser" {
 			// В macOS accuser входит в архив baker.
-			a[name+".tar.gz"] = asset{macURL + name + "-26.0-" + arch + "-macos.tar.gz", p.size, p.sha}
+			a[name+".tar.gz"] = asset{macURL + name + "-" + OctezVersion + "-" + arch + "-macos.tar.gz", p.size, p.sha}
 		}
 	}
 	return a
@@ -64,7 +67,7 @@ func planFor(ctx context.Context, names []string) (Plan, error) {
 	if len(a) == 0 {
 		return Plan{}, errors.New("для этой архитектуры нет проверенной сборки Octez")
 	}
-	p := Plan{Title: "Octez 26.0"}
+	p := Plan{Title: "Octez " + OctezVersion}
 	if runtime.GOOS == "darwin" {
 		p.Title += " (Tzinit)"
 	}
@@ -150,7 +153,7 @@ func extract(ctx context.Context, tmp, name string) error {
 		if err != nil {
 			return fmt.Errorf("неполный архив Tzinit для %s", name)
 		}
-		output, ok := strings.CutPrefix(h.Name, name+"-26.0/bin/")
+		output, ok := strings.CutPrefix(h.Name, name+"-"+OctezVersion+"/bin/")
 		if !ok || !outputs[output] {
 			continue
 		}
@@ -214,6 +217,8 @@ func InstallServices(ctx context.Context, p Plan, binDir string, progress func(i
 	return install(ctx, p, binDir, progress, services)
 }
 
+var pinnedVersion = regexp.MustCompile(`\bOctez\s+` + regexp.QuoteMeta(OctezVersion) + `(?:[)\s]|$)`)
+
 func checkBinary(ctx context.Context, path string) error {
 	if err := os.Chmod(path, 0700); err != nil {
 		return err
@@ -221,8 +226,8 @@ func checkBinary(ctx context.Context, path string) error {
 	check, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	output, err := exec.CommandContext(check, path, "--version").Output()
-	if err != nil || !strings.Contains(string(output), "Octez 26.0") {
-		return fmt.Errorf("%s не прошёл проверку запуска Octez 26.0", filepath.Base(path))
+	if err != nil || !pinnedVersion.Match(output) {
+		return fmt.Errorf("%s не прошёл проверку запуска Octez %s", filepath.Base(path), OctezVersion)
 	}
 	return nil
 }

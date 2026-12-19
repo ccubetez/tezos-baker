@@ -29,6 +29,9 @@ import (
 	"baker/internal/platform"
 )
 
+//go:embed package.json
+var packageInfo []byte
+
 //go:embed ui/dist
 var ui embed.FS
 
@@ -215,6 +218,12 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	var meta struct{ Version string }
+	if err = json.Unmarshal(packageInfo, &meta); err != nil {
+		ctrl.Close()
+		return err
+	}
+	ctrl.InitUpdates(meta.Version)
 	ctx, quit := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer quit()
 	ln, err := net.Listen("tcp4", "127.0.0.1:0")

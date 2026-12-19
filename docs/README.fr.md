@@ -24,7 +24,7 @@ Téléchargez le fichier adapté à votre ordinateur à l’aide des liens ci-de
 | Debian ou Ubuntu, x86-64 | `tezos-baker_0.1.9_amd64.deb` | Ouvrez le fichier avec le gestionnaire de paquets de votre système. |
 | Debian ou Ubuntu, ARM64 | `tezos-baker_0.1.9_arm64.deb` | Ouvrez le fichier avec le gestionnaire de paquets de votre système. |
 
-Pour une mise à jour, sélectionnez d’abord **Arrêter et quitter** dans l’ancienne version. Conservez votre dossier de données.
+Pour une mise à jour manuelle, sélectionnez d’abord **Arrêter et quitter** dans l’ancienne version. Conservez votre dossier de données. À partir de la version 0.2.6, vous pouvez aussi utiliser [Mises à jour](#mises-à-jour).
 
 **Au premier lancement**, choisissez votre langue avant de sélectionner un mode de configuration. Vous pourrez ensuite la modifier dans la barre supérieure.
 
@@ -131,6 +131,16 @@ Seul un lot sans empreinte peut être débloqué manuellement. Attendez au moins
 3. Dans **Watchdog → Connecter Telegram**, saisissez le jeton du bot et l’identifiant de la conversation. Autorisez leur enregistrement et l’envoi des alertes pour ce réseau. Cliquez sur **Tester et enregistrer** et vérifiez que le message arrive dans la bonne conversation. Évitez de faire apparaître le jeton dans une adresse web, une capture d’écran ou un message à un autre bot.
 
 Laissez la **Surveillance** activée pour recevoir les alertes automatiques. Le jeton et l’identifiant sont conservés dans le trousseau macOS ou dans Secret Service sous Linux. Telegram reçoit le nom du réseau et le texte de l’alerte. La conversation ne permet ni de piloter le baker ni de valider des paiements. Pour envoyer des alertes, l’application doit rester ouverte et l’ordinateur actif et connecté.
+
+## Mises à jour
+
+**À partir de la version 0.2.6**, ouvrez **Mises à jour** dans le menu latéral. Chaque réseau a ses propres réglages. L’application est commune aux deux réseaux.
+
+1. Cliquez sur **Vérifier maintenant** ou activez **Vérifier chaque jour** pour consulter GitHub Releases au démarrage puis toutes les 24 heures tant que l’application reste ouverte. Le téléchargement en arrière-plan et les versions de test sont deux options distinctes. Essayez ces versions sur Shadownet en premier.
+2. Si nécessaire, cliquez sur **Télécharger**. Une fois le paquet vérifié, attendez la confirmation des opérations en cours dans Temple puis arrêtez le baker et le nœud. Cliquez sur **Installer…**, vérifiez la version et confirmez. Sous Linux, autorisez l’installation dans la fenêtre du système. Quittez l’application et relancez-la depuis le Finder ou le menu des applications. Si une installation manuelle est requise, cliquez sur **Afficher le paquet** avant de quitter.
+3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Tezos Baker 0.2.6 propose Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
+
+L’application compare la somme SHA-256 du paquet aux métadonnées de GitHub et au fichier `SHA256SUMS.txt`. Les deux proviennent du même dépôt et ne fournissent aucune signature indépendante de l’éditeur. La version macOS ne porte pas de signature Apple Developer ID. Après la mise à jour, vérifiez les versions installées et démarrez le nœud quand vous le souhaitez.
 
 ## Votre validateur fonctionne déjà sur une autre machine ?
 

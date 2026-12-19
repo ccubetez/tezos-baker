@@ -137,7 +137,7 @@ func (d *dalOutput) failure(err error) error {
 	case has("sqlite", "corrupt database", "cannot open database"):
 		why = "Ошибка базы данных DAL. Проверьте доступ к диску и свободное место. Сохраните текущую папку"
 	case has("unknown option", "unrecognized option", "unrecognised option", "invalid option"):
-		why = "Установленная версия DAL не поддерживает параметры запуска. Проверьте, что узел и DAL используют Octez 26.0"
+		why = "Установленная версия DAL не поддерживает параметры запуска. Проверьте, что узел и DAL используют Octez 26"
 	case has("no such file or directory", "enoent", "not a directory", "enotdir"):
 		why = "Не найден файл или каталог DAL. Проверьте, доступен ли диск с данными"
 	case has("failed to load identity", "invalid identity", "identity file is corrupted"):

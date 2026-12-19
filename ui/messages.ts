@@ -1,6 +1,12 @@
 // Localize only application-owned messages. Preserve system and Octez diagnostics.
 type Translations = readonly [en: string, es: string, fr: string, ja: string];
 const copy: Record<string, Translations> = {
+  "Узел и службы должны быть одной версии. Откройте раздел «Обновления»": [
+    "The node and services must use the same version. Open Updates.",
+    "El nodo y los servicios deben usar la misma versión. Abre Actualizaciones.",
+    "Le nœud et les services doivent utiliser la même version. Ouvrez Mises à jour.",
+    "ノードとサービスのバージョンを揃えてください。更新画面を開いてください。",
+  ],
   "Данные выплат изменились. Обновите раздел «Выплаты» и проверьте пакет заново": [
     "Payout information changed. Refresh Payouts and check the batch again.",
     "Los pagos han cambiado. Actualiza Pagos y revisa el lote.",
@@ -611,12 +617,12 @@ const copy: Record<string, Translations> = {
       "Erreur de base DAL. Vérifiez le disque et l’espace libre. Conservez le dossier actuel.",
       "DAL データベースエラー。ディスクと空き容量を確認し、現在のフォルダを残してください。",
     ],
-  "Установленная версия DAL не поддерживает параметры запуска. Проверьте, что узел и DAL используют Octez 26.0":
+  "Установленная версия DAL не поддерживает параметры запуска. Проверьте, что узел и DAL используют Octez 26":
     [
-      "Incompatible flags. Use Octez 26.0 for both nodes.",
-      "Opciones incompatibles. Usa Octez 26.0 en ambos nodos.",
-      "Options incompatibles. Utilisez Octez 26.0 pour les deux nœuds.",
-      "オプション非対応。両方のノードで Octez 26.0 を使ってください。",
+      "Incompatible flags. Use Octez 26 for both nodes.",
+      "Opciones incompatibles. Usa Octez 26 en ambos nodos.",
+      "Options incompatibles. Utilisez Octez 26 pour les deux nœuds.",
+      "オプション非対応。両方のノードで Octez 26 を使ってください。",
     ],
   "Не найден файл или каталог DAL. Проверьте, доступен ли диск с данными": [
     "DAL files missing. Check that the data drive is available.",
@@ -1021,12 +1027,12 @@ const copy: Record<string, Translations> = {
       "K05 · Échec de la fenêtre du mot de passe. Relancez l’application.",
       "K05 · 入力画面のエラーです。アプリを再起動してください。",
     ],
-  "K01 · Не удалось подтвердить подлинность Octez Signer 26.0. Проверьте установку служб бейкера.":
+  "K01 · Не удалось подтвердить подлинность Octez Signer. Проверьте установку служб бейкера.":
     [
-      "K01 · Cannot authenticate Octez Signer 26.0. Check baker services.",
-      "K01 · No se pudo autenticar Octez Signer 26.0. Revisa los servicios.",
-      "K01 · Authenticité d’Octez Signer 26.0 non vérifiée. Vérifiez les services.",
-      "K01 · Octez Signer 26.0 の真正性を確認できません。サービスを確認してください。",
+      "K01 · Cannot authenticate Octez Signer. Check baker services.",
+      "K01 · No se pudo autenticar Octez Signer. Revisa los servicios.",
+      "K01 · Authenticité d’Octez Signer non vérifiée. Vérifiez les services.",
+      "K01 · Octez Signer の真正性を確認できません。サービスを確認してください。",
     ],
   "Ожидаем ввод и подтверждение пароля в системном окне.": [
     "Enter and confirm the password in the system dialog.",
@@ -1796,11 +1802,11 @@ const copy: Record<string, Translations> = {
     "Paramètres Sapling incompatibles ou invalides",
     "Sapling パラメータに不整合があります",
   ],
-  "%s не прошёл проверку запуска Octez 26.0": [
-    "$1 failed the Octez 26.0 launch check",
-    "$1 no superó la prueba de inicio de Octez 26.0",
-    "Échec du test de démarrage Octez 26.0 pour $1",
-    "$1 の Octez 26.0 起動テストに失敗しました",
+  "%s не прошёл проверку запуска Octez 26.1": [
+    "$1 failed the Octez 26.1 launch check",
+    "$1 no superó la prueba de inicio de Octez 26.1",
+    "Échec du test de démarrage Octez 26.1 pour $1",
+    "$1 の Octez 26.1 起動テストに失敗しました",
   ],
   "обновите план установки Octez": [
     "Refresh the Octez installation plan",
@@ -2275,12 +2281,12 @@ const copy: Record<string, Translations> = {
       "Nœud @ ou délégué non vérifié. Vérifiez la synchronisation.",
       "@ のノードまたはデリゲートを確認できません。同期を確認してください。",
     ],
-  "Не удалось проверить Octez Signer 26.0. Проверьте установку служб бейкера.":
+  "Не удалось проверить Octez Signer. Проверьте установку служб бейкера.":
     [
-      "Octez Signer 26.0 verification failed. Check baker services.",
-      "Fallo al verificar Octez Signer 26.0. Revisa los servicios.",
-      "Octez Signer 26.0 non vérifié. Vérifiez les services.",
-      "Octez Signer 26.0 を確認できません。サービスを確認してください。",
+      "Octez Signer verification failed. Check baker services.",
+      "Fallo al verificar Octez Signer. Revisa los servicios.",
+      "Octez Signer non vérifié. Vérifiez les services.",
+      "Octez Signer を確認できません。サービスを確認してください。",
     ],
   "Порт 127.0.0.1:6732 занят или недоступен. Проверьте, запущен ли другой подписант.":
     [

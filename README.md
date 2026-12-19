@@ -42,6 +42,10 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 **From 0.2.5**, [Watchdog](docs/README.en.md#watchdog-and-telegram) can monitor the local node and baker, recover services after a failure and send optional Telegram alerts. Start with monitoring on Shadownet. Resuming signing requires separate permission for the current session. A sleeping or powered-off computer cannot send alerts.
 
+## Keep Tezos Baker and Octez up to date
+
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Version 0.2.6 supports upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 
 ## About this repository

@@ -70,6 +70,7 @@ import {
 } from "./QuickLaunch";
 
 import { StakingPolicy } from "./StakingPolicy";
+import { Updates, updateTitle } from "./Updates";
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
 import { PayoutFee } from "./BakerFees";
@@ -140,6 +141,7 @@ const icons = [
   Settings,
   HandCoins,
   Activity,
+  ArrowDownToLine,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -525,7 +527,12 @@ function App() {
     rate,
     coin,
   } = fmt;
-  const titles = [...baseTitles, payoutTitle(lang), "Watchdog"];
+  const titles = [
+    ...baseTitles,
+    payoutTitle(lang),
+    "Watchdog",
+    updateTitle(lang),
+  ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
     [raw, lang],
@@ -537,6 +544,14 @@ function App() {
     ? s.Config.Theme === "dark"
     : matchMedia("(prefers-color-scheme: dark)").matches;
   const showPayouts = page === 5 && raw?.Config.Wizard === "dashboard";
+  useEffect(() => {
+    if (
+      raw?.Updates?.Restart ||
+      raw?.Updates?.Task === "octez" ||
+      raw?.Updates?.Task === "apply"
+    )
+      go(7);
+  }, [raw?.Updates?.Restart, raw?.Updates?.Task]);
   const issued = useRef(0);
   const applied = useRef(0);
   useEffect(() => {
@@ -1150,7 +1165,11 @@ function App() {
           name="Octez"
           sub={s.Version ? t("version") + s.Version : s.NodeError}
         >
-          {s.LocalNode ? (
+          {s.Updates?.Octez === "available" ? (
+            <button onClick={() => go(7)}>
+              {updateTitle(lang)} <ChevronRight />
+            </button>
+          ) : s.LocalNode ? (
             <Tag status="active" text={t("installed")} />
           ) : (
             <button disabled={unavailable} onClick={() => send("planNode")}>
@@ -1183,7 +1202,11 @@ function App() {
             <Tag status="active" text={t("installedLabel")} />
           ) : (
             <button
-              disabled={unavailable || !s.LocalNode}
+              disabled={
+                unavailable ||
+                !s.LocalNode ||
+                (!!s.Updates && s.Updates.Octez !== "current")
+              }
               onClick={() => send("planServices")}
             >
               {t("install")}
@@ -1742,6 +1765,8 @@ function App() {
   const serviceActive =
     working || managing || s.Baker !== "off" || s.DAL !== "off";
   const canSwitch =
+    !s.Updates?.Task &&
+    !s.Updates?.Restart &&
     !operationPending &&
     !s.Unlock?.Busy &&
     !serviceActive &&
@@ -1780,6 +1805,12 @@ function App() {
                   return (
                     <button
                       key={i}
+                      disabled={
+                        i !== 7 &&
+                        (!!s.Updates?.Restart ||
+                          s.Updates?.Task === "apply" ||
+                          s.Updates?.Task === "octez")
+                      }
                       className={page === i ? "selected" : ""}
                       onClick={() => {
                         if (i === 0) setView("auto");
@@ -1789,12 +1820,23 @@ function App() {
                     >
                       <Icon />
                       <span>{label}</span>
+                      {i === 7 &&
+                        (s.Updates?.Latest ||
+                          s.Updates?.Octez === "available" ||
+                          s.Updates?.Error) && (
+                          <i className="updateDot" aria-hidden="true" />
+                        )}
                     </button>
                   );
                 })}
                 <button
                   className="setupGuide"
-                  disabled={busy}
+                  disabled={
+                    busy ||
+                    !!s.Updates?.Restart ||
+                    s.Updates?.Task === "apply" ||
+                    s.Updates?.Task === "octez"
+                  }
                   onClick={() =>
                     send("wizard", c.WatchOnly ? "existing" : "new")
                   }
@@ -1842,7 +1884,15 @@ function App() {
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {monitor ? (
+                {page === 7 ? (
+                  <Updates
+                    key={c.Network}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                  />
+                ) : monitor ? (
                   <Dashboard
                     s={s}
                     busy={busy}

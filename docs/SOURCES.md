@@ -1,10 +1,10 @@
 # Как проверить зависимости и сеть
 
-Ориентиры для разработчика на 15 декабря 2026 года. Команды для независимой проверки выполняют в отдельном рабочем каталоге. Владелец бейкера проходит настройку через приложение.
+Данные о сети проверены 15 декабря 2026 года. Источники загрузки Octez 26.1 и механизм обновления Tezos Baker проверены 19 декабря 2026 года. Команды для независимой проверки выполняют в отдельном рабочем каталоге. Владелец бейкера проходит настройку через приложение.
 
 ## Shadownet
 
-[Teztnets](https://teztnets.com/shadownet-about) публикует [конфигурацию загрузки](https://teztnets.com/shadownet), [перечень сетей](https://teztnets.com/teztnets.json) и [сервис тестовых монет](https://faucet.shadownet.teztnets.com/). Профиль Shadownet использует Octez 26.0. Это долговременная сеть для стабильной работы. Операторы рекомендуют проводить эксперименты с бейкерами в Bakingnet или профильных сетях. В 0.1.8 Shadownet выбирается по умолчанию. Сбои и конфликты подписи следует моделировать локально.
+[Teztnets](https://teztnets.com/shadownet-about) публикует [конфигурацию загрузки](https://teztnets.com/shadownet), [перечень сетей](https://teztnets.com/teztnets.json) и [сервис тестовых монет](https://faucet.shadownet.teztnets.com/). Для Shadownet и Mainnet в Tezos Baker 0.2.6 выбран Octez 26.1. Shadownet предназначена для длительной стабильной работы. Операторы рекомендуют проводить эксперименты с бейкерами в Bakingnet или профильных сетях. В 0.1.8 Shadownet выбирается по умолчанию. Сбои и конфликты подписи следует моделировать локально.
 
 | Поле | Проверенное значение |
 | --- | --- |
@@ -54,42 +54,58 @@ done
 
 Контроллер читает данные делегата по хешу проверенного блока на локальном узле. При смене протокола, несовпадении сети или повреждённых данных операции блокируются. Время активации рассчитывается по ожидаемому циклу, позиции блока в цикле и минимальному интервалу между блоками. Вывод об активации делается только после сверки действующего ключа.
 
-Управляемый подписант Mainnet использует `launch local signer --socket` из Octez 26.0. Конкретный клиент 26.0 разбирает локатор вида `unix:///путь/к/сокету?pkh=tz1…`. Проверка открытого ключа следует [формату сообщений Octez 26](https://gitlab.com/tezos/tezos/-/blob/octez-v26.0/src/lib_signer_services/signer_messages.ml) и [обработчику запросов](https://gitlab.com/tezos/tezos/-/blob/octez-v26.0/src/bin_signer/socket_daemon.ml). Подробности и пределы проверки описаны в [SIGNER.md](SIGNER.md).
+Управляемый подписант Mainnet использует `launch local signer --socket` из Octez 26. Клиенту передаётся локатор вида `unix:///путь/к/сокету?pkh=tz1…`. Проверка открытого ключа следует [формату сообщений Octez 26.1](https://gitlab.com/tezos/tezos/-/blob/octez-v26.1/src/lib_signer_services/signer_messages.ml) и [обработчику запросов](https://gitlab.com/tezos/tezos/-/blob/octez-v26.1/src/bin_signer/socket_daemon.ml). Подробности и пределы проверки описаны в [SIGNER.md](SIGNER.md).
 
-## Установка Octez 26.0
+## Обновления Tezos Baker
 
-- [Список релизов и SHA-256](https://octez.tezos.com/releases/), [примечания к версии 26.0](https://octez.tezos.com/docs/releases/version-26.html), [инструкция по установке](https://octez.tezos.com/docs/introduction/howtoget.html).
-- [GitLab, тег octez-v26.0](https://gitlab.com/api/v4/projects/3836952/releases/octez-v26.0), коммит `39d08eeeb69828966bfa4eba86d7c9aa6bf759a6`.
-- [Статические сборки Linux, пакет 78538468](https://gitlab.com/api/v4/projects/3836952/packages/78538468/package_files?per_page=100). Поля `file_name`, `size`, `file_sha256` относятся к конкретному выпуску. При обновлении проверять новый релиз отдельно.
+[Инструкция для пользователя](GUIDE.ru.md#обновления-tezos-baker-и-octez) · [Реализация](../internal/updates) · [Управление установкой](../internal/control/updates.go)
+
+- По [списку выпусков проекта](https://api.github.com/repos/ccubetez/tezos-baker/releases?per_page=100) контроллер выбирает самый большой допустимый номер `vX.Y.Z` среди последних 100 выпусков. Учитываются только версии новее установленной. Черновики пропускаются. Для предварительных сборок требуется согласие пользователя. [Описание GitHub Releases API](https://docs.github.com/en/rest/releases/releases#list-releases).
+- Для выбранной платформы проверяются имя файла, адрес, состояние загрузки, размер и поле [`digest` в GitHub API](https://docs.github.com/en/rest/releases/assets#get-a-release-asset). Загрузчик сверяет SHA-256 файла `SHA256SUMS.txt` с его собственным `digest`. SHA-256 выбранного пакета должен совпадать и с `digest` пакета, и с единственной соответствующей строкой в этом файле. Перед установкой контроллер повторно проверяет выпуск и локальный пакет.
+- Обе контрольные суммы поступают из одного репозитория GitHub. Проверка целостности не гарантирует подлинность издателя при компрометации репозитория. Сборка для Mac пока не подписана Apple Developer ID и не прошла нотариализацию.
+
+## Установка Octez 26.1
+
+- [Список релизов и SHA-256](https://octez.tezos.com/releases/), [примечания к версии 26.1](https://octez.tezos.com/docs/releases/version-26.html), [инструкция по установке](https://octez.tezos.com/docs/introduction/howtoget.html).
+- [GitLab, тег octez-v26.1](https://gitlab.com/api/v4/projects/3836952/releases/octez-v26.1), коммит `9381a82cb2bb67aa58309cedec9c042c6a734ec7`.
+- [Статические сборки Linux, пакет 81268428](https://gitlab.com/api/v4/projects/3836952/packages/81268428/package_files?per_page=100). Поля `file_name`, `size`, `file_sha256` относятся к конкретному выпуску. Размеры и контрольные суммы для четырёх платформ закреплены в [pins.go](../internal/install/pins.go). [Проверка подписанта](../internal/install/signer.go) сохраняет совместимость с ранее установленной проверенной версией 26.0 до перехода на 26.1.
 
 | Файл Linux | Размер в байтах | SHA-256 |
 | --- | ---: | --- |
-| x86_64-octez-node | 109961952 | `5b9d3ca8f1e7fc899e2d16a9e70be53bb24382c763d3ade30a3ce73ba2f53cfa` |
-| arm64-octez-node | 123765656 | `e2619e8a023e178d57aa9b0261716a48d18886dd6559987f68e297ced5da066d` |
+| x86_64-octez-node | 109975480 | `9cab62463ae94e86cd4afdb79181b5ff15cfb25036cbc6f0aac0dbc7b86ce23a` |
+| arm64-octez-node | 123780132 | `48e7e506d1f8df21c3e5303060a3242ecdff9843a9d5a4a7ec4c61c017fa4c32` |
 
 ### Ручная проверка Linux
 
-Для уже загруженных `octez-node` и `octez-node.sig` в пустом рабочем каталоге. [Публичный ключ](https://packages.nomadic-labs.com/octez.asc) содержит несколько подписывающих подключей. Сравнить отпечаток основного ключа с опубликованным в [руководстве Octez](https://octez.tezos.com/docs/introduction/howtoget.html#getting-static-binaries). Команда проверяет закреплённый отпечаток, подпись и контрольную сумму для x86-64. Для ARM64 подставить хеш соответствующей строки таблицы.
+Поместите загруженные `octez-node` и `octez-node.sig` в отдельную рабочую папку. [Публичный ключ](https://packages.nomadic-labs.com/octez.asc) содержит несколько подписывающих подключей. Сравните отпечаток основного ключа с опубликованным в [руководстве Octez](https://octez.tezos.com/docs/introduction/howtoget.html#getting-static-binaries). Команды проверяют закреплённый отпечаток, подписи двух разных подключей и контрольную сумму для x86-64. Для ARM64 подставьте хеш соответствующей строки таблицы.
 
 ```bash
 (
   set -eu
-  export GNUPGHOME="$(mktemp -d)"
+  GNUPGHOME="$(mktemp -d)"
+  export GNUPGHOME
   fingerprint=7AE089A61391B6C20186DE05AB2D2EF43BE148D3
-  expected=5b9d3ca8f1e7fc899e2d16a9e70be53bb24382c763d3ade30a3ce73ba2f53cfa
+  expected=9cab62463ae94e86cd4afdb79181b5ff15cfb25036cbc6f0aac0dbc7b86ce23a
   printf '%s  octez-node\n' "$expected" | sha256sum --check
   curl -fsS https://packages.nomadic-labs.com/octez.asc -o "$GNUPGHOME/octez.asc"
-  gpg --batch --import "$GNUPGHOME/octez.asc"
-  gpg --batch --status-fd 1 --verify octez-node.sig octez-node >"$GNUPGHOME/status"
-  awk -v fp="$fingerprint" '$2=="VALIDSIG" && $NF==fp {ok=1} END{exit !ok}' "$GNUPGHOME/status"
+  gpg --batch --no-options --no-autostart --dearmor --output "$GNUPGHOME/octez.gpg" "$GNUPGHOME/octez.asc"
+  gpg --batch --no-options --no-autostart --no-default-keyring --keyring "$GNUPGHOME/octez.gpg" \
+    --status-fd 1 --verify octez-node.sig octez-node >"$GNUPGHOME/status"
+  awk -v fp="$fingerprint" '
+    $2=="VALIDSIG" {
+      if ($NF!=fp) bad=1
+      if (!seen[$3]++) count++
+    }
+    END {exit (bad || count!=2)}
+  ' "$GNUPGHOME/status"
   echo 'Проверены хеш и ключ подписи Octez'
 )
 ```
 
 Адреса загрузок для x86-64 приведены ниже. На ARM64 заменить сегмент `x86_64` на `arm64`.
 
-- [octez-node](https://octez.tezos.com/releases/octez-v26.0/binaries/x86_64/octez-node)
-- [Отделённая подпись GPG](https://gitlab.com/api/v4/projects/3836952/packages/generic/octez-binaries-26.0/26.0/x86_64-octez-node.sig)
+- [octez-node](https://octez.tezos.com/releases/octez-v26.1/binaries/x86_64/octez-node)
+- [Отделённые подписи GPG](https://gitlab.com/api/v4/projects/3836952/packages/generic/octez-binaries-26.1/26.1/x86_64-octez-node.sig)
 
 Для статических бинарников отдельно проверить [параметры Sapling](https://octez.tezos.com/docs/introduction/howtobuild.html). [Сценарий Zcash, на который ссылается Octez](https://raw.githubusercontent.com/zcash/zcash/713fc761dd9cf4c9087c37b078bdeab98697bad2/zcutil/fetch-params.sh), публикует следующие значения. Можно положить оба файла в `zcash-params` внутри отдельного каталога данных приложения и добавить родительский каталог в `XDG_DATA_DIRS` только для дочерних процессов Octez.
 
@@ -100,7 +116,14 @@ done
 
 ### macOS
 
-С версии 26 [документация Octez](https://octez.tezos.com/docs/introduction/tzinit-homebrew.html) рекомендует формулы сообщества Tzinit для macOS 14+ на Apple Silicon и Intel. [Формула octez-node](https://github.com/drchrispinnock/homebrew-octez/blob/main/Formula/octez-node.rb) указывает версию, SHA-256 архивов и зависимости. Homebrew проверяет хеши, устанавливает библиотеки и параметры. На Intel часть зависимостей может собираться локально. Для проверки версии формулы без запуска службы при установленном Homebrew с подключённым tap:
+С версии 26 [документация Octez](https://octez.tezos.com/docs/introduction/tzinit-homebrew.html) рекомендует формулы сообщества Tzinit для macOS 14+ на Apple Silicon и Intel. Для Tezos Baker 0.2.6 проверены [архивы Tzinit octez-v26.1](https://github.com/drchrispinnock/homebrew-octez/releases/tag/octez-v26.1) и [формулы того же выпуска](https://github.com/drchrispinnock/homebrew-octez/tree/ea48f8a9f6874d4d467cb4aeff8f6d7228317cbc/Formula). Загрузчик сверяет размер и SHA-256 архивов. `octez-accuser` извлекается из архива `octez-baker`. Для `octez-signer-26.1/bin/octez-signer` отдельно проверяется распакованный файл.
+
+| Архитектура | Размер подписанта в байтах | SHA-256 |
+| --- | ---: | --- |
+| Intel | 50435616 | `bee2482d21f74930e46a3f800c687780da0877c5745d98ff20bddd19cc82904a` |
+| Apple Silicon | 50225328 | `2ddcb7e650e38167339544e71a8c566888dfb302ad7fca0607ed5f26207909e4` |
+
+Homebrew устанавливает библиотеки. На Intel часть зависимостей может собираться локально. Если установлен Homebrew и подключён tap, текущую формулу можно проверить без запуска службы.
 
 ```bash
 brew info --json=v2 drchrispinnock/octez/octez-node | jq '.formulae[] | {name,versions,dependencies}'

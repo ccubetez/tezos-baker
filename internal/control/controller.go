@@ -60,6 +60,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Updates                             UpdateState
 	Watchdog                            WatchdogState
 	Telegram                            TelegramState
 	Payouts                             *PayoutState `json:",omitempty"`
@@ -95,6 +96,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	updates                      updateSession
 	watch                        watchSession
 	alerts                       alertSession
 	payments                     payoutService
@@ -194,6 +196,9 @@ func (c *Controller) start(background, login bool) {
 	c.spawn(c.connection)
 	c.spawn(c.monitorHead)
 	c.spawn(c.monitorStorage)
+	if c.updates.view.Current != "" {
+		c.spawn(c.monitorUpdates)
+	}
 	if login {
 		c.mu.Lock()
 		launched := c.startAtLoginLocked(c.launchServiceLocked)
@@ -232,6 +237,7 @@ func (c *Controller) ReadState(withPayouts bool) State {
 	s.Config.Telegram = telegramRef{}
 	s.Telegram = c.telegramStateLocked()
 	s.Watchdog = c.watchStateLocked()
+	s.Updates = c.updateViewLocked()
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
 	s.Config.RewardsAddress = ""
@@ -417,6 +423,15 @@ func (c *Controller) Do(cmd, value string) error {
 	defer c.mu.Unlock()
 	if c.ctx.Err() != nil || c.switching {
 		return errors.New("Приложение завершает работу")
+	}
+	if (cmd == "planServices" || cmd == "confirm" && value == "planServices" || cmd == "planSetup") && c.incompatibleServicesLocked() {
+		return errServiceVersion
+	}
+	if strings.HasPrefix(cmd, "update") {
+		return c.updateCommandLocked(cmd, value)
+	}
+	if c.updatingLocked() && cmd != "stop" && cmd != "theme" {
+		return busy
 	}
 	cfg := c.s.Config
 	if cfg.WatchOnly && (cmd == "startSigner" || cmd == "bake" || cmd == "createConsensusKey" || cmd == "dal") {
@@ -651,6 +666,9 @@ func (c *Controller) Do(cmd, value string) error {
 }
 
 func (c *Controller) beginTaskLocked(task string) error {
+	if c.updatingLocked() {
+		return busy
+	}
 	c.s.LaunchNonce, c.s.LaunchError = rand.Text(), ""
 	cfg := c.s.Config
 	cfg.Resume = task == "node"
@@ -696,7 +714,7 @@ func (c *Controller) installedServices() bool {
 func (c *Controller) Choose(parent string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.switching || c.stop != nil || c.s.Phase == "planning" {
+	if c.updatingLocked() || c.switching || c.stop != nil || c.s.Phase == "planning" {
 		return busy
 	}
 	root := filepath.Join(parent, "TezosBaker", chain.Current().Name)
@@ -832,6 +850,10 @@ func (c *Controller) fetch(ctx context.Context, task, root string, plan install.
 	if ctx.Err() != nil {
 		c.mu.Unlock()
 		return nil
+	}
+	if task == "planServices" && c.incompatibleServicesLocked() {
+		c.mu.Unlock()
+		return errServiceVersion
 	}
 	c.s.Task = task
 	c.s.Bytes = 0

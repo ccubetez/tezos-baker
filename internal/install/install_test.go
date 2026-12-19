@@ -223,7 +223,7 @@ func TestMacBundle(t *testing.T) {
 	gz := gzip.NewWriter(f)
 	tw := tar.NewWriter(gz)
 	for _, name := range []string{"malicious/../junk", "octez-baker", "octez-accuser"} {
-		if err := tw.WriteHeader(&tar.Header{Name: "octez-baker-26.0/bin/" + name, Size: 3, Mode: 0700}); err != nil {
+		if err := tw.WriteHeader(&tar.Header{Name: "octez-baker-" + OctezVersion + "/bin/" + name, Size: 3, Mode: 0700}); err != nil {
 			t.Fatal(err)
 		}
 		if _, err := io.WriteString(tw, "abc"); err != nil {
