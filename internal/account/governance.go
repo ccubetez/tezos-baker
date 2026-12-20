@@ -77,7 +77,7 @@ type votingConstants struct {
 	MaxProposals *int64 `json:"max_proposals_per_delegate"`
 }
 
-func (g *Governance) loadPeriod(ctx context.Context, block localRPC) error {
+func (g *Governance) loadPeriodPosition(ctx context.Context, block localRPC) error {
 	var period struct {
 		Period struct {
 			Index *int64 `json:"index"`
@@ -100,6 +100,13 @@ func (g *Governance) loadPeriod(ctx context.Context, block localRPC) error {
 	case "proposal", "exploration", "cooldown", "promotion", "adoption":
 	default:
 		return invalidGovernance
+	}
+	return nil
+}
+
+func (g *Governance) loadPeriod(ctx context.Context, block localRPC) error {
+	if err := g.loadPeriodPosition(ctx, block); err != nil {
+		return err
 	}
 	var c votingConstants
 	if err := block.get(ctx, "/context/constants", &c); err != nil {

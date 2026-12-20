@@ -68,7 +68,7 @@ type parameters struct {
 	Seconds string `json:"minimal_block_delay"`
 }
 
-func (r *Report) loadClock(ctx context.Context, block localRPC, params parameters) error {
+func (r *Report) loadCycle(ctx context.Context, block localRPC, blocks int64) error {
 	var level struct {
 		Level    int64  `json:"level"`
 		Cycle    *int64 `json:"cycle"`
@@ -78,17 +78,28 @@ func (r *Report) loadClock(ctx context.Context, block localRPC, params parameter
 		return err
 	}
 	if r.HeadTime.IsZero() || level.Level != r.Level || level.Cycle == nil || *level.Cycle < 0 || *level.Cycle > r.Level ||
-		params.Blocks < 1 || params.Blocks > math.MaxInt32 || level.Position == nil || *level.Position < 0 ||
-		*level.Position >= params.Blocks || *level.Position >= r.Level || params.Delay == nil || *params.Delay < 0 ||
-		*params.Delay > math.MaxInt32-*level.Cycle-1 || !walletAmount(params.Seconds, true) {
+		blocks < 1 || blocks > math.MaxInt32 || level.Position == nil || *level.Position < 0 ||
+		*level.Position >= blocks || *level.Position >= r.Level {
+		return walletDataError
+	}
+	r.Cycle, r.CyclePosition, r.BlocksPerCycle = *level.Cycle, *level.Position, blocks
+	return nil
+}
+
+func (r *Report) loadClock(ctx context.Context, block localRPC, params parameters) error {
+	clock := Report{Level: r.Level, HeadTime: r.HeadTime}
+	if err := clock.loadCycle(ctx, block, params.Blocks); err != nil {
+		return err
+	}
+	if params.Delay == nil || *params.Delay < 0 || *params.Delay > math.MaxInt32-clock.Cycle-1 || !walletAmount(params.Seconds, true) {
 		return walletDataError
 	}
 	seconds, err := strconv.ParseInt(params.Seconds, 10, 32)
 	if err != nil {
 		return walletDataError
 	}
-	r.BlockDelay, r.BlocksPerCycle, r.ActivationDelay = seconds, params.Blocks, *params.Delay
-	r.Cycle, r.CyclePosition = *level.Cycle, *level.Position
+	r.BlockDelay, r.ActivationDelay = seconds, *params.Delay
+	r.Cycle, r.CyclePosition, r.BlocksPerCycle = clock.Cycle, clock.CyclePosition, clock.BlocksPerCycle
 	return nil
 }
 

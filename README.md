@@ -44,7 +44,7 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 ## Keep Tezos Baker and Octez up to date
 
-**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.1 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.2 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
 
 ## Find and fix a problem
 
@@ -59,6 +59,10 @@ The dashboard shows your node’s block height, network height, sync speed and d
 **From 0.3.0**, open [Delegators](docs/README.en.md#delegators-and-stakers) to search by address, see who both delegates and stakes, and check remaining staking capacity. After you allow TzKT access for this network and baker address, the app builds a balance history on your computer. You can compare up to 60 days of observations and export a CSV. Payout details come from your local records.
 
 **From 0.3.1**, open [Governance](docs/README.en.md#protocol-governance) to follow protocol proposals, voting power and results through your local node. Eligible `tz1` delegates on protocol 026 can support a listed proposal or cast a ballot with explicit confirmation in Temple. Start on Shadownet. If the wallet shows only raw bytes, cancel the request.
+
+## Plan ahead and review your day
+
+**From 0.3.2**, open [Events](docs/README.en.md#events-and-notifications) to see upcoming duties, cycle boundaries and voting deadlines. When the network schedules an upgrade, check whether your version of Octez supports it. Review today’s or yesterday’s activity, choose which alerts appear on your desktop and set a reminder to review payouts. Reminders never transfer funds.
 
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 

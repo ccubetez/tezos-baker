@@ -173,21 +173,28 @@ func NotifyActivation(lang, network string, cycle int64) error {
 	if err != nil {
 		return err
 	}
+	return sendDesktopNotification(title, message)
+}
+
+func sendDesktopNotification(title, message string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "darwin":
-		cmd = exec.CommandContext(ctx, "/usr/bin/osascript", "-e", `on run argv
-display notification (item 2 of argv) with title (item 1 of argv)
-end run`, title, message)
-	case "linux":
-		cmd = exec.CommandContext(ctx, "/usr/bin/notify-send", "--app-name=Tezos Baker", "--", title, message)
-	default:
-		return notifyFailed
-	}
-	if cmd.Run() != nil {
+	cmd := notificationCommand(ctx, runtime.GOOS, title, message)
+	if cmd == nil || cmd.Run() != nil {
 		return notifyFailed
 	}
 	return nil
+}
+
+func notificationCommand(ctx context.Context, system, title, message string) *exec.Cmd {
+	switch system {
+	case "darwin":
+		return exec.CommandContext(ctx, "/usr/bin/osascript", "-e", `on run argv
+display notification (item 2 of argv) with title (item 1 of argv)
+end run`, title, message)
+	case "linux":
+		return exec.CommandContext(ctx, "/usr/bin/notify-send", "--app-name=Tezos Baker", "--", title, message)
+	default:
+		return nil
+	}
 }

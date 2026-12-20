@@ -29,6 +29,12 @@ type attestationRight struct {
 	Time      string        `json:"estimated_time"`
 }
 
+// Duty описывает право, а не факт исполнения. Level=0 означает отсутствие
+// данных в окне, Time=0 — узел не предоставил прогноз времени в Unix-секундах.
+type Duty struct {
+	Level, Round, Time int64
+}
+
 // Не запрашиваем весь цикл при каждом обновлении панели.
 func (r *Report) loadUpcoming(ctx context.Context, block localRPC) {
 	address, head := r.Address, r.Level
@@ -46,7 +52,14 @@ func (r *Report) loadUpcoming(ctx context.Context, block localRPC) {
 	aerr := block.get(ctx, "/helpers/attestation_rights?"+q.Encode(), &att)
 	berr := block.get(ctx, "/helpers/baking_rights?max_round=2&"+q.Encode(), &bake)
 	complete := aerr == nil && berr == nil && att != nil && bake != nil
-	consider := func(n, round int64, kind, label, ts string) {
+	consider := func(d *Duty, n, round int64, kind, label, ts string) {
+		if d.Level != 0 && (d.Level < n || d.Level == n && d.Round <= round) {
+			return
+		}
+		*d = Duty{Level: n, Round: round}
+		if t, err := time.Parse(time.RFC3339, ts); err == nil && t.After(r.HeadTime) {
+			d.Time = t.Unix()
+		}
 		if r.NextLevel > 0 && n > r.NextLevel {
 			return
 		}
@@ -54,11 +67,10 @@ func (r *Report) loadUpcoming(ctx context.Context, block localRPC) {
 		if n == r.NextLevel && (r.NextKind != "reserve" || round >= r.NextRound) {
 			return
 		}
-		r.NextKind, r.NextLevel, r.NextRound, r.NextTime = kind, n, round, 0
+		r.NextKind, r.NextLevel, r.NextRound, r.NextTime = kind, n, round, d.Time
 		r.Next = fmt.Sprintf("%s · блок %d", label, n)
-		if t, err := time.Parse(time.RFC3339, ts); err == nil {
-			r.NextTime = t.Unix()
-			r.Next += " · около " + t.Local().Format("15:04:05 MST")
+		if d.Time > 0 {
+			r.Next += " · около " + time.Unix(d.Time, 0).Local().Format("15:04:05 MST")
 		}
 	}
 	for _, b := range bake {
@@ -70,9 +82,9 @@ func (r *Report) loadUpcoming(ctx context.Context, block localRPC) {
 			continue
 		}
 		if *b.Round == 0 {
-			consider(b.Level, 0, "baking", "Создание блока", b.Time)
+			consider(&r.Baking, b.Level, 0, "baking", "Создание блока", b.Time)
 		} else {
-			consider(b.Level, *b.Round, "reserve", fmt.Sprintf("Резерв, раунд %d", *b.Round), b.Time)
+			consider(&r.Reserve, b.Level, *b.Round, "reserve", fmt.Sprintf("Резерв, раунд %d", *b.Round), b.Time)
 		}
 	}
 	for _, a := range att {
@@ -81,7 +93,7 @@ func (r *Report) loadUpcoming(ctx context.Context, block localRPC) {
 			continue
 		}
 		if hasAddress(a.Delegates, address) {
-			consider(a.Level, 0, "attestation", "Аттестация", a.Time)
+			consider(&r.Attestation, a.Level, 0, "attestation", "Аттестация", a.Time)
 		}
 	}
 	if r.Next == "" && complete {

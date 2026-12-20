@@ -574,6 +574,7 @@
     display: none;
   }
   .db-active .desktopLanguage svg:first-child {
+    display: block;
     left: 11px;
   }
   .db-active {

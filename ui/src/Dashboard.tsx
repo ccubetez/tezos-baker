@@ -1,3 +1,4 @@
+import { CalendarPreview } from "./EventCenter";
 import { useEffect, useState, type ReactNode } from "react";
 import {
   Activity,
@@ -454,6 +455,15 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
               ),
             )}
           </div>
+          {s.Center?.Scope && (
+            <CalendarPreview
+              s={s}
+              busy={busy}
+              send={send}
+              go={go}
+              advanced={true}
+            />
+          )}
           <div className="db-pair">
             <ResourceChart s={s} />
             {servicePanel}
@@ -511,6 +521,15 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
               {action}
             </div>
           </section>
+          {s.Center?.Scope && (
+            <CalendarPreview
+              s={s}
+              busy={busy}
+              send={send}
+              go={go}
+              advanced={false}
+            />
+          )}
           <div className="db-pair">
             <RewardChart
               onDetails={() => go(9)}

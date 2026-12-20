@@ -53,6 +53,9 @@ type Report struct {
 	NextLevel       int64     `json:"nextLevel"`
 	NextRound       int64     `json:"nextRound"`
 	NextTime        int64     `json:"nextTime"` // Estimated Unix seconds, 0 if unavailable.
+	Attestation     Duty      `json:"-"`
+	Baking          Duty      `json:"-"`
+	Reserve         Duty      `json:"-"`
 	Evidence        string    `json:"evidence"`
 	Hint            string    `json:"hint"`
 	Level           int64     `json:"level"`

@@ -130,3 +130,20 @@ aside .setupGuide {
     padding-top: 12px;
   }
 }
+.centerBell {
+  position: relative;
+}
+.centerBell > span {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 17px;
+  padding: 1px 4px;
+  border-radius: 12px;
+  background: #2656dc;
+  color: white;
+  font-size: 10px;
+  line-height: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}

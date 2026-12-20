@@ -452,6 +452,7 @@ func (c *Controller) services(cmd, value string) error {
 	if c.launch == nil {
 		c.watchDisarmLocked("disarmed")
 	}
+	c.bakerStopRequested = false
 	c.stopSigning = cancel
 	c.watch.stoppingBaker = false
 	c.health.bakerFailure = false
@@ -505,6 +506,7 @@ func (c *Controller) services(cmd, value string) error {
 		}
 		c.cancelLaunchLocked("failed")
 		cancel()
+		c.bakerExitEventLocked()
 		c.stopSigning = nil
 		c.watch.stoppingBaker = false
 		c.s.Baker = "off"

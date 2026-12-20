@@ -91,6 +91,17 @@ Mantén el equipo conectado a la corriente y a internet. **Evitar suspensión** 
 
 Elige 24 horas, 7 días o 30 días. Cada ciclo se contabiliza cuando termina. El gráfico muestra las recompensas brutas antes de los pagos a los delegadores. Excluye la parte de otros participantes en el staking, las comisiones de las operaciones y las penalizaciones. Si no terminó ningún ciclo en ese período, el total será cero.
 
+## Eventos y notificaciones
+
+**Desde la versión 0.3.2**, abre **Eventos** para la red y el baker seleccionados. Pulsa la campana para ver las notificaciones.
+
+1. **Calendario** muestra las tareas de los próximos 16 bloques y cuándo terminan el ciclo y el período de votación. Las horas son aproximadas y se muestran en tu zona horaria. En una ronda de reserva, el baker puede crear el bloque si hace falta.
+2. Las **Notificaciones** se guardan en este equipo. En **Ajustes** de Eventos, activa **Notificaciones del sistema**, elige los tipos de eventos y pulsa **Enviar prueba**. Mantén la aplicación en ejecución. Recibirás un aviso cuando queden 10 GiB de espacio libre o menos.
+3. **Resumen diario** muestra los datos de hoy o ayer. El tiempo activo del baker solo cubre el período observado. Un guion indica que faltan datos. Las recompensas se asignan al día en que termina el ciclo. Los datos sobre recompensas y delegadores requieren permisos independientes para consultar TzKT.
+4. Configura un **Recordatorio de pagos** una vez, a diario o cada 7, 14 o 30 días. Revisa los importes en **Pagos**. El recordatorio nunca transfiere fondos.
+
+Cuando se programe la activación del protocolo, comprueba si tu versión de Octez es compatible. Si hay dudas, abre **Actualizaciones**. La disponibilidad de una versión nueva de Octez por sí sola no confirma la compatibilidad.
+
 ## Ingresos e historial de recompensas
 
 **Desde la versión 0.2.8**, abre **Ingresos** y elige 7, 30 o 60 días. Esta vista usa el mismo permiso de TzKT que el Resumen. Selecciona un ciclo terminado para ver el desglose de las recompensas brutas y la participación en los turnos de atestación asignados.
@@ -162,7 +173,7 @@ Deja **Supervisión** activada para recibir avisos automáticos. El token y el I
 
 1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
 2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
-3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.1 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.2 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
 
 La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 

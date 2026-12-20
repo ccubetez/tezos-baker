@@ -84,7 +84,17 @@ def notes(version):
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
     highlights = ""
-    if version == "0.3.1":
+    if version == "0.3.2":
+        highlights = """
+### Events and notifications
+
+- Open **Events** to see upcoming duties in the next 16 blocks, cycle boundaries and voting deadlines. Your local node supplies the estimates.
+- When a protocol activation is scheduled, check whether your installed Octez version supports it. If support is unconfirmed, review the available versions in **Updates**.
+- Select the bell to read notifications on this computer. Choose which ones also appear on your desktop while the app is running.
+- Review today’s or yesterday’s **Daily report**. Uptime covers the time the app observed your baker. Rewards and delegator data use their existing TzKT permissions.
+- Set a one-time or recurring reminder to review payouts. Reminders never send funds.
+"""
+    elif version == "0.3.1":
         highlights = """
 ### Protocol governance
 

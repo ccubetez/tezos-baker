@@ -48,6 +48,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Center?: import("./eventTypes").EventState;
   Governance?: import("./governanceTypes").GovernanceState;
   Delegators?: import("./delegatorTypes").DirectoryStatus;
   Diagnostics?: import("./diagnosticTypes").DiagnosticState;

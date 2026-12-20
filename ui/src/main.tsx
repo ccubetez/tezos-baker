@@ -4,6 +4,7 @@ import { version } from "../../package.json";
 import {
   Bell,
   Vote,
+  CalendarDays,
   Users,
   HandCoins,
   ChartNoAxesCombined,
@@ -84,6 +85,8 @@ import {
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
 import { Governance } from "./Governance";
+import { EventCenter } from "./EventCenter";
+import { eventLabels } from "./eventLocales";
 import { governanceLabels } from "./governanceLocales";
 import { Delegators } from "./Delegators";
 import { delegatorLabels } from "./delegatorLocales";
@@ -162,6 +165,7 @@ const icons = [
   ChartNoAxesCombined,
   Users,
   Vote,
+  CalendarDays,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -513,12 +517,21 @@ function App() {
   const [switching, setSwitching] = useState("");
   const [riskAccepted, acceptRisk] = useState(false);
   const [raw, set] = useState<State>(),
-    [page, go] = useState(0),
+    [page, setPage] = useState(0),
     [pop, open] = useState(""),
     [problem, notify] = useState(""),
     [busy, wait] = useState(false),
     [lost, offline] = useState(false),
     [quit, end] = useState(false);
+  const [eventEntry, setEventEntry] = useState<{
+    tab: "inbox" | "calendar";
+    nonce: number;
+  }>({ tab: "calendar", nonce: 0 });
+  function go(index: number) {
+    if (index === 12)
+      setEventEntry((v) => ({ tab: "calendar", nonce: v.nonce + 1 }));
+    setPage(index);
+  }
   const [policy, setPolicy] = useState("ac"),
     [addr, address] = useState(""),
     [editingAddress, editAddress] = useState(false),
@@ -556,6 +569,7 @@ function App() {
     earningsLabels(lang)("title"),
     delegatorLabels(lang).title,
     governanceLabels(lang).title,
+    eventLabels(lang).title,
   ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
@@ -1756,14 +1770,28 @@ function App() {
         </select>
         <ChevronDown />
       </label>
-      {monitor && (
+      {!wizard && s.Center?.Scope && (
         <button
-          className="icon theme"
-          aria-label={t("sessionLog")}
-          title={t("sessionLog")}
-          onClick={() => go(3)}
+          data-testid="events-bell"
+          className="icon theme centerBell"
+          aria-label={eventLabels(lang).open}
+          title={eventLabels(lang).open}
+          disabled={
+            busy ||
+            !!s.Updates?.Restart ||
+            s.Updates?.Task === "apply" ||
+            s.Updates?.Task === "octez"
+          }
+          onClick={() => {
+            setEventEntry((v) => ({ tab: "inbox", nonce: v.nonce + 1 }));
+            setPage(12);
+            notify("");
+          }}
         >
           <Bell />
+          {s.Center.Unread > 0 && (
+            <span>{s.Center.Unread > 99 ? "99+" : s.Center.Unread}</span>
+          )}
         </button>
       )}
       <button
@@ -1831,7 +1859,7 @@ function App() {
                 <span>Tezos Baker</span>
               </div>
               <nav>
-                {[0, 1, 2, 10, 9, 5, 11, 6, 8, 7, 3, 4].map((i) => {
+                {[0, 12, 1, 2, 10, 9, 5, 11, 6, 8, 7, 3, 4].map((i) => {
                   const label = titles[i];
                   const Icon = icons[i];
                   return (
@@ -1840,15 +1868,17 @@ function App() {
                       data-page={i}
                       aria-current={page === i ? "page" : undefined}
                       data-testid={
-                        i === 11
-                          ? "governance-nav"
-                          : i === 10
-                            ? "delegators-nav"
-                            : i === 8
-                              ? "diagnostic-nav"
-                              : i === 9
-                                ? "earnings-nav"
-                                : undefined
+                        i === 12
+                          ? "events-nav"
+                          : i === 11
+                            ? "governance-nav"
+                            : i === 10
+                              ? "delegators-nav"
+                              : i === 8
+                                ? "diagnostic-nav"
+                                : i === 9
+                                  ? "earnings-nav"
+                                  : undefined
                       }
                       disabled={
                         i !== 7 &&
@@ -1933,7 +1963,16 @@ function App() {
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {page === 11 ? (
+                {page === 12 ? (
+                  <EventCenter
+                    key={s.Center?.Scope + ":" + eventEntry.nonce}
+                    initialTab={eventEntry.tab}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                  />
+                ) : page === 11 ? (
                   <Governance
                     key={c.Network + ":" + c.Address}
                     s={s}

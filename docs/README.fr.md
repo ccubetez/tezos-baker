@@ -91,6 +91,17 @@ Gardez l’ordinateur branché et connecté à Internet. La fonction **Gestion d
 
 Choisissez 24 heures, 7 jours ou 30 jours. Chaque cycle compte à sa date de fin. Le graphique indique les récompenses brutes avant les paiements aux délégants. Il exclut la part des autres stakers, les frais de transaction et les pénalités. Si aucun cycle ne s’est terminé sur la période choisie, le total est nul.
 
+## Événements et notifications
+
+**À partir de la version 0.3.2**, ouvrez **Événements** pour le réseau et le baker sélectionnés. Cliquez sur la cloche pour lire les notifications.
+
+1. Le **Calendrier** indique les tâches des 16 prochains blocs et la fin du cycle et de la période de vote. Les horaires sont approximatifs et affichés dans votre fuseau horaire. Un tour de réserve permet au baker de produire le bloc si nécessaire.
+2. Les **Notifications** restent sur cet ordinateur. Dans les **Réglages** de la section Événements, activez les **Notifications système**, choisissez les types d’événements et cliquez sur **Envoyer un test**. Gardez l’application ouverte. Une alerte signale un espace disque libre de 10 Gio ou moins.
+3. Le **Bilan quotidien** couvre la journée en cours ou la veille. La durée d’activité du baker se limite à la période observée. Un tiret indique une donnée indisponible. Les gains sont comptés le jour où le cycle se termine. Les données sur les gains et les délégants nécessitent des autorisations distinctes pour consulter TzKT.
+4. Programmez un **Rappel de paiement** une seule fois, chaque jour ou tous les 7, 14 ou 30 jours. Vérifiez les montants dans **Paiements**. Le rappel ne déclenche aucun transfert.
+
+Lorsqu’une activation de protocole est prévue, vérifiez la compatibilité de votre version d’Octez. En cas de doute, ouvrez **Mises à jour**. La seule disponibilité d’une nouvelle version d’Octez ne garantit pas la compatibilité.
+
 ## Revenus et historique des récompenses
 
 **À partir de la version 0.2.8**, ouvrez **Revenus** et choisissez 7, 30 ou 60 jours. Cette page utilise la même autorisation TzKT que la vue d’ensemble. Sélectionnez un cycle terminé pour voir le détail des récompenses brutes et votre participation aux créneaux d’attestation attribués.
@@ -162,7 +173,7 @@ Laissez la **Surveillance** activée pour recevoir les alertes automatiques. Le 
 
 1. Cliquez sur **Vérifier maintenant** ou activez **Vérifier chaque jour** pour consulter GitHub Releases au démarrage puis toutes les 24 heures tant que l’application reste ouverte. Le téléchargement en arrière-plan et les versions de test sont deux options distinctes. Essayez ces versions sur Shadownet en premier.
 2. Si nécessaire, cliquez sur **Télécharger**. Une fois le paquet vérifié, attendez la confirmation des opérations en cours dans Temple puis arrêtez le baker et le nœud. Cliquez sur **Installer…**, vérifiez la version et confirmez. Sous Linux, autorisez l’installation dans la fenêtre du système. Quittez l’application et relancez-la depuis le Finder ou le menu des applications. Si une installation manuelle est requise, cliquez sur **Afficher le paquet** avant de quitter.
-3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Les versions 0.2.6 à 0.3.1 de Tezos Baker proposent Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
+3. Cliquez sur **Mettre à jour Octez** ou activez **Mettre à jour Octez automatiquement**. Seule la copie gérée par le profil actif sera mise à jour une fois les services arrêtés. Les versions 0.2.6 à 0.3.2 de Tezos Baker proposent Octez 26.1. Chaque version de l’application définit la version d’Octez compatible. Les installations externes restent intactes.
 
 L’application compare la somme SHA-256 du paquet aux métadonnées de GitHub et au fichier `SHA256SUMS.txt`. Les deux proviennent du même dépôt et ne fournissent aucune signature indépendante de l’éditeur. La version macOS ne porte pas de signature Apple Developer ID. Après la mise à jour, vérifiez les versions installées et démarrez le nœud quand vous le souhaitez.
 

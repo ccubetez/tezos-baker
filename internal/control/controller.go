@@ -61,6 +61,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Center                              EventState
 	Governance                          *GovernanceState `json:",omitempty"`
 	Delegators                          DirectoryStatus
 	Diagnostics                         DiagnosticState
@@ -100,6 +101,10 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	center                       *eventSession
+	centerRead                   func(context.Context, int, string) (account.Schedule, error)
+	centerNotify                 func(string, string, string) error
+	bakerStopRequested           bool
 	governance                   governanceService
 	participants                 participantService
 	health                       diagnosticSession
@@ -209,6 +214,7 @@ func (c *Controller) start(background, login bool) {
 	c.spawn(c.connection)
 	c.spawn(c.monitorHead)
 	c.spawn(c.monitorStorage)
+	c.spawn(c.monitorCenter)
 	if c.updates.view.Current != "" {
 		c.spawn(c.monitorUpdates)
 	}
@@ -233,6 +239,9 @@ func (c *Controller) spawn(fn func()) {
 func (c *Controller) Close() {
 	c.close()
 	c.wg.Wait()
+	c.mu.Lock()
+	c.clearCenterLocked()
+	c.mu.Unlock()
 	c.guard.Close()
 }
 func (c *Controller) Read() State { return c.ReadState(false) }
@@ -244,6 +253,9 @@ func (c *Controller) ReadTabs(withPayouts, withGovernance bool) State {
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
 	s := c.s
+	if !c.switching {
+		s.Center = c.centerViewLocked(time.Now())
+	}
 	if withGovernance {
 		s.Governance = c.governanceViewLocked()
 	}
@@ -334,6 +346,16 @@ func (c *Controller) save(cfg Config) error {
 		c.dashboard.pending = false
 	}
 	prev := c.s.Config
+	if changed || cfg.Root != prev.Root || cfg.WatchOnly != prev.WatchOnly || cfg.NodeFolder != prev.NodeFolder {
+		c.clearCenterLocked()
+	} else if e := c.center; e != nil {
+		revokeRewards := cfg.RewardsAddress == "" && prev.RewardsAddress != ""
+		revokePeople := cfg.ParticipantsAddress == "" && prev.ParticipantsAddress != ""
+		if revokeRewards || revokePeople {
+			e.revoke(revokeRewards, revokePeople)
+			c.flushCenterLocked(e, time.Now())
+		}
+	}
 	c.s.Config = cfg
 	if prev.Watchdog && !cfg.Watchdog {
 		c.stopAlertsLocked()
@@ -466,6 +488,8 @@ func (c *Controller) Do(cmd, value string) error {
 		return errors.New("В режиме наблюдения подпись отключена")
 	}
 	switch cmd {
+	case "eventNative", "eventToggle", "eventPayout", "eventRead", "eventTest", "eventRefresh":
+		return c.centerCommandLocked(cmd, value)
 	case "diagnosticCheck", "diagnosticRepair":
 		return c.diagnosticCommandLocked(cmd, value)
 	case "watchdog", "watchRecovery", "watchArm":
@@ -477,6 +501,9 @@ func (c *Controller) Do(cmd, value string) error {
 			return notReady
 		}
 		if (cmd != "cancelLaunch" || c.launch != nil) && (cmd != "stopSigner" || c.stopSigning == nil || c.launch != nil) {
+			if c.stopSigning != nil {
+				c.bakerStopRequested = true
+			}
 			c.diagnosticManualLocked(cmd)
 			c.watchManualLocked(cmd)
 			if c.unlock.busy {

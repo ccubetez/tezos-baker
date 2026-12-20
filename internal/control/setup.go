@@ -88,6 +88,7 @@ func (c *Controller) SwitchProfile(persist func() error) error {
 	c.stopAlertsLocked()
 	c.clearParticipantsLocked()
 	c.clearGovernanceLocked()
+	c.clearCenterLocked()
 	c.switching = true
 	return nil
 }

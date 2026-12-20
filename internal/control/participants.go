@@ -216,6 +216,13 @@ func (c *Controller) refreshParticipantsLocked() {
 		case os.Rename(stage, historyPath(c.home, cfg.Network, cfg.Address)) != nil:
 			p.problem = "storage"
 		default:
+			// После перезапуска первый ответ может прийти до опроса календаря.
+			// Сравним с последней локальной выборкой, если она есть.
+			if old != nil && next != old {
+				if e := c.centerLocked(); e.roster == nil {
+					e.roster = old
+				}
+			}
 			p.history = next
 			p.problem = ""
 			p.revision = rand.Text()

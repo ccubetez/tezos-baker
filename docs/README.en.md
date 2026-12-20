@@ -91,6 +91,17 @@ Keep the computer powered and online. Baking Mode helps prevent idle sleep. Clos
 
 Choose 24 hours, 7 days or 30 days. Each cycle counts when it ends. The chart shows gross rewards before payouts to delegators. It excludes other stakers’ shares, transaction fees and penalties. If no cycle ended during that period, the total is zero.
 
+## Events and notifications
+
+**From 0.3.2**, open **Events** for the selected network and baker. The bell opens your local notifications.
+
+1. **Calendar** shows duties assigned in the next 16 blocks and the ends of the cycle and voting period. Times are estimates in your time zone. A backup round is a chance to produce a block if needed.
+2. **Notifications** keeps a local history. To get desktop alerts, open **Settings** in Events, enable **Desktop notifications**, choose event types and select **Send test**. Keep the app running. The low-space warning starts at 10 GiB of free disk space or less.
+3. **Daily report** shows today or yesterday. Uptime covers the time the app observed the baker. A dash means data is unavailable. Rewards count toward the day the cycle ends. Rewards and delegator data use their separate TzKT permissions.
+4. Set a **Payout reminder** once or every 1, 7, 14 or 30 days. Open **Payouts** to review amounts. The reminder never transfers funds.
+
+When a protocol activation is scheduled, check whether your installed Octez version supports it. If compatibility is unknown, open **Updates** to check available versions. A new Octez release alone does not confirm compatibility.
+
 ## Earnings and reward history
 
 **From 0.2.8**, open **Earnings** and select 7, 30 or 60 days. The page uses the same TzKT permission as Overview. Choose a completed cycle to see the breakdown of gross rewards and participation in assigned attestation slots.
@@ -167,7 +178,7 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.1 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.2 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 
