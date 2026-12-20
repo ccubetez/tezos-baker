@@ -1,0 +1,78 @@
+name: Live update from 0.3.1 to 0.3.2
+on:
+  push:
+    branches: ['release/verify-0.3.2']
+    paths: ['.github/workflows/check-032.yml', 'scripts/*-upgrade-032.py']
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    name: Test release on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read the published checksums on main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          path: published-main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: docs/SHA256SUMS.txt
+          persist-credentials: false
+      - name: Download and verify both public releases
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          python3 -u - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import subprocess
+
+          history = Path("published-main/docs/SHA256SUMS.txt").read_text().splitlines()
+          for folder, version in (("old", "0.3.1"), ("new", "0.3.2")):
+              root = Path(folder)
+              root.mkdir()
+              names = [f"Tezos-Baker-{version}-macOS.zip", f"Tezos-Baker-{version}-macOS.tar.gz",
+                       f"tezos-baker_{version}_amd64.deb", f"tezos-baker_{version}_arm64.deb"]
+              entries = []
+              for name in names + ["SHA256SUMS.txt"]:
+                  dst = root / name
+                  url = f"https://github.com/ccubetez/tezos-baker/releases/download/v{version}/{name}"
+                  subprocess.run(["curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+                                  "--proto-redir", "=https", "--max-redirs", "2", "--retry", "3", "--max-time", "75",
+                                  "--output", str(dst), url], check=True)
+                  digest = sha256(dst.read_bytes()).hexdigest()
+                  print(digest, name)
+                  if name in names:
+                      entry = f"{digest}  {name}"
+                      if [line for line in history if line.endswith("  " + name)] != [entry]:
+                          raise SystemExit(f"File does not match main checksum history: {name}")
+                      entries.append(entry)
+              if sorted((root / "SHA256SUMS.txt").read_text().splitlines()) != sorted(entries):
+                  raise SystemExit(f"Invalid release checksum file for {version}")
+          PY
+      - name: Install original 0.3.1 on disposable Ubuntu runner
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "./old/tezos-baker_0.3.1_$(dpkg --print-architecture).deb"
+      - name: Test automatic download, confirmed upgrade, backup and restart on macOS
+        if: runner.os == 'macOS'
+        run: python3 -u scripts/mac-upgrade-032.py old new
+      - name: Test automatic download, confirmation, package install and restart on Linux
+        if: runner.os == 'Linux'
+        run: python3 -u scripts/linux-upgrade-032.py old new
