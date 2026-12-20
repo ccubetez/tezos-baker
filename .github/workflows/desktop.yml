@@ -56,6 +56,20 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends dbus-daemon gnome-keyring gir1.2-secret-1 python3-gi
           TEZOS_BAKER_TEST_LIBSECRET=1 go test -buildvcs=false -count=1 -run '^TestLinuxDisposableSecretService$' ./internal/vault
+      - name: Check the private socket with the pinned Octez Signer
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        run: |
+          cd "$(mktemp -d "$RUNNER_TEMP/signer.XXXXXXXX")"
+          export OCTEZ_SIGNER_BIN="$PWD/octez-signer"
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+            --max-time 120 --retry 2 -o octez-signer \
+            https://octez.tezos.com/releases/octez-v26.1/binaries/x86_64/octez-signer
+          echo '243a4421dad1998e38c573b7f48318d091da6c67befc285a1f1a064cad168ace  octez-signer' | sha256sum --check
+          chmod 700 octez-signer
+          cd "$GITHUB_WORKSPACE"
+          go test -buildvcs=false -count=1 -run '^TestLiveVerifiedSigner$' ./internal/install
+          go test -buildvcs=false -count=1 -v -run '^TestLedgerOctezSigner$' ./internal/services | tee "$RUNNER_TEMP/signer.log"
+          grep -F -- '--- PASS: TestLedgerOctezSigner/PublicSocket ' "$RUNNER_TEMP/signer.log"
       - name: Package macOS and Linux and check the embedded UI
         run: |
           python3 scripts/package.py
@@ -117,7 +131,7 @@ jobs:
           go-version-file: go.mod
       - name: Check macOS frameworks, payout storage and simulated Keychain
         if: runner.os == 'macOS'
-        run: CGO_ENABLED=0 go test -buildvcs=false ./internal/vault ./internal/resources ./internal/payouts ./internal/telegram ./internal/updates ./internal/install
+        run: CGO_ENABLED=0 go test -buildvcs=false ./internal/vault ./internal/resources ./internal/payouts ./internal/telegram ./internal/updates ./internal/install ./internal/ledger
       - name: Run the packaged binary with an empty profile
         run: |
           (cd release && shasum -a 256 -c SHA256SUMS.txt)
@@ -152,7 +166,7 @@ jobs:
         with:
           name: desktop-${{ github.run_id }}
           path: release
-      - name: Verify the draft, publish the pre-release and update links
+      - name: Verify the draft, publish to the selected channel and update links
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/release.py --tag "$GITHUB_REF_NAME" --publish

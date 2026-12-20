@@ -6,11 +6,15 @@
 
 [![Download Tezos Baker 0.3.2 for macOS 14+ (Apple Silicon + Intel · ZIP)](docs/buttons/macos.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.zip) [![Download Tezos Baker 0.3.2 for Linux x86-64 (Debian / Ubuntu · DEB)](docs/buttons/linux-amd64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_amd64.deb) [![Download Tezos Baker 0.3.2 for Linux ARM64 (Debian / Ubuntu · DEB)](docs/buttons/linux-arm64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_arm64.deb)
 
-[0.3.2 pre-release](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt) · [Installation](docs/README.en.md#install-the-app)
+[Release 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt) · [Installation](docs/README.en.md#install-the-app)
 
-The macOS build has no Apple Developer ID signature or notarization.
+This guide covers **Tezos Baker 1.0.0**. The download links show the published version. Check the version next to each feature if you’re using an earlier build.
 
-In Tezos, a validator is called a *baker*. When the network selects your baker, it can propose a new block or confirm a block proposed by another baker. The app runs the Tezos software on your computer and guides you through setup one step at a time.
+**On macOS**, the app has no Apple Developer ID signature or notarization. Verify the download source and SHA-256 checksum before opening the archive. Keep macOS security protections enabled.
+
+Tezos calls a validator a *baker*. Your baker proposes blocks and confirms other bakers’ blocks when the network assigns it a turn. The app runs the node and baking services on your computer and guides you through setup.
+
+> **Start on Shadownet**, the default test network. **Mainnet and Ledger support are experimental.** Mainnet uses real XTZ. We have not tested the full workflow with real funds or verified signing on a physical Ledger. Never enter your wallet recovery phrase or private key in Tezos Baker. Only one baker may sign for a delegate at a time.
 
 On first launch, choose **English, Español, Français, 日本語 or Русский** before setup. You can change the language later in the top bar. The app remembers your choice.
 
@@ -24,9 +28,7 @@ On first launch, choose **English, Español, Français, 日本語 or Русск�
 
 ## Automatic setup and one-click launch
 
-This feature requires **0.2.0 or later**. Check the version on the download buttons above. If they still show an earlier build, follow the seven manual steps or [build the development version](docs/README.en.md#build-from-source).
-
-Review one download plan to install missing Octez components and start syncing. You still approve wallet operations and set up a separate consensus key. Once the network activates the key and your node is ready, **Start baker** brings up the DAL node, local signer and baker in sequence. [Walk through automatic setup](docs/README.en.md#automatic-setup).
+**From 0.2.0**, review the download plan to install missing Octez components and start syncing. Confirm wallet operations in Temple and set up a dedicated consensus key. Once the key is active and the node is ready, **Start baker** starts the data availability node (DAL), signer and baker in sequence. [Walk through automatic setup](docs/README.en.md#automatic-setup).
 
 **From 0.2.1**, you can [unlock the local signer](docs/README.en.md#unlock-the-local-signer) with Touch ID on a compatible Mac or let the app retrieve the password from your system keyring. Manual entry remains the default. Starting the baker at login requires separate approval.
 
@@ -38,13 +40,13 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 **From 0.2.3**, [configure external staking and fees](docs/README.en.md#external-staking-and-fees) under **Baker**. You can keep external staking closed or choose a limit and your share of external stakers’ rewards. Review changes in Temple. You can save a separate delegation fee locally.
 
-**From 0.2.4**, open [Payouts](docs/README.en.md#delegator-payouts) to calculate delegation rewards for completed cycles. Select the first unpaid cycle, allow TzKT to receive your baker address and payout hashes for this network, then review each batch in Temple for Chrome. **Transfers always require your approval.** If you used another payout tool, check its records first. Tezos Baker cannot detect payments made elsewhere.
+**From 0.2.4**, open [Payouts](docs/README.en.md#delegator-payouts) to calculate delegation rewards for completed cycles. Select the first unpaid cycle, allow TzKT to receive your baker address and payout hashes for this network, then review each batch in Temple for Chrome. **Transfers always require your approval.** Check any previous payments made outside Tezos Baker to avoid paying twice. Payout tests used a simulated wallet.
 
 **From 0.2.5**, [Watchdog](docs/README.en.md#watchdog-and-telegram) can monitor the local node and baker, recover services after a failure and send optional Telegram alerts. Start with monitoring on Shadownet. Resuming signing requires separate permission for the current session. A sleeping or powered-off computer cannot send alerts.
 
 ## Keep Tezos Baker and Octez up to date
 
-**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.3 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–1.0.0 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing. To receive stable releases only, leave **Include preview releases** off.
 
 ## Find and fix a problem
 
@@ -63,8 +65,6 @@ The dashboard shows your node’s block height, network height, sync speed and d
 ## Plan ahead and review your day
 
 **From 0.3.2**, open [Events](docs/README.en.md#events-and-notifications) to see upcoming duties, cycle boundaries and voting deadlines. When the network schedules an upgrade, check whether your version of Octez supports it. Review today’s or yesterday’s activity, choose which alerts appear on your desktop and set a reminder to review payouts. Reminders never transfer funds.
-
-> **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 
 ## Use a Ledger for baking
 

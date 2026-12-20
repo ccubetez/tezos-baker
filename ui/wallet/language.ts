@@ -584,11 +584,11 @@ const messages = {
     "Temple に進む",
   ],
   warning: [
-    "Mainnet использует реальные XTZ. Проверяйте адрес и параметры перед каждой подписью.",
-    "Mainnet uses real XTZ. Check the address and operation details before signing.",
-    "En Mainnet se usan XTZ reales. Comprueba la dirección y los detalles antes de firmar.",
-    "Mainnet utilise des XTZ réels. Vérifiez l’adresse et les paramètres de chaque opération avant de signer.",
-    "Mainnet では実際の XTZ を使用します。署名する前に毎回アドレスと操作の詳細を確認してください。",
+    "Поддержка Mainnet экспериментальная. В этой сети используются реальные XTZ. Проверяйте адрес и параметры перед каждой подписью.",
+    "Mainnet support is experimental. Mainnet uses real XTZ. Check the address and operation details before signing.",
+    "La compatibilidad con Mainnet es experimental. Esta red usa XTZ reales. Comprueba la dirección y los detalles antes de firmar.",
+    "La prise en charge de Mainnet est expérimentale. Ce réseau utilise de vrais XTZ. Vérifiez l’adresse et les paramètres de chaque opération avant de signer.",
+    "Mainnet への対応は試験段階です。実際の XTZ を使用します。署名する前に毎回アドレスと操作の詳細を確認してください。",
   ],
   riskCheck: [
     "Я проверил сеть Mainnet, адрес и параметры этой операции. Понимаю, что она затронет реальные XTZ.",

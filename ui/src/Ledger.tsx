@@ -168,7 +168,7 @@ function LedgerControls({ s, busy, send, d, go }: Props & { d: LedgerState }) {
             <Usb aria-hidden />
           </span>
           <span>
-            Ledger <small>{t("ledgerHardware")}</small>
+            Ledger <small>{t("ledgerExperimental")}</small>
           </span>
         </h3>
         {status && (

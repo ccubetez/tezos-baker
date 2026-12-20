@@ -54,7 +54,8 @@ class ReleaseTests(unittest.TestCase):
                                ("0.3.0", "Delegators and stakers"),
                                ("0.3.1", "Protocol governance"),
                                ("0.3.2", "Events and notifications"),
-                               ("0.3.3", "Ledger hardware signing")]:
+                               ("0.3.3", "Ledger hardware signing"),
+                               ("1.0.0", "first stable desktop release")]:
             notes = release.notes(version)
             self.assertIn(title, notes)
             for name in release.packages(version):
@@ -71,13 +72,46 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("## Ledger hardware signer", changes.get(guide, guide.read_text()).splitlines())
         self.assertIn("## Events and notifications", changes.get(guide, guide.read_text()).splitlines())
 
+    def test_stable_release_scope(self):
+        body = release.notes("1.0.0")
+        for text in ("Shadownet", "Mainnet", "Experimental features", "Ledger", "physical hardware",
+                     "no Apple Developer ID", "0.3.2", "0.3.3", "turned off"):
+            self.assertIn(text, body)
+        self.assertNotIn("enable pre-releases", body)
+        for lang in release.LANGUAGES:
+            self.assertIn(f"/docs/README.{lang}.md", body)
+
     def test_only_tag_push_can_publish(self):
         with patch.dict("os.environ", {"GITHUB_EVENT_NAME": "workflow_dispatch"}), \
                 patch.object(release, "command") as command, self.assertRaises(SystemExit):
             release.publish("1.2.3", {})
         command.assert_not_called()
 
-    def test_release_sequence(self):
+    def test_preview_release_sequence(self):
+        self.exercise_release("1.2.3", preview=True)
+
+    def test_first_stable_release(self):
+        self.exercise_release("1.0.0", preview=False)
+
+    def test_wrong_channel_blocks_publication(self):
+        self.exercise_release("1.0.0", preview=False, failure="label")
+
+    def test_wrong_latest_blocks_link_update(self):
+        with patch("time.sleep"):
+            self.exercise_release("1.0.0", preview=False, failure="latest")
+
+    def test_latest_can_be_delayed(self):
+        public = dict(id=100, tag_name="v1.0.0")
+        with patch.object(release, "command", side_effect=["{}", json.dumps(public)]) as fetch, patch("time.sleep"):
+            release.confirm_latest(public)
+        self.assertEqual(fetch.call_count, 2)
+        for read in fetch.call_args_list:
+            self.assertEqual(read.args, ("gh", "api", f"repos/{release.REPO}/releases/latest"))
+
+    def test_digest_mismatch_blocks_publication(self):
+        self.exercise_release("1.0.0", preview=False, failure="digest")
+
+    def exercise_release(self, version, preview, failure=None):
         # Имитируем отдельный репозиторий с будущей версией и ответами GitHub.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -85,14 +119,17 @@ class ReleaseTests(unittest.TestCase):
             out.mkdir()
             (root / "docs").mkdir()
             (root / "docs/SHA256SUMS.txt").write_text("previous\n")
-            tag, sha = "v1.2.3", "a" * 40
+            tag, sha = f"v{version}", "a" * 40
             data = []
             for name in release.packages(tag[1:]):
                 file = out / name
                 file.write_bytes(name.encode())
                 data.append(dict(name=name, state="uploaded", digest="sha256:" + hashlib.sha256(file.read_bytes()).hexdigest(),
                                  browser_download_url=f"{release.BASE}/releases/download/{tag}/{name}"))
-            draft = dict(id=1, tag_name=tag, prerelease=True, draft=True, assets=data)
+            if failure == "digest":
+                data[0]["digest"] = "sha256:incorrect"
+            draft = dict(id=1, tag_name=tag, prerelease=not preview if failure == "label" else preview,
+                         draft=True, assets=data)
             public = dict(draft, draft=False, html_url=release.BASE + "/releases/tag/" + tag)
             env = dict(GITHUB_REPOSITORY=release.REPO, GITHUB_EVENT_NAME="push",
                        GITHUB_REF="refs/tags/" + tag, GITHUB_SHA=sha)
@@ -109,19 +146,34 @@ class ReleaseTests(unittest.TestCase):
                     return json.dumps(draft)
                 if "/releases/tags/" in str(args[-1]):
                     return json.dumps(public)
+                if str(args[-1]).endswith("/releases/latest"):
+                    return json.dumps(dict(public, id=2) if failure == "latest" else public)
                 return ""
 
             with patch.dict("os.environ", env), patch.object(release, "ROOT", root), \
                     patch.object(release, "OUT", out), patch("subprocess.run"), patch("builtins.print"), \
                     patch.object(release, "command", side_effect=reply) as command:
-                release.publish("1.2.3", {root / "README.md": "ready"})
+                if failure:
+                    error = {"latest": "Latest", "label": "label", "digest": "do not match"}[failure]
+                    with self.assertRaisesRegex(SystemExit, error):
+                        release.publish(version, {root / "README.md": "ready"})
+                    self.assertFalse(any("push" in call.args for call in command.call_args_list))
+                    self.assertEqual(any("PATCH" in call.args for call in command.call_args_list), failure == "latest")
+                    return
+                release.publish(version, {root / "README.md": "ready"})
+                calls = [call.args for call in command.call_args_list]
+                create, = [args for args in calls if args[:3] == ("gh", "release", "create")]
+                self.assertIn("--draft", create)
+                self.assertEqual("--prerelease" in create, preview)
+                self.assertEqual("--generate-notes" in create, preview)
+                self.assertEqual(create[-5:], tuple(out / name for name in release.packages(version)))
+                publish, = [args for args in calls if "PATCH" in args]
+                self.assertIn("draft=false", publish)
+                self.assertIn(f"prerelease={str(preview).lower()}", publish)
+                self.assertEqual("make_latest=true" in publish, not preview)
+                self.assertEqual(any(str(a[-1]).endswith("/releases/latest") for a in calls), not preview)
                 self.assertEqual(command.call_args.args, ("git", "push", "origin", "HEAD:refs/heads/main"))
                 self.assertTrue((root / "docs/SHA256SUMS.txt").read_text().startswith("previous\n"))
-                command.reset_mock()
-                data[0]["digest"] = "sha256:incorrect"
-                with self.assertRaisesRegex(SystemExit, "do not match"):
-                    release.publish("1.2.3", {root / "README.md": "ready"})
-                self.assertFalse(any("PATCH" in call.args or "push" in call.args for call in command.call_args_list))
 
 
 if __name__ == "__main__":

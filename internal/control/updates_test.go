@@ -90,6 +90,52 @@ func TestUpdatesOptInAndChannel(t *testing.T) {
 	}
 }
 
+// Версия 1.0.0 опубликована между фоновой загрузкой 0.3.3 и установкой.
+// Согласие на установку старого пакета нельзя переносить на новую версию.
+func TestUpdatesStableSupersedesDownloadedPreview(t *testing.T) {
+	c := updateFixture(t)
+	c.updates.view.Current = "0.3.2"
+	preview := updates.Release{Version: "0.3.3", Name: "preview.deb", Preview: true, Size: 10}
+	stable := updates.Release{Version: "1.0.0", Name: "stable.deb", Size: 12}
+	published := false
+	c.updates.check = func(_ context.Context, current string, includePreviews bool) (updates.Release, error) {
+		if current != "0.3.2" {
+			t.Error(current)
+		}
+		if published {
+			return stable, nil
+		}
+		if includePreviews {
+			return preview, nil
+		}
+		return updates.Release{}, nil
+	}
+	updateAction(t, c, "updatePreviews", "on")
+	updateAction(t, c, "updateDaily", "on")
+	old := updateAction(t, c, "updateDownload", "on")
+	if !old.Ready || !old.Preview || old.Latest != preview.Version {
+		t.Fatal(old)
+	}
+	published = true
+	if v := updateAction(t, c, "updateApply", old.Nonce); v.Error != "stale" || v.Ready || v.Restart {
+		t.Fatal(v)
+	}
+	v := updateAction(t, c, "updatePreviews", "off")
+	if !v.Ready || v.Preview || v.Previews || v.Latest != stable.Version || v.Error != "" || v.Restart ||
+		v.Done != stable.Size || c.Do("updateApply", old.Nonce) == nil {
+		t.Fatal(v)
+	}
+	c.updates.apply = func(_ context.Context, path string, r updates.Release) error {
+		if r != stable || filepath.Base(path) != stable.Name {
+			t.Error("выбран другой пакет")
+		}
+		return nil
+	}
+	if result := updateAction(t, c, "updateApply", v.Nonce); !result.Restart || result.Error != "" {
+		t.Fatal(result)
+	}
+}
+
 func TestUpdatesApplyRechecksReleaseAndLocksSession(t *testing.T) {
 	for _, mode := range []string{"changed", "cancel", "manual", "success", "integrity"} {
 		t.Run(mode, func(t *testing.T) {

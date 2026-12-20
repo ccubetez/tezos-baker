@@ -29,7 +29,12 @@ def check(proc, session):
         conn.close()
     if state["Config"]["Wizard"] != "welcome" or state["LanguageRequired"] is not True:
         raise SystemExit("Expected the first-run language picker")
-    if state["Phase"] != "idle" or state["Baker"] != "off":
+    version = json.loads((Path(__file__).resolve().parents[1] / "package.json").read_text())["version"]
+    if state["Updates"]["Current"] != version or state["Updates"]["Previews"]:
+        raise SystemExit("Wrong embedded application version or default update channel")
+    if state["NetworkName"] != "shadownet" or state["Ledger"]["Selected"]:
+        raise SystemExit("Expected Shadownet without an assigned hardware signer")
+    if state["Phase"] != "idle" or any(state[key] != "off" for key in ("Baker", "DAL", "ManagedSigner")):
         raise SystemExit("Expected an idle controller")
 
 

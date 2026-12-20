@@ -2,7 +2,7 @@
 
 [English](README.en.md) · **Español** · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**[Descargar la versión de prueba 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2)**
+**[Descargar Tezos Baker 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2)**
 
 [macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_arm64.deb) · [Sumas de comprobación SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt)
 
@@ -10,9 +10,11 @@
 
 La aplicación ejecuta Octez en tu equipo. El asistente revisa lo que ya tienes configurado, te indica el siguiente paso y te avisa cuando hay que esperar una confirmación de la red.
 
+Esta guía cubre **Tezos Baker 1.0.0**. Los enlaces de arriba indican qué versión vas a descargar. Si usas una anterior, consulta la versión mínima indicada para cada función.
+
 ![Pantalla de inicio con las opciones de configurar un baker local o supervisar uno en marcha](screenshots/welcome-es.png)
 
-> **Empieza en Shadownet.** Es la red de pruebas que viene seleccionada por defecto. La compatibilidad con Mainnet es experimental. En Mainnet se usan XTZ reales. El proceso completo aún no se ha probado con fondos reales.
+> **Empieza en Shadownet**, la red de pruebas predeterminada. **La compatibilidad con Mainnet y Ledger es experimental.** En Mainnet se usan XTZ reales. Aún no hemos probado el proceso completo con fondos reales ni verificado la firma con un Ledger físico.
 
 ## Instala la aplicación
 
@@ -184,9 +186,9 @@ Deja **Supervisión** activada para recibir avisos automáticos. El token y el I
 
 **Desde la versión 0.2.6**, abre **Actualizaciones** en el menú lateral. Cada red tiene sus propios ajustes. Ambas comparten la misma aplicación.
 
-1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
+1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Para recibir solo versiones estables, deja desactivada la opción de incluir versiones de prueba. Puedes activar las descargas en segundo plano por separado.
 2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
-3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.3 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 1.0.0 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
 
 La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 

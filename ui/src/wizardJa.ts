@@ -27,7 +27,7 @@ export const ja: WizardText = {
   watchTitle: "モニタリング専用",
   watchText:
     "現在のベーカーは稼働させたままにしてください。このプロファイルではローカルノードのデータの読み取りのみを行います。自動移行には対応していません。",
-  risk: "Mainnet では実際の XTZ を使用します。これは試験版です。まずは Shadownet で設定をお試しください。",
+  risk: "Mainnet への対応は試験段階です。実際の XTZ を使うため、まず Shadownet で設定を確認してください。",
   install: "パソコンの準備",
   installText:
     "ダウンロード内容とディスクの空き容量を確認してください。Tezos Baker はこのパソコンで動作します。",

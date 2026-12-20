@@ -2,7 +2,7 @@
 
 **English** · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**[Download the 0.3.2 test build](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2)**
+**[Download Tezos Baker 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2)**
 
 [macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_arm64.deb) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt)
 
@@ -10,9 +10,11 @@
 
 The app runs Octez, the Tezos software, on your computer. The setup wizard checks your existing configuration, shows you what to do next and tells you when to wait for the network.
 
+This guide covers **Tezos Baker 1.0.0**. The links above show which release you’ll download. If you have an older version, check the minimum version listed for each feature.
+
 ![Choose between setting up a local baker and monitoring an existing one](screenshots/welcome-en.png)
 
-> **Start with Shadownet.** This is the default test network. Mainnet support is experimental. Mainnet uses real XTZ. This build has not been tested end to end with real funds.
+> **Start with Shadownet**, the default test network. **Mainnet and Ledger support are experimental.** Mainnet uses real XTZ. We have not tested the full workflow with real funds or verified signing on a physical Ledger.
 
 ## Install the app
 
@@ -189,9 +191,9 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 **From 0.2.6**, open **Updates** in the sidebar. Each network profile has its own settings. The app itself is shared across profiles.
 
-1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
+1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Leave **Include preview releases** off to receive stable releases only. You can enable background downloads separately.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.3 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–1.0.0 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 

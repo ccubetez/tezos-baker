@@ -27,7 +27,7 @@ export const en = {
   watchTitle: "Monitoring only",
   watchText:
     "Keep your current baker running. This profile only reads data from your local node. Automatic migration is not available.",
-  risk: "Mainnet uses real XTZ. This build is experimental. Test the setup on Shadownet first.",
+  risk: "Mainnet support is experimental and uses real XTZ. Test your setup on Shadownet first.",
   install: "Prepare this computer",
   installText: "Review the download and disk space. Tezos Baker runs locally.",
   installNode: "Install Octez",
@@ -157,7 +157,7 @@ export const ru: WizardText = {
   watchTitle: "Только наблюдение",
   watchText:
     "Оставьте текущий бейкер включённым. В этом профиле мы только читаем данные локального узла. Автоматический перенос пока недоступен.",
-  risk: "В Mainnet используются реальные XTZ. Сборка экспериментальная. Сначала проверьте настройку в Shadownet.",
+  risk: "Поддержка Mainnet экспериментальная. В этой сети используются реальные XTZ. Сначала проверьте настройку в Shadownet.",
   install: "Подготовьте компьютер",
   installText:
     "Проверьте размер загрузки и свободное место. Узел будет работать на вашем компьютере.",

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "release"
@@ -14,6 +15,9 @@ BASE = f"https://github.com/{REPO}"
 LANGUAGES = {"en": "English", "es": "Español", "fr": "Français", "ja": "日本語", "ru": "Русский"}
 NUMBER = r"(?:0|[1-9][0-9]*)"
 VERSION = rf"{NUMBER}\.{NUMBER}\.{NUMBER}"
+# Стабильный канал выбираем для конкретного тега при ревью релиза.
+# Следующая сборка по умолчанию остаётся предварительной.
+STABLE_TAGS = frozenset({"v1.0.0"})
 
 
 def require(condition, message):
@@ -83,6 +87,45 @@ def notes(version):
     guides = " · ".join(f"[{label}]({BASE}/blob/main/docs/README.{lang}.md)"
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
+    if version == "1.0.0":
+        return f"""# Tezos Baker 1.0.0
+
+{guides}
+
+Run a Tezos validator on your own Mac or Linux computer, even if you have never written code. This is the first stable desktop release of the independent Tezos Baker project.
+
+## Get started
+
+1. Choose your language and start on **Shadownet**, the default test network. You can try the node without a wallet.
+2. Select **Set up a local baker**. The guide checks your computer, installs Octez and tracks synchronization. To watch a baker you already operate, select **I already run a baker** and enter its public address.
+3. Use a separate test account in Temple to confirm account operations. Before starting, make sure no other baker can sign for this delegate. Once the consensus key is active, one launch starts the required services.
+
+## What is included
+
+- Check node progress, upcoming duties, missed attestations and disk usage. Review local diagnostics and recovery options.
+- Explore reward history and delegators, prepare payouts and review protocol votes. Wallet actions require your confirmation.
+- Choose English, Spanish, French, Japanese or Russian. Use the simple dashboard for daily checks and the advanced view for service details.
+
+## Upgrade from 0.3.2 or the 0.3.3 test build
+
+Open **Updates → Check now**. Stable updates work with **Include preview releases** turned off. Stop the baker, signer, DAL and node before installing. Keep your existing data folder and signing history. After restarting, check the selected network, delegate and active consensus key before resuming.
+
+## Downloads
+
+| Platform | File under Assets |
+| --- | --- |
+| macOS 14 or later, Apple Silicon and Intel | `{mac}` or `{alt}` |
+| Debian or Ubuntu, x86-64 | `{x86}` |
+| Debian or Ubuntu, ARM64 | `{arm}` |
+
+Check the download against `{sums}`. The macOS application has no Apple Developer ID signature or notarization. Gatekeeper may block it.
+
+## Experimental features
+
+**Mainnet uses real XTZ.** End-to-end operation with real funds has not been verified. Start on Shadownet. Never enter a wallet recovery phrase or private key in Tezos Baker.
+
+**Ledger over USB** is new since the 0.3.2 public release. The app uses a separate Ed25519 consensus key with Tezos Baking. Testing used a simulated device. Signing on physical hardware is unverified. If USB disconnects, signing stops and you must reconnect and restart manually. Keep the existing software signer selected if you do not have a Ledger.
+"""
     highlights = ""
     if version == "0.3.3":
         highlights = """
@@ -160,7 +203,8 @@ To upgrade, stop and quit the previous version and keep your data folder.
 
 
 def verify_upload(release, tag):
-    require(release["tag_name"] == tag and release["prerelease"], "Unexpected release or label")
+    require(release["tag_name"] == tag and release["prerelease"] is (tag not in STABLE_TAGS),
+            "Unexpected release or label")
     assets = release["assets"]
     expected = {p.name: "sha256:" + hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.iterdir()}
     require(len(assets) == len(expected) and {a["name"] for a in assets} == expected.keys() and all(
@@ -169,8 +213,23 @@ def verify_upload(release, tag):
         for a in assets), "Published files do not match the tested packages")
 
 
+def confirm_latest(public):
+    # При задержке обновления Latest повторяем только чтение данных.
+    for delay in (0, 1, 2, 4):
+        if delay:
+            time.sleep(delay)
+        try:
+            latest = json.loads(command("gh", "api", f"repos/{REPO}/releases/latest"))
+        except subprocess.CalledProcessError:
+            continue
+        if latest.get("id") == public["id"] and latest.get("tag_name") == public["tag_name"]:
+            return
+    raise SystemExit("Stable release is public but GitHub Latest has not been confirmed")
+
+
 def publish(version, changes):
     tag = f"v{version}"
+    stable = tag in STABLE_TAGS
     require(os.getenv("GITHUB_REPOSITORY") == REPO and os.getenv("GITHUB_EVENT_NAME") == "push"
             and os.getenv("GITHUB_REF") == f"refs/tags/{tag}", "Publication requires a version tag push")
     sha = os.environ["GITHUB_SHA"]
@@ -201,18 +260,23 @@ def publish(version, changes):
     # Не перезаписываем опубликованные пакеты или существующие черновики.
     tags = command("gh", "api", f"repos/{REPO}/releases", "--paginate", "--jq", ".[].tag_name")
     require(tag not in tags.splitlines(), "A draft or published release already uses this tag")
-    command("gh", "release", "create", tag, "--verify-tag", "--draft", "--prerelease",
-            "--title", f"Tezos Baker {version} · macOS and Linux", "--generate-notes",
+    options = [] if stable else ["--prerelease", "--generate-notes"]
+    command("gh", "release", "create", tag, "--verify-tag", "--draft", *options,
+            "--title", f"Tezos Baker {version} · macOS and Linux",
             "--notes", notes(version), *(OUT / name for name in packages(version)))
     api = command("gh", "release", "view", tag, "--json", "apiUrl", "--jq", ".apiUrl")
     draft = json.loads(command("gh", "api", api))
     require(draft["draft"], "Expected an unpublished draft")
     verify_upload(draft, tag)
     check_refs()
-    command("gh", "api", "--method", "PATCH", api, "-F", "draft=false", "-F", "prerelease=true")
+    # GitHub ожидает логические значения для draft и prerelease, строку для make_latest.
+    flags = ["-F", "prerelease=false", "-f", "make_latest=true"] if stable else ["-F", "prerelease=true"]
+    command("gh", "api", "--method", "PATCH", api, "-F", "draft=false", *flags)
     public = json.loads(command("gh", "api", f"repos/{REPO}/releases/tags/{tag}"))
     require(not public["draft"] and public["id"] == draft["id"], "Release is not public")
     verify_upload(public, tag)
+    if stable:
+        confirm_latest(public)
     command("git", "push", "origin", "HEAD:refs/heads/main")
     print(public["html_url"])
 

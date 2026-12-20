@@ -373,6 +373,9 @@ export function Updates({ s, busy, send, go }: Props) {
           from={u.Current}
           to={u.Latest}
         >
+          {u.Current === "1.0.0" && !offerApp && !u.Restart && (
+            <p>{l("firstStable")}</p>
+          )}
           <p>
             {u.Preview && u.Latest && (
               <b className="up-preview">{l("preview")} · </b>

@@ -90,16 +90,27 @@ func TestBundleRejectsInvalid(t *testing.T) {
 }
 
 func TestBundleStagingAndBackup(t *testing.T) {
+	for _, tc := range []struct{ from, to string }{
+		{"0.2.6", "0.2.7"}, {"0.3.2", "1.0.0"}, {"0.3.3", "1.0.0"},
+	} {
+		t.Run(tc.from+"-to-"+tc.to, func(t *testing.T) {
+			testBundleStagingAndBackup(t, tc.from, tc.to)
+		})
+	}
+}
+
+func testBundleStagingAndBackup(t *testing.T, from, to string) {
+	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	exe := filepath.Join(root, bundleBinary)
-	if err := unpackBundle(t.Context(), root, testBundle(t, "0.2.6", ""), "0.2.6"); err != nil {
+	if err := unpackBundle(t.Context(), root, testBundle(t, from, ""), from); err != nil {
 		t.Fatal(err)
 	}
-	next := testBundle(t, "0.2.7", "")
-	r := Release{Version: "0.2.7"}
+	next := testBundle(t, to, "")
+	r := Release{Version: to}
 	quarantine := map[string]bool{}
 	mark := func(path string) error { quarantine[path] = true; return nil }
 	fail := func(from, to string) error { return os.ErrPermission }
@@ -133,7 +144,7 @@ func TestBundleStagingAndBackup(t *testing.T) {
 	if err := applyBundle(t.Context(), exe, []string{root}, next, r, mark, exchange); err != nil {
 		t.Fatal(err)
 	}
-	for parent, want := range map[string]string{root: "0.2.7", saved: "0.2.6"} {
+	for parent, want := range map[string]string{root: to, saved: from} {
 		info, err := os.ReadFile(filepath.Join(parent, bundlePlist))
 		if err != nil || bundleVersion(info) != want {
 			t.Fatal(want, err)

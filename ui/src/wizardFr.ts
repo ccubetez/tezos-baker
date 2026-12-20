@@ -28,7 +28,7 @@ export const fr: WizardText = {
   watchTitle: "Suivi uniquement",
   watchText:
     "Laissez votre baker actuel en service. Ce profil consulte uniquement les données de votre nœud local. La migration automatique est indisponible.",
-  risk: "Mainnet utilise des XTZ réels. Cette version est expérimentale. Testez d’abord la configuration sur Shadownet.",
+  risk: "La prise en charge de Mainnet est expérimentale. Ce réseau utilise de vrais XTZ. Testez d’abord la configuration sur Shadownet.",
   install: "Préparer cet ordinateur",
   installText:
     "Vérifiez le téléchargement et l’espace disponible. Tezos Baker fonctionne sur cet ordinateur.",

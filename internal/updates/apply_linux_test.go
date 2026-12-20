@@ -14,6 +14,13 @@ func TestVerifiedSealedDeb(t *testing.T) {
 	if _, err := os.Stat("/usr/bin/dpkg-deb"); err != nil {
 		t.Skip("requires dpkg-deb")
 	}
+	for _, version := range []string{"1.0.0", "1.2.3"} {
+		t.Run(version, func(t *testing.T) { testVerifiedSealedDeb(t, version) })
+	}
+}
+
+func testVerifiedSealedDeb(t *testing.T, version string) {
+	t.Helper()
 	pkg := t.TempDir()
 	path := filepath.Join(t.TempDir(), "test.deb")
 	put := func(name string, data []byte, mode os.FileMode) {
@@ -25,7 +32,7 @@ func TestVerifiedSealedDeb(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	control := "Package: tezos-baker\nVersion: 1.2.3\nArchitecture: " + runtime.GOARCH + "\nDescription: fixture\nMaintainer: Test <test@example.invalid>\n"
+	control := "Package: tezos-baker\nVersion: " + version + "\nArchitecture: " + runtime.GOARCH + "\nDescription: fixture\nMaintainer: Test <test@example.invalid>\n"
 	put("DEBIAN/control", []byte(control), 0644)
 	elf := make([]byte, 64)
 	copy(elf, "\x7fELF\x02\x01")
@@ -61,7 +68,7 @@ func TestVerifiedSealedDeb(t *testing.T) {
 		if err := checkDeb(t.Context(), proc, "1.2.2"); err != ErrIntegrity {
 			t.Fatal("version", err)
 		}
-		if err := checkDeb(t.Context(), proc, "1.2.3"); script && err != ErrIntegrity || !script && err != nil {
+		if err := checkDeb(t.Context(), proc, version); script && err != ErrIntegrity || !script && err != nil {
 			t.Fatal(script, err)
 		}
 	}

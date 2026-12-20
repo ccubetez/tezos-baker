@@ -11,11 +11,18 @@ const copy = {
     "アップデート",
   ],
   stable: [
-    "Стабильные версии",
-    "Stable releases",
-    "Versiones estables",
-    "Versions stables",
-    "安定版",
+    "Только стабильные версии",
+    "Stable releases only",
+    "Solo versiones estables",
+    "Versions stables uniquement",
+    "安定版のみ",
+  ],
+  firstStable: [
+    "Первая стабильная версия для компьютеров. Для первого запуска используйте локальный ключ в Shadownet. Поддержка Mainnet и Ledger экспериментальная.",
+    "First stable desktop release. Start with a local key on Shadownet. Mainnet and Ledger support are experimental.",
+    "Primera versión estable de escritorio. Empieza con una clave local en Shadownet. La compatibilidad con Mainnet y Ledger es experimental.",
+    "Première version stable pour ordinateur. Commencez avec une clé locale sur Shadownet. La prise en charge de Mainnet et de Ledger est expérimentale.",
+    "初のデスクトップ安定版です。まず Shadownet でローカルキーをお試しください。Mainnet と Ledger への対応は試験段階です。",
   ],
   previewChannel: [
     "Стабильные и тестовые версии",

@@ -2336,11 +2336,11 @@ export const messages = {
     "モニタリングモードではアドレスの確認のみを行います。ベイカーを移行するには起動ガイドを開いてください。",
   ],
   mainnetWarning: [
-    "В Mainnet используются реальные XTZ. Операции необратимы. За двойную подпись можно потерять часть стейка.",
-    "Mainnet uses real XTZ. Operations are irreversible. Double signing can cost you part of your stake.",
-    "Mainnet usa XTZ reales. Las operaciones son irreversibles. Una firma doble puede costarte parte de tus fondos en staking.",
-    "Mainnet utilise de vrais XTZ. Les opérations sont irréversibles. Une double signature peut entraîner la perte d’une partie de votre mise.",
-    "Mainnet は実際の XTZ を使用します。操作は取り消せません。二重署名によりステーキング資産の一部を失うおそれがあります。",
+    "Поддержка Mainnet экспериментальная. В этой сети используются реальные XTZ. Операции необратимы. За двойную подпись можно потерять часть стейка.",
+    "Mainnet support is experimental. Mainnet uses real XTZ. Operations are irreversible. Double signing can cost you part of your stake.",
+    "La compatibilidad con Mainnet es experimental. Esta red usa XTZ reales. Las operaciones son irreversibles. Una firma doble puede costarte parte de tus fondos en staking.",
+    "La prise en charge de Mainnet est expérimentale. Ce réseau utilise de vrais XTZ. Les opérations sont irréversibles. Une double signature peut entraîner la perte d’une partie de votre mise.",
+    "Mainnet への対応は試験段階です。実際の XTZ を使用し、操作は取り消せません。二重署名によりステーキング資産の一部を失うおそれがあります。",
   ],
   mainnetConsent: [
     "Я понимаю риски работы с реальными XTZ в Mainnet.",

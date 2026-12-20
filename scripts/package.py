@@ -3,9 +3,9 @@
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+import gzip
 import hashlib
 import io
-import json
 import os
 from pathlib import Path
 import plistlib
@@ -17,13 +17,24 @@ import tarfile
 import tempfile
 import zipfile
 
+from release import check_version
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / "assets"
 RELEASE = ROOT / "release"
-VERSION = json.loads((ROOT / "package.json").read_text())["version"]
+VERSION = check_version()
 ARCHES = ("amd64", "arm64")
 APP_NAME = "Tezos Baker"
+MAINTAINER = "ccubetez <159927332+ccubetez@users.noreply.github.com>"
+
+
+def source_epoch():
+    # 1980-01-01 UTC соответствует стандартному времени ZipInfo.
+    value = os.environ.get("SOURCE_DATE_EPOCH", "315532800")
+    if not value.isascii() or not value.isdigit() or len(value) > 10 or int(value) > 0xFFFFFFFF:
+        raise SystemExit("SOURCE_DATE_EPOCH должен содержать время Unix от 0 до 4294967295")
+    return int(value)
 
 
 def build(work, target, arch):
@@ -92,10 +103,14 @@ def macos(work, copyright_text):
 def macos_tarball(archive):
     # Резервный формат с теми же файлами приложения и правами на запуск.
     result = archive.with_suffix(".tar.gz")
-    with zipfile.ZipFile(archive) as source, tarfile.open(result, "w:gz") as dest:
+    epoch = source_epoch()
+    with zipfile.ZipFile(archive) as source, result.open("wb") as raw, \
+            gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=epoch) as gz, \
+            tarfile.open(fileobj=gz, mode="w", format=tarfile.USTAR_FORMAT) as dest:
         for entry in source.infolist():
             info = tarfile.TarInfo(entry.filename)
             info.mode = (entry.external_attr >> 16) & 0o777
+            info.mtime = epoch
             data = source.read(entry)
             info.size = len(data)
             dest.addfile(info, io.BytesIO(data))
@@ -112,7 +127,6 @@ def debian(work, arch, copyright_text):
     binary = package / "usr/bin/tezos-baker"
     binary.parent.mkdir(parents=True)
     shutil.copyfile(work / f"linux-{arch}", binary)
-    binary.chmod(0o755)
     with binary.open("rb") as f:
         header = f.read(20)
     machine = 62 if arch == "amd64" else 183
@@ -134,15 +148,23 @@ Version: {VERSION}
 Architecture: {arch}
 Section: net
 Priority: optional
-Maintainer: Tezos Baker Desktop <maintainer@tezos-baker.invalid>
+Maintainer: {MAINTAINER}
+Homepage: https://github.com/ccubetez/tezos-baker
 Depends: ca-certificates, gpg, python3, python3-gi, gir1.2-gtk-3.0, gir1.2-secret-1, gir1.2-webkit2-4.1, xdg-utils
 Recommends: systemd, libnotify-bin, gnome-keyring | org.freedesktop.secrets
 Description: Local node and baker for Tezos
  Desktop interface to configure and monitor Octez on Shadownet and Mainnet.
 """, encoding="utf-8")
+    # dpkg-deb ограничивает время сверху, поэтому явно нормализуем и
+    # более ранние метки файлов, а также права независимо от umask.
+    epoch = source_epoch()
+    for path in (package, *package.rglob("*")):
+        path.chmod(0o755 if path.is_dir() or path == binary else 0o644)
+        os.utime(path, (epoch, epoch))
     result = work / f"tezos-baker_{VERSION}_{arch}.deb"
     subprocess.run(
         ["dpkg-deb", "--root-owner-group", "-Zxz", "-z5", "--build", package, result],
+        env=dict(os.environ, SOURCE_DATE_EPOCH=str(epoch), DPKG_DEB_THREADS_MAX="1", LC_ALL="C"),
         check=True,
     )
     return result

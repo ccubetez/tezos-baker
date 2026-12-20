@@ -20,7 +20,7 @@ def check(browser, origin, state, lang):
     state.update(NetworkName=network, NetworkID=chain, Language=lang, LanguageRequired=False,
                  LocalNode=True, LocalServices=True, Fresh=False, Task="", Phase="idle",
                  Version="26.0", Baker="off", DAL="off")
-    state["Updates"] = u = dict(Current="0.2.8", Latest="", Preview=False, Size=0, Target="26.1",
+    state["Updates"] = u = dict(Current="1.0.0", Latest="", Preview=False, Size=0, Target="26.1",
                                 Installed="26.0", Octez="available", Daily=False, Download=False,
                                 Previews=False, Automatic=False, Checked=0, Task="", Done=0, Total=0,
                                 Ready=False, Restart=False, Manual=False, Updated=False, Block="",
@@ -94,6 +94,10 @@ def check(browser, origin, state, lang):
 
     expect(panel).to_be_visible()
     expect(get("app")).to_contain_text(u["Current"])
+    expect(get("app")).to_contain_text("Ledger")
+    expect(get("app")).to_contain_text("Mainnet")
+    expect(get("app")).to_contain_text("Shadownet")
+    layout("stable")
     expect(get("app")).to_contain_text("Linux" if mainnet else "macOS")
     expect(get("octez")).to_contain_text("Mainnet" if mainnet else "Shadownet")
     expect(get("octez")).to_contain_text(u["Installed"])
@@ -121,8 +125,11 @@ def check(browser, origin, state, lang):
     layout("current")
     send("check", "updateCheck")
     expect(get("progress")).to_be_visible()
-    refresh(Task="", Latest="0.3.0", Size=9 << 20, Nonce="download-2")
-    expect(get("app")).to_contain_text(u["Latest"])
+    refresh(Task="", Current="0.3.3" if mainnet else "0.3.2", Latest="1.0.0", Size=9 << 20, Nonce="download-2")
+    expect(get("app")).to_contain_text(u["Current"])
+    expect(get("app")).to_contain_text("1.0.0")
+    expect(get("previews")).not_to_be_checked()
+    expect(get("app").locator(".up-preview")).to_have_count(0)
     expect(get("fetch")).to_be_enabled()
     layout("available")
 
@@ -184,12 +191,13 @@ def check(browser, origin, state, lang):
     expect(get("confirm")).to_have_count(0)
     get("apply").click()
     expect(get("confirm")).to_be_visible()
-    refresh(Nonce="verified-5", Latest="0.3.1")
+    refresh(Nonce="verified-5", Latest="1.0.1")
     expect(get("confirm")).to_have_count(0)
     refresh(Manual=True, Error="manual")
     expect(get("apply")).to_have_count(0)
     send("reveal", "updateReveal")
-    refresh(Manual=False, Error="", Previews=True, Preview=True, Latest="0.3.0", Nonce="verified-6")
+    refresh(Manual=False, Error="", Previews=True, Preview=True, Latest="1.0.2", Nonce="verified-6")
+    expect(get("app").locator(".up-preview")).to_be_visible()
     get("apply").click()
     expect(page.get_by_role("dialog")).to_contain_text(u["Latest"])
     expect(page.get_by_role("dialog")).to_contain_text("Shadownet")
