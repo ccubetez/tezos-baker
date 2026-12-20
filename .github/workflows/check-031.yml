@@ -1,0 +1,62 @@
+name: Live update from 0.3.0 to 0.3.1
+on:
+  push:
+    branches: ['release/verify-0.3.1']
+    paths: ['.github/workflows/check-031.yml', 'scripts/*-upgrade-031.py']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    name: Test release on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Fetch and verify the original updater and tested release build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fetch_build() {
+            local id="$1" digest="$2" dest="$3"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dest.zip"
+            echo "$digest  $dest.zip" | shasum -a 256 --check
+            unzip -q "$dest.zip" -d "$dest"
+            (cd "$dest" && shasum -a 256 -c SHA256SUMS.txt)
+          }
+          fetch_build 17364575572 dd925f4a61bdce123c75b427cc553f3fe6c3b6f98b9a3b8be9f6f437fa831e99 old
+          fetch_build 17364655443 70fa1b814201e3cbd1bd85b415d3d7077b8a794e05dd1cd3cec7d33ba45ad05d new
+      - name: Check published files against the CI artifact
+        if: matrix.os == 'ubuntu-24.04'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir published
+          for p in new/*; do
+            name="$(basename "$p")"
+            curl --fail --location --silent --show-error --proto '=https' --retry 3 --max-time 60 \
+              "https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/$name" -o "published/$name"
+            cmp "$p" "published/$name"
+          done
+          (cd published && sha256sum --check SHA256SUMS.txt)
+      - name: Install original 0.3.0 on disposable Ubuntu runner
+        if: runner.os == 'Linux'
+        run: |
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends "./old/tezos-baker_0.3.0_$(dpkg --print-architecture).deb"
+      - name: Upgrade the installed app on macOS
+        if: runner.os == 'macOS'
+        run: python3 -u scripts/mac-upgrade-031.py old new
+      - name: Check discovery, automatic download, confirmation and migration on Linux
+        if: runner.os == 'Linux'
+        run: python3 -u scripts/linux-upgrade-031.py old new
