@@ -4,9 +4,9 @@
 
 **Run your own Tezos validator on macOS or Linux.** Tezos Baker is a desktop app for people who want to participate in the Tezos network, even if they’ve never written code.
 
-[![Download Tezos Baker 0.3.2 for macOS 14+ (Apple Silicon + Intel · ZIP)](docs/buttons/macos.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.zip) [![Download Tezos Baker 0.3.2 for Linux x86-64 (Debian / Ubuntu · DEB)](docs/buttons/linux-amd64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_amd64.deb) [![Download Tezos Baker 0.3.2 for Linux ARM64 (Debian / Ubuntu · DEB)](docs/buttons/linux-arm64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_arm64.deb)
+[![Download Tezos Baker 1.0.0 for macOS 14+ (Apple Silicon + Intel · ZIP)](docs/buttons/macos.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/Tezos-Baker-1.0.0-macOS.zip) [![Download Tezos Baker 1.0.0 for Linux x86-64 (Debian / Ubuntu · DEB)](docs/buttons/linux-amd64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/tezos-baker_1.0.0_amd64.deb) [![Download Tezos Baker 1.0.0 for Linux ARM64 (Debian / Ubuntu · DEB)](docs/buttons/linux-arm64.svg)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/tezos-baker_1.0.0_arm64.deb)
 
-[Release 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt) · [Installation](docs/README.en.md#install-the-app)
+[Release 1.0.0](https://github.com/ccubetez/tezos-baker/releases/tag/v1.0.0) · [SHA-256 checksums](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/SHA256SUMS.txt) · [Installation](docs/README.en.md#install-the-app)
 
 This guide covers **Tezos Baker 1.0.0**. The download links show the published version. Check the version next to each feature if you’re using an earlier build.
 

@@ -2,9 +2,9 @@
 
 [Краткая инструкция](README.ru.md) · [English quick start](README.en.md) · [Обзор проекта](../README.md)
 
-**[Скачать Tezos Baker 0.3.2](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.2)**
+**[Скачать Tezos Baker 1.0.0](https://github.com/ccubetez/tezos-baker/releases/tag/v1.0.0)**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/tezos-baker_0.3.2_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/Tezos-Baker-1.0.0-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/tezos-baker_1.0.0_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/tezos-baker_1.0.0_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/SHA256SUMS.txt)
 
 Приложение для macOS и Linux запускает узел Tezos, DAL, подписант и бейкер на вашем компьютере. Для знакомства достаточно установить узел и дождаться синхронизации. Кошелёк на этом этапе не нужен.
 
@@ -16,7 +16,7 @@
 
 По ссылкам вверху страницы скачайте [пакет для своей системы](PLATFORMS.md) и проверьте его контрольную сумму SHA-256. В архиве GitHub **Code → Download ZIP** находятся [исходники для самостоятельной сборки](#сборка-из-исходников).
 
-Для Debian и Ubuntu доступны пакеты amd64 и arm64. Архив ZIP для macOS 14 и новее подходит для Apple Silicon и Intel. Также доступен [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.2/Tezos-Baker-0.3.2-macOS.tar.gz). У сборки для Mac нет подписи Developer ID и нотариализации Apple. Сверьте происхождение архива. Сохраните системную защиту включённой.
+Для Debian и Ubuntu доступны пакеты amd64 и arm64. Архив ZIP для macOS 14 и новее подходит для Apple Silicon и Intel. Также доступен [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v1.0.0/Tezos-Baker-1.0.0-macOS.tar.gz). У сборки для Mac нет подписи Developer ID и нотариализации Apple. Сверьте происхождение архива. Сохраните системную защиту включённой.
 
 **При переходе с версии до 0.2.6** установите новую сборку вручную. В прежней версии выберите **«Остановить и выйти»**. На Mac замените приложение в «Программах», на Linux обновите пакет. Оставьте прежний путь приложения, если включён запуск при входе. При следующем открытии проверьте номер установленной версии. Сохраните папку профиля, совместимую базу и ранее созданный ключ. Повторно назначать уже активный или ожидающий назначения ключ не нужно. Начиная с 0.2.6 используйте [раздел «Обновления»](#обновления-tezos-baker-и-octez).
 
