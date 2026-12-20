@@ -1,0 +1,39 @@
+name: Verify Octez Signer for Tezos Baker 1.0.0
+'on':
+  push:
+    branches:
+    - release/verify-1.0.0
+    paths:
+    - .github/workflows/verify-signer-100.yml
+permissions:
+  contents: read
+jobs:
+  signer:
+    if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+        ref: 8ecf913fb213ff2b9a6861fb11bd82e9ea2c5cdd
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+      with:
+        go-version-file: go.mod
+        cache: false
+    - name: Check the private socket with the pinned Octez Signer
+      run: |
+        cd "$(mktemp -d "$RUNNER_TEMP/signer.XXXXXXXX")"
+        export OCTEZ_SIGNER_BIN="$PWD/octez-signer"
+        curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+          --max-time 120 --retry 2 -o octez-signer \
+          https://octez.tezos.com/releases/octez-v26.1/binaries/x86_64/octez-signer
+        echo '243a4421dad1998e38c573b7f48318d091da6c67befc285a1f1a064cad168ace  octez-signer' | sha256sum --check
+        chmod 700 octez-signer
+        cd "$GITHUB_WORKSPACE"
+        go test -buildvcs=false -count=1 -run '^TestLiveVerifiedSigner$' ./internal/install
+        go test -buildvcs=false -count=1 -v -run '^TestLedgerOctezSigner$' ./internal/services | tee "$RUNNER_TEMP/signer.log"
+        grep -F -- '--- PASS: TestLedgerOctezSigner/PublicSocket ' "$RUNNER_TEMP/signer.log"
