@@ -1,0 +1,107 @@
+name: Live stable updates from 0.3.2 and 0.3.3 to 1.0.0
+on:
+  push:
+    branches: ['release/verify-1.0.0']
+    paths:
+      - '.github/workflows/check-100.yml'
+      - 'scripts/upgrade_100.py'
+      - 'scripts/mac-upgrade-100.py'
+      - 'scripts/linux-upgrade-100.py'
+
+permissions:
+  contents: read
+
+env:
+  SOURCE_033: '3428235e97dc06c5f4fd2f142b4e89d0aaf2887c'
+
+jobs:
+  source:
+    name: Build unpublished 0.3.3 at its exact commit
+    if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.SOURCE_033 }}
+          persist-credentials: false
+      - name: Require 0.3.3 and a clean source tree
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          test "$(git rev-parse HEAD)" = "$SOURCE_033"
+          test "$(git rev-parse HEAD^{tree})" = 02fab1f1f798ff679c89bc8987879e42da93758a
+          test -z "$(git status --porcelain)"
+          python3 scripts/release.py --tag v0.3.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and verify 0.3.3 with its original packaging scripts
+        run: |
+          set -euo pipefail
+          npm ci --no-fund --no-audit
+          npm run build
+          go mod verify
+          python3 scripts/package.py
+          git diff --exit-code HEAD
+          python3 scripts/verify-release.py
+          (cd release && sha256sum --check SHA256SUMS.txt)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: source-033-${{ github.run_id }}
+          path: release/
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 1
+
+  verify:
+    name: Stable upgrade from ${{ matrix.old }} on ${{ matrix.os }}
+    needs: source
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        old: ['0.3.2', '0.3.3']
+        os: [macos-15, macos-15-intel, ubuntu-24.04, ubuntu-24.04-arm]
+    env:
+      OLD: ${{ matrix.old }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read public checksum history on main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          path: published-main
+          sparse-checkout-cone-mode: false
+          sparse-checkout: docs/SHA256SUMS.txt
+          persist-credentials: false
+      - name: Fetch the verified build from the current workflow run
+        if: matrix.old == '0.3.3'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: source-033-${{ github.run_id }}
+          path: old
+      - name: Fetch public packages and compare checksums with main
+        run: python3 -u scripts/upgrade_100.py
+      - name: Install original package on disposable Ubuntu runner
+        if: runner.os == 'Linux'
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo -n apt-get update -qq
+          sudo -n apt-get install -y --no-install-recommends "./old/tezos-baker_${OLD}_$(dpkg --print-architecture).deb"
+      - name: Verify native replacement, quarantine, backup and restart
+        if: runner.os == 'macOS'
+        run: python3 -u scripts/mac-upgrade-100.py
+      - name: Verify confirmed upgrade, installed Debian files and restart
+        if: runner.os == 'Linux'
+        run: python3 -u scripts/linux-upgrade-100.py
