@@ -2,9 +2,9 @@
 
 [English](README.en.md) · **Español** · [Français](README.fr.md) · [日本語](README.ja.md) · [Русский](README.ru.md)
 
-**[Descargar la versión de prueba 0.2.8](https://github.com/ccubetez/tezos-baker/releases/tag/v0.2.8)**
+**[Descargar la versión de prueba 0.3.1](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.1)**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/Tezos-Baker-0.2.8-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/tezos-baker_0.2.8_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/tezos-baker_0.2.8_arm64.deb) · [Sumas de comprobación SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/Tezos-Baker-0.3.1-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/tezos-baker_0.3.1_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/tezos-baker_0.3.1_arm64.deb) · [Sumas de comprobación SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/SHA256SUMS.txt)
 
 **Tezos Baker te guía paso a paso para poner en marcha tu propio validador de Tezos en macOS o Linux, aunque no sepas programar.** En Tezos, un validador se llama *baker*. Comprueba los bloques y, cuando la red lo selecciona, confirma su validez o propone un bloque nuevo.
 
@@ -20,9 +20,9 @@ Descarga el paquete para tu equipo desde los enlaces de arriba y comprueba su su
 
 | Sistema | Paquete | Instalación |
 | --- | --- | --- |
-| macOS 14 o posterior, con Apple Silicon o Intel | `Tezos-Baker-0.2.8-macOS.zip` o [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/Tezos-Baker-0.2.8-macOS.tar.gz) | Descomprime el archivo y mueve Tezos Baker a Aplicaciones. Esta versión carece de firma Developer ID y de certificación notarial de Apple. |
-| Debian o Ubuntu, x86-64 | `tezos-baker_0.2.8_amd64.deb` | Ábrelo con el instalador de paquetes del sistema. |
-| Debian o Ubuntu, ARM64 | `tezos-baker_0.2.8_arm64.deb` | Ábrelo con el instalador de paquetes del sistema. |
+| macOS 14 o posterior, con Apple Silicon o Intel | `Tezos-Baker-0.3.1-macOS.zip` o [.tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/Tezos-Baker-0.3.1-macOS.tar.gz) | Descomprime el archivo y mueve Tezos Baker a Aplicaciones. Esta versión carece de firma Developer ID y de certificación notarial de Apple. |
+| Debian o Ubuntu, x86-64 | `tezos-baker_0.3.1_amd64.deb` | Ábrelo con el instalador de paquetes del sistema. |
+| Debian o Ubuntu, ARM64 | `tezos-baker_0.3.1_arm64.deb` | Ábrelo con el instalador de paquetes del sistema. |
 
 Para una actualización manual, pulsa **Detener y salir** en la versión anterior y conserva la carpeta de datos. Desde la versión 0.2.6 también puedes usar [Actualizaciones](#actualizaciones).
 

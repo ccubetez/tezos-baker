@@ -2,9 +2,9 @@
 
 [English](README.en.md) · [Español](README.es.md) · [Français](README.fr.md) · [日本語](README.ja.md) · **Русский**
 
-**[Скачать тестовую версию 0.2.8](https://github.com/ccubetez/tezos-baker/releases/tag/v0.2.8)**
+**[Скачать тестовую версию 0.3.1](https://github.com/ccubetez/tezos-baker/releases/tag/v0.3.1)**
 
-[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/Tezos-Baker-0.2.8-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/tezos-baker_0.2.8_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/tezos-baker_0.2.8_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/SHA256SUMS.txt)
+[macOS (.zip)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/Tezos-Baker-0.3.1-macOS.zip) · [Linux x86-64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/tezos-baker_0.3.1_amd64.deb) · [Linux ARM64 (.deb)](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/tezos-baker_0.3.1_arm64.deb) · [Контрольные суммы SHA-256](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/SHA256SUMS.txt)
 
 **Tezos Baker поможет вам запустить собственного валидатора в сети Tezos на домашнем компьютере, даже если вы никогда не программировали.** В Tezos такого валидатора называют *бейкером*. Он проверяет блоки и, когда сеть назначает ему задание, подтверждает их или предлагает новый блок.
 
@@ -18,7 +18,7 @@
 
 Вверху страницы выберите пакет для своего компьютера. Если сомневаетесь, откройте [инструкцию по установке](PLATFORMS.md). Перед установкой проверьте источник и контрольную сумму SHA-256. В архиве GitHub **Code → Download ZIP** находятся [исходники для самостоятельной сборки](GUIDE.ru.md#сборка-из-исходников).
 
-Для macOS 14 и новее доступен универсальный ZIP для Apple Silicon и Intel, а также [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.2.8/Tezos-Baker-0.2.8-macOS.tar.gz). Сборка для Mac без подписи Developer ID и нотариализации Apple. Для Debian и Ubuntu выберите пакет под архитектуру своего компьютера.
+Для macOS 14 и новее доступен универсальный ZIP для Apple Silicon и Intel, а также [архив .tar.gz](https://github.com/ccubetez/tezos-baker/releases/download/v0.3.1/Tezos-Baker-0.3.1-macOS.tar.gz). Сборка для Mac без подписи Developer ID и нотариализации Apple. Для Debian и Ubuntu выберите пакет под архитектуру своего компьютера.
 
 **При первом запуске** выберите язык, затем режим настройки. Убедитесь, что справа вверху указана сеть Shadownet. Позже язык можно сменить на верхней панели.
 
