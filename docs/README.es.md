@@ -99,6 +99,14 @@ Para cada ciclo, la aplicación divide las recompensas del stake propio entre el
 
 Pulsa **Exportar CSV** para guardar el período elegido. El archivo incluye la red, la dirección pública del baker, las horas de cierre en UTC y los importes en mutez (1 XTZ = 1 000 000 de mutez).
 
+## Delegadores y stakers
+
+**Desde la versión 0.3.0**, abre **Delegadores**. Pulsa **Cargar participantes** para permitir que la aplicación envíe a TzKT la dirección pública de tu baker para esta red. Este permiso es independiente de los permisos para ingresos y pagos. Con la aplicación abierta y el nodo sincronizado, la lista se actualiza cada 15 minutos.
+
+Elige 7, 30 o 60 días. El historial comienza con la primera consulta guardada en este equipo. Una dirección puede figurar como delegador y como staker, pero solo cuenta una vez en el total. Selecciona una dirección para ver sus saldos y los pagos registrados en este equipo. El importe pendiente puede incluir fondos ya reservados para un pago.
+
+**CSV** exporta todos los participantes actuales y anteriores del historial local, aunque hayas filtrado la tabla. Para revisar una transferencia, abre **Pagos**. Consultar la lista y exportar el archivo no requiere firma.
+
 ## Staking externo y comisiones
 
 **Desde la versión 0.2.3**, abre **Baker → Staking externo** cuando el nodo esté sincronizado. Este paso es opcional en el asistente. Los nuevos bakers pueden dejar desactivado el staking externo. Desactivarlo después no impide la delegación ni devuelve los fondos que otras personas ya hayan puesto en staking.
@@ -146,7 +154,7 @@ Deja **Supervisión** activada para recibir avisos automáticos. El token y el I
 
 1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
 2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
-3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.2.8 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.0 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
 
 La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 

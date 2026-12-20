@@ -48,6 +48,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Delegators?: import("./delegatorTypes").DirectoryStatus;
   Diagnostics?: import("./diagnosticTypes").DiagnosticState;
   Updates?: import("./updateTypes").UpdateState;
   Watchdog?: import("./watchdogTypes").WatchdogState;
@@ -245,4 +246,17 @@ export async function request(
   const d = await r.json();
   if (!r.ok) throw Error(d.error || "Команда недоступна");
   return d;
+}
+export async function requestDelegators(
+  signal: AbortSignal,
+): Promise<import("./delegatorTypes").Directory | null> {
+  const response = await fetch("/api/delegators", {
+    cache: "no-store",
+    redirect: "error",
+    credentials: "omit",
+    signal,
+    headers: { Authorization: "Bearer " + key },
+  });
+  if (!response.ok) throw Error("delegators");
+  return response.json();
 }

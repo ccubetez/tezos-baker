@@ -1,0 +1,74 @@
+.dg-intro .heroBody {
+  padding-block: clamp(24px, 3vw, 46px);
+}
+.dg-intro .hero p {
+  margin: 12px 0 18px;
+  font-size: 15px;
+  max-width: 62ch;
+}
+.dg-intro > p {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.dg-intro .dg-address {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  letter-spacing: 0;
+  margin-bottom: 18px;
+}
+.dg-intro button {
+  white-space: normal;
+}
+.delegators .dg-state,
+.delegators .dg-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  line-height: 1.55;
+}
+.delegators .dg-state {
+  padding: 14px 18px;
+  border-radius: 12px;
+  color: var(--sub);
+  background: var(--bluebg);
+}
+.delegators .dg-warning {
+  color: var(--red);
+  background: var(--warn);
+}
+.delegators .dg-saved {
+  color: var(--ok);
+  background: var(--green);
+}
+.delegators .dg-source {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.delegators .dg-source small {
+  flex: 1 1 245px;
+  padding-right: 10px;
+}
+.delegators .dg-source button {
+  font-size: 13px;
+  white-space: normal;
+  padding: 7px 10px;
+}
+.delegators .dg-source .dg-disable {
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+.delegators .dg-source .dg-disable:hover {
+  color: var(--ink);
+  background: var(--tag);
+}
+.delegators .dg-source svg {
+  width: 15px;
+  height: 15px;
+}
+@container (max-width: 590px) {
+  .delegators .dg-source small {
+    flex-basis: 100%;
+  }
+}

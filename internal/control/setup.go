@@ -57,6 +57,9 @@ func loadConfig(home, name string) (Config, error) {
 	if !cfg.Watchdog || cfg.WatchOnly {
 		cfg.Recovery = false
 	}
+	if cfg.Network != name || cfg.ParticipantsAddress != cfg.Address {
+		cfg.ParticipantsAddress = ""
+	}
 	if !cfg.Payments.valid(cfg) {
 		cfg.Payments = payoutProfile{}
 	}
@@ -83,6 +86,7 @@ func (c *Controller) SwitchProfile(persist func() error) error {
 	}
 	c.clearWalletLocked()
 	c.stopAlertsLocked()
+	c.clearParticipantsLocked()
 	c.switching = true
 	return nil
 }

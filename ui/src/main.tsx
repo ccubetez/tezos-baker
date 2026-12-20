@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import {
   Bell,
+  Users,
   HandCoins,
   ChartNoAxesCombined,
   Activity,
@@ -81,6 +82,8 @@ import {
 } from "./Diagnostics";
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
+import { Delegators } from "./Delegators";
+import { delegatorLabels } from "./delegatorLocales";
 import { Earnings } from "./Earnings";
 import { earningsLabels } from "./earningsLocales";
 import { PayoutFee } from "./BakerFees";
@@ -154,6 +157,7 @@ const icons = [
   ArrowDownToLine,
   Stethoscope,
   ChartNoAxesCombined,
+  Users,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -546,6 +550,7 @@ function App() {
     updateTitle(lang),
     diagnosticTitle(lang),
     earningsLabels(lang)("title"),
+    delegatorLabels(lang).title,
   ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
@@ -605,8 +610,14 @@ function App() {
       document.removeEventListener("visibilitychange", refreshVisible);
     };
   }, [quit, switching, showPayouts]);
+  const policyRequested = useRef(false);
   useEffect(() => {
     document.querySelector("main")?.scrollTo(0, 0);
+    if (page === 2 && policyRequested.current)
+      document
+        .querySelector("main .stakingPolicy")
+        ?.scrollIntoView({ block: "start" });
+    policyRequested.current = false;
   }, [page, view, raw?.Config.Advanced]);
   useEffect(() => {
     setView("auto");
@@ -1814,18 +1825,22 @@ function App() {
                 <span>Tezos Baker</span>
               </div>
               <nav>
-                {titles.map((label, i) => {
+                {[0, 1, 2, 10, 9, 5, 6, 8, 7, 3, 4].map((i) => {
+                  const label = titles[i];
                   const Icon = icons[i];
                   return (
                     <button
                       key={i}
+                      data-page={i}
                       aria-current={page === i ? "page" : undefined}
                       data-testid={
-                        i === 8
-                          ? "diagnostic-nav"
-                          : i === 9
-                            ? "earnings-nav"
-                            : undefined
+                        i === 10
+                          ? "delegators-nav"
+                          : i === 8
+                            ? "diagnostic-nav"
+                            : i === 9
+                              ? "earnings-nav"
+                              : undefined
                       }
                       disabled={
                         i !== 7 &&
@@ -1910,7 +1925,19 @@ function App() {
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {page === 9 ? (
+                {page === 10 ? (
+                  <Delegators
+                    key={c.Network + ":" + c.Address}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                    editPolicy={() => {
+                      policyRequested.current = true;
+                      go(2);
+                    }}
+                  />
+                ) : page === 9 ? (
                   <Earnings
                     key={c.Network + ":" + c.Address}
                     s={s}

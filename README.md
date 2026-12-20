@@ -44,7 +44,7 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 ## Keep Tezos Baker and Octez up to date
 
-**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.2.8 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.0 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
 
 ## Find and fix a problem
 
@@ -53,6 +53,10 @@ The dashboard shows your node’s block height, network height, sync speed and d
 ## Review rewards by cycle
 
 **From 0.2.8**, open [Earnings](docs/README.en.md#earnings-and-reward-history) to review the last 7, 30 or 60 days. Select a completed cycle to see gross rewards before delegator payouts, the return on your own stake and attestation participation. You can export the period as CSV. Earnings uses the same optional TzKT access as Overview.
+
+## See who delegates and stakes
+
+**From 0.3.0**, open [Delegators](docs/README.en.md#delegators-and-stakers) to search by address, see who both delegates and stakes, and check remaining staking capacity. After you allow TzKT access for this network and baker address, the app builds a balance history on your computer. You can compare up to 60 days of observations and export a CSV. Payout details come from your local records.
 
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
 

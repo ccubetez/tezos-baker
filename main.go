@@ -85,7 +85,7 @@ func (a *app) handler() http.Handler {
 			}
 			static.ServeHTTP(w, r)
 			return
-		case "/api/state", "/api/action":
+		case "/api/state", "/api/action", "/api/delegators":
 		default:
 			w.WriteHeader(404)
 			return
@@ -95,6 +95,10 @@ func (a *app) handler() http.Handler {
 			return
 		}
 		h.Set("Content-Type", "application/json")
+		if r.URL.Path == "/api/delegators" && r.Method == "GET" {
+			json.NewEncoder(w).Encode(a.ctrl.Directory())
+			return
+		}
 		if r.URL.Path == "/api/state" && r.Method == "GET" {
 			json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1"))
 			return
@@ -123,6 +127,8 @@ func (a *app) handler() http.Handler {
 			err = a.openTempleFor(action.Value)
 		case "diagnosticExport":
 			err = a.ctrl.ExportDiagnostics(r.Context(), action.Value)
+		case "delegatorsCSV":
+			err = a.ctrl.ExportParticipants(r.Context(), action.Value)
 		case "rewardsCSV":
 			err = a.ctrl.ExportRewards(r.Context(), action.Value)
 		case "payoutCSV":

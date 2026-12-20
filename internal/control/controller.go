@@ -28,27 +28,28 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
-	Watchdog        bool          `json:",omitempty"`
-	Recovery        bool          `json:",omitempty"`
-	Telegram        telegramRef   `json:",omitzero"`
-	Payments        payoutProfile `json:",omitzero"`
-	PayoutFee       string
-	Vault           vaultRef `json:",omitzero"`
-	Network, Wizard string
-	WatchOnly       bool
-	Advanced        bool
-	RewardsAddress  string `json:",omitempty"`
-	RemindKey       string
-	RemindCycle     int64
-	Policy          string
-	Theme           string
-	FirstEvidence   string
-	Consent         bool
-	Login           bool
-	Address         string
-	Root            string
-	NodeFolder      string `json:",omitempty"`
-	Resume          bool
+	Watchdog            bool          `json:",omitempty"`
+	Recovery            bool          `json:",omitempty"`
+	Telegram            telegramRef   `json:",omitzero"`
+	Payments            payoutProfile `json:",omitzero"`
+	PayoutFee           string
+	Vault               vaultRef `json:",omitzero"`
+	Network, Wizard     string
+	WatchOnly           bool
+	Advanced            bool
+	RewardsAddress      string `json:",omitempty"`
+	ParticipantsAddress string `json:",omitempty"`
+	RemindKey           string
+	RemindCycle         int64
+	Policy              string
+	Theme               string
+	FirstEvidence       string
+	Consent             bool
+	Login               bool
+	Address             string
+	Root                string
+	NodeFolder          string `json:",omitempty"`
+	Resume              bool
 }
 type Offer struct {
 	Kind, Title, Hash string
@@ -60,6 +61,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Delegators                          DirectoryStatus
 	Diagnostics                         DiagnosticState
 	Updates                             UpdateState
 	Watchdog                            WatchdogState
@@ -97,6 +99,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	participants                 participantService
 	health                       diagnosticSession
 	updates                      updateSession
 	watch                        watchSession
@@ -196,6 +199,9 @@ func (c *Controller) Start(background bool) { c.start(background, false) }
 func (c *Controller) StartAtLogin()         { c.start(true, true) }
 func (c *Controller) start(background, login bool) {
 	c.spawn(func() { c.dashboard.history.Run(c.ctx) })
+	c.mu.Lock()
+	c.refreshParticipantsLocked()
+	c.mu.Unlock()
 	c.spawn(c.monitorPower)
 	c.spawn(c.monitorDiagnostics)
 	c.spawn(c.connection)
@@ -247,6 +253,8 @@ func (c *Controller) ReadState(withPayouts bool) State {
 	s.Unlock = c.unlockStateLocked()
 	s.Config.Vault = vaultRef{}
 	s.Config.RewardsAddress = ""
+	s.Config.ParticipantsAddress = ""
+	s.Delegators = c.participantStatusLocked(time.Now())
 	s.Dashboard = c.dashboardLocked(time.Now())
 	if s.Config.Address != "" {
 		if a, e := c.attemptLocked(); e != nil {
@@ -297,6 +305,7 @@ func (c *Controller) save(cfg Config) error {
 	if changed {
 		cfg.PayoutFee = ""
 		cfg.Payments = payoutProfile{}
+		cfg.ParticipantsAddress = ""
 		cfg.RewardsAddress = ""
 	}
 	if err := platform.Store(c.home, "config.json", cfg); err != nil {
@@ -304,6 +313,9 @@ func (c *Controller) save(cfg Config) error {
 	}
 	if changed || cfg.Payments != c.s.Config.Payments || cfg.PayoutFee != c.s.Config.PayoutFee || cfg.WatchOnly != c.s.Config.WatchOnly {
 		c.clearPayoutsLocked()
+	}
+	if changed || cfg.ParticipantsAddress != c.s.Config.ParticipantsAddress {
+		c.clearParticipantsLocked()
 	}
 	if changed || cfg.RewardsAddress != c.s.Config.RewardsAddress {
 		c.clearRewardsLocked()
@@ -526,6 +538,8 @@ func (c *Controller) Do(cmd, value string) error {
 		}
 		cfg.Advanced = value == "advanced"
 		return c.save(cfg)
+	case "delegators":
+		return c.participantCommandLocked(value)
 	case "rewards":
 		// Согласие нельзя переносить на адрес, изменённый в другом окне.
 		switch value {

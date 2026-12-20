@@ -216,6 +216,13 @@ func ChoosePayoutFolder(parent context.Context) (string, error) {
 	return chooseLocalFolder(parent, labels)
 }
 
+func ChooseParticipantsFolder(parent context.Context) (string, error) {
+	i := language.Load()
+	labels := dialogText(chain.Current(), i)
+	labels["folder"] = translation{"Выберите папку для списка участников (CSV)", "Choose a folder for the participant list (CSV)", "Elige la carpeta para la lista de participantes (CSV)", "Choisissez un dossier pour la liste des participants (CSV)", "参加者リスト（CSV）の保存先を選択"}[i] + " · " + chain.Current().Title
+	return chooseLocalFolder(parent, labels)
+}
+
 func ChooseRewardsFolder(parent context.Context) (string, error) {
 	i := language.Load()
 	labels := dialogText(chain.Current(), i)

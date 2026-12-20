@@ -88,7 +88,7 @@ def check(browser, origin, state, lang):
     expect(quick.locator(".unlockSummary")).to_have_attribute("aria-expanded", "false")
     expect(quick.locator(".quickStart")).to_be_disabled()
 
-    page.locator("aside nav button").nth(4).click()
+    page.locator('aside nav button[data-page="4"]').click()
     panel = page.locator(".unlockSettings")
     forget = panel.locator(".unlockForget")
     expect(panel.locator(".unlockLoginToggle")).to_have_count(0)

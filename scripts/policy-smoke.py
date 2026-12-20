@@ -81,7 +81,7 @@ def check(browser, origin, state, lang):
         Path(directory).mkdir(parents=True, exist_ok=True)
         overview.screenshot(path=Path(directory, f"{lang}-overview.png"), animations="disabled")
     assert not commands
-    page.locator("aside nav button").nth(2).click()
+    page.locator('aside nav button[data-page="2"]').click()
     panel = page.locator(".stakingPolicy")
     edit = panel.locator(".policyEdit")
     edge = panel.locator(".policyEdge")

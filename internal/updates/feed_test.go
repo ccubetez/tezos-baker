@@ -84,6 +84,22 @@ func TestFeedCheck(t *testing.T) {
 	}
 }
 
+func TestDelegatorsPreviewUpgrade(t *testing.T) {
+	// Пропускаем версию 0.2.9. Стабильный канал не предлагает тестовую сборку.
+	data := feedJSON(t, feedTestRecord("0.3.0", "next", true), feedTestRecord("0.2.8", "installed", true))
+	c := feedMock(t, map[string]string{feedURL: data})
+	for _, tc := range []struct {
+		current string
+		opted   bool
+		want    string
+	}{{"0.2.8", false, ""}, {"0.2.8", true, "0.3.0"}, {"0.3.0", true, ""}} {
+		got, err := feedCheck(t.Context(), c, tc.current, tc.opted)
+		if err != nil || got.Version != tc.want || got.Preview != (tc.want != "") {
+			t.Fatalf("%+v => %+v %v", tc, got, err)
+		}
+	}
+}
+
 func TestFeedRejectsBadMetadata(t *testing.T) {
 	assertFailure := func(data string) {
 		t.Helper()

@@ -48,7 +48,19 @@ class ReleaseTests(unittest.TestCase):
                     self.assertIn(feature, updates[path])
                     self.assertEqual(updates[path].count(previous), 1)
                     self.assertIn(f"/releases/tag/v{current})", updates[path])
-        self.assertIn("Earnings and reward history", release.notes("0.2.8"))
+
+    def test_delegators_release(self):
+        for version, title in [("0.2.8", "Earnings and reward history"),
+                               ("0.3.0", "Delegators and stakers")]:
+            notes = release.notes(version)
+            self.assertIn(title, notes)
+            for name in release.packages(version):
+                self.assertIn(name, notes)
+        readme = release.ROOT / "README.md"
+        changes = release.updates(release.check_version())
+        preview = changes.get(readme, readme.read_text())
+        self.assertIn("**From 0.2.8**, open [Earnings]", preview)
+        self.assertIn("**From 0.3.0**, open [Delegators]", preview)
 
     def test_only_tag_push_can_publish(self):
         with patch.dict("os.environ", {"GITHUB_EVENT_NAME": "workflow_dispatch"}), \

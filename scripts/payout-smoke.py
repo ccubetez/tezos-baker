@@ -92,7 +92,7 @@ def check(browser, origin, state, lang):
     page.route("**/*", route)
     page.goto(origin)
     expect(page.locator("html")).to_have_attribute("lang", lang)
-    page.locator("aside nav button").nth(5).click()
+    page.locator('aside nav button[data-page="5"]').click()
     panel = page.get_by_test_id("payouts")
 
     def get(name):

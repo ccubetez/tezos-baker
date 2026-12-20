@@ -20,7 +20,7 @@ def check(browser, origin, state, lang):
     state.update(NetworkName=network, NetworkID=chain, Language=lang, LanguageRequired=False,
                  LocalNode=True, LocalServices=True, Fresh=False, Task="", Phase="idle",
                  Version="26.0", Baker="off", DAL="off")
-    state["Updates"] = u = dict(Current="0.2.6", Latest="", Preview=False, Size=0, Target="26.1",
+    state["Updates"] = u = dict(Current="0.2.8", Latest="", Preview=False, Size=0, Target="26.1",
                                 Installed="26.0", Octez="available", Daily=False, Download=False,
                                 Previews=False, Automatic=False, Checked=0, Task="", Done=0, Total=0,
                                 Ready=False, Restart=False, Manual=False, Updated=False, Block="",
@@ -61,7 +61,7 @@ def check(browser, origin, state, lang):
     page.goto(origin)
     expect(page.locator("html")).to_have_attribute("lang", lang)
     expect(page.locator("html")).to_have_attribute("data-theme", theme)
-    page.locator("aside nav button").nth(7).click()
+    page.locator('aside nav button[data-page="7"]').click()
     title = page.locator("main h1").inner_text()
 
     def get(name):
@@ -121,7 +121,7 @@ def check(browser, origin, state, lang):
     layout("current")
     send("check", "updateCheck")
     expect(get("progress")).to_be_visible()
-    refresh(Task="", Latest="0.2.7", Size=9 << 20, Nonce="download-2")
+    refresh(Task="", Latest="0.3.0", Size=9 << 20, Nonce="download-2")
     expect(get("app")).to_contain_text(u["Latest"])
     expect(get("fetch")).to_be_enabled()
     layout("available")
@@ -184,14 +184,14 @@ def check(browser, origin, state, lang):
     expect(get("confirm")).to_have_count(0)
     get("apply").click()
     expect(get("confirm")).to_be_visible()
-    refresh(Nonce="verified-5", Latest="0.2.8")
+    refresh(Nonce="verified-5", Latest="0.3.1")
     expect(get("confirm")).to_have_count(0)
     refresh(Manual=True, Error="manual")
     expect(get("apply")).to_have_count(0)
     send("reveal", "updateReveal")
-    refresh(Manual=False, Error="", Previews=True, Preview=True)
+    refresh(Manual=False, Error="", Previews=True, Preview=True, Latest="0.3.0", Nonce="verified-6")
     get("apply").click()
-    expect(page.get_by_role("dialog")).to_contain_text("0.2.8")
+    expect(page.get_by_role("dialog")).to_contain_text(u["Latest"])
     expect(page.get_by_role("dialog")).to_contain_text("Shadownet")
     layout("confirmation")
     send("confirm", "updateApply", u["Nonce"])

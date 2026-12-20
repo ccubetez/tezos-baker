@@ -84,7 +84,16 @@ def notes(version):
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
     highlights = ""
-    if version == "0.2.8":
+    if version == "0.3.0":
+        highlights = """
+### Delegators and stakers
+
+- Open **Delegators** and allow TzKT to receive your baker’s public address for the selected network. This permission is optional and separate from reward history and payouts.
+- Search for an address, compare delegation and stake, and check available staking capacity. Balance history builds from local snapshots over up to 60 days.
+- Select a participant to review the payments recorded on this computer. CSV includes current and former participants, even when a filter is active.
+- Viewing the list requires no signing. Review and approve transfers separately in **Payouts** and Temple.
+"""
+    elif version == "0.2.8":
         highlights = """
 ### Earnings and reward history
 

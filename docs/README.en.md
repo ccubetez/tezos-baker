@@ -99,6 +99,16 @@ For each cycle, the app divides rewards on your own stake by your stake in that 
 
 Select **Export CSV** to save this period. The file includes the network, public baker address, cycle end times in UTC and amounts in mutez (1 XTZ = 1,000,000 mutez).
 
+## Delegators and stakers
+
+**From 0.3.0**, open **Delegators**. Select **Load participants** to allow the app to send your baker’s public address to TzKT for this network. This permission is separate from earnings and payouts. While the app is running and the node is synced, it checks for updates every 15 minutes.
+
+The list supports up to 30,000 addresses returned by TzKT, including empty accounts. Only positive balances count towards the total. Funds pending unstaking are excluded. The displayed block marks the start of the query. These observations are separate from payout calculations for completed cycles. Turning off requests leaves existing records on this computer.
+
+Choose 7, 30 or 60 days. History starts with the first successful snapshot on this computer. An address can appear in both the delegator and staker lists, but the total counts it once. Select an address to see balances and payment history. The app can only show payments recorded on this computer. The amount due may include amounts reserved for pending payments.
+
+**CSV** exports all current and former participants in the local history, even if you filtered the table. To review a transfer, open **Payouts**. Browsing the list and exporting a file require no signature.
+
 ## External staking and fees
 
 **From 0.2.3**, open **Baker → External staking** after the node syncs. External staking is optional during setup. New bakers can leave it closed. Closing it later does not block delegation or return funds already staked by others.
@@ -146,7 +156,7 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.2.8 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.0 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 
