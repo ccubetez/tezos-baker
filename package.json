@@ -1,10 +1,10 @@
 {
   "name":"tezos-baker-desktop",
-  "version":"0.3.0",
+  "version":"0.3.1",
   "scripts":{
     "build":"tsc --noEmit && node build.mjs",
     "fmt":"prettier --write ui/src ui/wallet build.mjs",
-    "test":"node --test scripts/metrics-test.mjs scripts/password-test.mjs scripts/temple-test.mjs scripts/amount-test.mjs scripts/wizard-test.mjs scripts/dashboard-chart-test.mjs scripts/earnings-test.mjs scripts/delegator-test.mjs scripts/delegator-list-test.mjs scripts/policy-test.mjs scripts/payout-test.mjs",
+    "test":"node --test scripts/metrics-test.mjs scripts/password-test.mjs scripts/temple-test.mjs scripts/amount-test.mjs scripts/wizard-test.mjs scripts/dashboard-chart-test.mjs scripts/earnings-test.mjs scripts/delegator-test.mjs scripts/delegator-list-test.mjs scripts/policy-test.mjs scripts/payout-test.mjs scripts/governance-test.mjs scripts/governance-wallet-test.mjs",
     "check":"prettier --check ui/src ui/wallet build.mjs && tsc --noEmit"
   },
   "private":true,

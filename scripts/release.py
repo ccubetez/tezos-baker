@@ -84,7 +84,16 @@ def notes(version):
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
     highlights = ""
-    if version == "0.3.0":
+    if version == "0.3.1":
+        highlights = """
+### Protocol governance
+
+- Open **Governance** to view the current period, proposals, voting power and results on the selected network. The desktop app reads these from your local node.
+- Eligible `tz1` delegates on protocol 026 can support a listed proposal or vote in exploration and promotion. You choose the response and confirm it separately in Temple. Mainnet requires an additional confirmation.
+- Try Shadownet first. Cancel if the wallet cannot display the operation details. The app records pending votes locally and never retries a submission automatically.
+- Protocol governance is independent of the baker's Liquidity Baking setting.
+"""
+    elif version == "0.3.0":
         highlights = """
 ### Delegators and stakers
 

@@ -54,11 +54,11 @@ type apiState struct {
 	LanguageRequired bool
 }
 
-func (a *app) state() apiState { return a.snapshot(false) }
-func (a *app) snapshot(payouts bool) apiState {
+func (a *app) state() apiState { return a.snapshot(false, false) }
+func (a *app) snapshot(payouts, governance bool) apiState {
 	a.settings.Lock()
 	defer a.settings.Unlock()
-	s := a.ctrl.ReadState(payouts)
+	s := a.ctrl.ReadTabs(payouts, governance)
 	return apiState{State: s, LanguageRequired: a.languageRequired && s.Config.Wizard == "welcome"}
 }
 
@@ -100,7 +100,7 @@ func (a *app) handler() http.Handler {
 			return
 		}
 		if r.URL.Path == "/api/state" && r.Method == "GET" {
-			json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1"))
+			json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1", r.Header.Get("X-Governance") == "1"))
 			return
 		}
 		if r.Method != "POST" || r.URL.Path != "/api/action" {
@@ -162,7 +162,7 @@ func (a *app) handler() http.Handler {
 			json.NewEncoder(w).Encode(map[string]string{"error": control.LocalMessage(err)})
 			return
 		}
-		json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1"))
+		json.NewEncoder(w).Encode(a.snapshot(r.Header.Get("X-Payouts") == "1", r.Header.Get("X-Governance") == "1"))
 	})
 }
 

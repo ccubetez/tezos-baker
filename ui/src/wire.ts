@@ -48,6 +48,7 @@ export type Report = {
   dal: string;
 };
 export type State = {
+  Governance?: import("./governanceTypes").GovernanceState;
   Delegators?: import("./delegatorTypes").DirectoryStatus;
   Diagnostics?: import("./diagnosticTypes").DiagnosticState;
   Updates?: import("./updateTypes").UpdateState;
@@ -228,6 +229,7 @@ export async function request(
   cmd?: string,
   value = "",
   withPayouts = false,
+  withGovernance = false,
 ): Promise<State> {
   const r = await fetch(cmd ? "/api/action" : "/api/state", {
     cache: "no-store",
@@ -237,6 +239,7 @@ export async function request(
     headers: {
       Authorization: "Bearer " + key,
       ...(withPayouts ? { "X-Payouts": "1" } : {}),
+      ...(withGovernance ? { "X-Governance": "1" } : {}),
       "Content-Type": "application/json",
     },
     body: cmd ? JSON.stringify({ Cmd: cmd, Value: value }) : undefined,

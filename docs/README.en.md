@@ -109,6 +109,17 @@ Choose 7, 30 or 60 days. History starts with the first successful snapshot on th
 
 **CSV** exports all current and former participants in the local history, even if you filtered the table. To review a transfer, open **Payouts**. Browsing the list and exporting a file require no signature.
 
+## Protocol governance
+
+**From 0.3.1**, open **Governance** after your node syncs. Check the period, estimated time left and your voting power at the start of the period. Viewing requires no wallet. The Liquidity Baking setting works separately.
+
+1. Check your network and delegate address. Signing requires an eligible active `tz1` delegate on protocol 026 and Temple for Chrome. Watch-only mode disables signing.
+2. During **Proposal**, select **Support** for an existing proposal. Review each proposal separately. During **Exploration** and **Promotion**, you can vote once per period. Choose **Yes**, **No** or **Abstain**, then **Review vote**. Abstaining counts toward quorum without affecting the yes percentage. Voting is closed during **Cooldown** and **Adoption**.
+3. Match the full protocol hash to the developers’ announcement. Check the network, delegate, period and choice. Select **Continue to Temple** and use the delegate account. Mainnet requires extra confirmation. Voting transfers no XTZ. Cancel if the request differs or you cannot verify what you are signing.
+4. Back in **Governance**, select **Refresh** and look for **Recorded on-chain**. If the result is uncertain, check the operation hash on the selected network before trying again. **Clear attempt** removes only the local record and cannot undo a vote.
+
+[Tezos voting rules](https://octez.tezos.com/docs/active/voting.html)
+
 ## External staking and fees
 
 **From 0.2.3**, open **Baker → External staking** after the node syncs. External staking is optional during setup. New bakers can leave it closed. Closing it later does not block delegation or return funds already staked by others.
@@ -156,7 +167,7 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.0 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.1 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 

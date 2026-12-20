@@ -107,6 +107,14 @@ Elige 7, 30 o 60 días. El historial comienza con la primera consulta guardada e
 
 **CSV** exporta todos los participantes actuales y anteriores del historial local, aunque hayas filtrado la tabla. Para revisar una transferencia, abre **Pagos**. Consultar la lista y exportar el archivo no requiere firma.
 
+## Votaciones sobre el protocolo
+
+**Desde la versión 0.3.1**, abre **Gobernanza** tras sincronizar el nodo. Consulta la fase, el tiempo estimado, los resultados y tu poder de voto al inicio del período sin conectar una cartera. La votación de Liquidity Baking se configura por separado.
+
+1. Apoya una propuesta ya publicada durante la fase de propuestas. En exploración y promoción puedes votar a favor, en contra o abstenerte. Durante la pausa y la adopción no hay votación.
+2. Para firmar necesitas un delegado `tz1` activo con derecho a voto en el protocolo 026. Compara el hash completo con el anuncio de los desarrolladores. Verifica la red, el delegado, el período y tu elección en la aplicación y en Temple para Chrome. Mainnet requiere una confirmación adicional. Cancela si solo ves bytes o si algún dato difiere.
+3. Vuelve a **Gobernanza** y actualiza los datos. Si el resultado es incierto, consulta el hash de la operación en la red elegida. No se reenvía automáticamente. Borrar el registro local no anula un voto registrado en la cadena.
+
 ## Staking externo y comisiones
 
 **Desde la versión 0.2.3**, abre **Baker → Staking externo** cuando el nodo esté sincronizado. Este paso es opcional en el asistente. Los nuevos bakers pueden dejar desactivado el staking externo. Desactivarlo después no impide la delegación ni devuelve los fondos que otras personas ya hayan puesto en staking.
@@ -154,7 +162,7 @@ Deja **Supervisión** activada para recibir avisos automáticos. El token y el I
 
 1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
 2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
-3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.0 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.1 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
 
 La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 

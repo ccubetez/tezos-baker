@@ -1,6 +1,13 @@
 // Native postMessage protocol in @temple-wallet/dapp 12 (client.ts, types.ts).
 // The Go service checks this exact RPC's chain ID on connect and prepare.
 // Pin it in Temple too, instead of inheriting the wallet's active network.
+import {
+  type Vote,
+  type VoteDraft,
+  validDraft,
+  validVote,
+  voteDraft,
+} from "./governance";
 import { type Payout, validPayout } from "./payout";
 import { validPolicy, type Policy } from "./policy";
 import { setNetworkName, t } from "./language";
@@ -428,28 +435,109 @@ export function bind(
 ): Promise<string> {
   return exclusive(async (attempt) => {
     const payload = await bindPayload(manager, pk, plan);
-    await checkSession(attempt, manager);
-    const result = await request(attempt, {
-      type: "SIGN_REQUEST",
-      sourcePkh: manager,
-      payload,
-    });
+    return signChecked(attempt, manager, payload);
+  });
+}
+
+// Внутренний вызов только после независимой сборки одной допустимой операции.
+async function signChecked(attempt: Attempt, manager: string, payload: string) {
+  await checkSession(attempt, manager);
+  const result = await request(attempt, {
+    type: "SIGN_REQUEST",
+    sourcePkh: manager,
+    payload,
+  });
+  if (
+    !record(result) ||
+    result.type !== "SIGN_RESPONSE" ||
+    typeof result.signature !== "string"
+  )
+    throw new TempleError(t("noSignature"));
+  const { signature } = result;
+  const valid =
+    (signature.length === 99 &&
+      signature.startsWith("edsig") &&
+      (await decode58(signature, [9, 245, 205, 134, 18], 64))) ||
+    (signature.length === 96 &&
+      signature.startsWith("sig") &&
+      (await decode58(signature, [4, 130, 43], 64)));
+  if (!valid || attempt.signal.aborted || manager !== connected?.manager)
+    throw new TempleError(t("badSignature"));
+  return signature;
+}
+
+// Проверяем контрольные суммы до показа данных пользователю и ещё раз
+// при сборке операции. Отклоняем сессии другого адреса или другой сети.
+export async function voteEnvelope(manager: string, plan: Vote) {
+  return (
+    typeof manager === "string" &&
+    manager.startsWith("tz1") &&
+    (await validAddress(manager)) &&
+    !!(await decode58(plan.Proposal, [2, 170], 32)) &&
+    (!plan.Branch || !!(await decode58(plan.Branch, [1, 52], 32))) &&
+    (!plan.Hash || !!(await decode58(plan.Hash, [5, 116], 32)))
+  );
+}
+
+// https://octez.tezos.com/docs/shell/p2p_api.html
+// 03 — префикс подписи. 05 — поддержка одного хеша. 06 — один бюллетень.
+async function votePayload(manager: string, expected: VoteDraft, plan: Vote) {
+  const invalid = new TempleError(t("changed"));
+  if (
+    !validDraft(expected) ||
+    !validVote(plan, true) ||
+    JSON.stringify(voteDraft(plan)) !== JSON.stringify(voteDraft(expected)) ||
+    typeof manager !== "string" ||
+    manager.length !== 36 ||
+    !manager.startsWith("tz1")
+  )
+    throw invalid;
+  const { Branch, Payload, Period, Proposal, Choice } = plan;
+  const [branch, address, proposal] = await Promise.all([
+    decode58(Branch, [1, 52], 32),
+    decode58(manager, [6, 161, 159], 20),
+    decode58(Proposal, [2, 170], 32),
+  ]);
+  if (!branch || !address || !proposal) throw invalid;
+  const period = new Uint8Array(4);
+  new DataView(period.buffer).setInt32(0, Period, false);
+  const bytes = [
+    0x03,
+    ...branch,
+    Choice === "support" ? 0x05 : 0x06,
+    0x00,
+    ...address,
+    ...period,
+  ];
+  if (Choice === "support") bytes.push(0, 0, 0, 32, ...proposal);
+  else bytes.push(...proposal, { yay: 0, nay: 1, pass: 2 }[Choice]);
+  const canonical = bytes
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+  if (Payload !== canonical) throw invalid;
+  return canonical;
+}
+
+export function vote(
+  manager: string,
+  chain: string,
+  rpc: string,
+  expected: VoteDraft,
+  plan: Vote,
+  mainnetConfirmed: boolean,
+): Promise<string> {
+  return exclusive(async (attempt) => {
+    const network = networkFor(chain, rpc);
     if (
-      !record(result) ||
-      result.type !== "SIGN_RESPONSE" ||
-      typeof result.signature !== "string"
+      !rpc ||
+      connected?.network !== network ||
+      mainnetConfirmed !== (network.name === "Mainnet")
     )
-      throw new TempleError(t("noSignature"));
-    const { signature } = result;
-    const valid =
-      (signature.length === 99 &&
-        signature.startsWith("edsig") &&
-        (await decode58(signature, [9, 245, 205, 134, 18], 64))) ||
-      (signature.length === 96 &&
-        signature.startsWith("sig") &&
-        (await decode58(signature, [4, 130, 43], 64)));
-    if (!valid || attempt.signal.aborted || manager !== connected?.manager)
-      throw new TempleError(t("badSignature"));
+      throw new TempleError(t("sessionChanged"));
+    const payload = await votePayload(manager, expected, plan);
+    const signature = await signChecked(attempt, manager, payload);
+    // Если во время подтверждения сменился аккаунт, подпись не уходит узлу.
+    await checkSession(attempt, manager);
     return signature;
   });
 }

@@ -51,7 +51,8 @@ class ReleaseTests(unittest.TestCase):
 
     def test_delegators_release(self):
         for version, title in [("0.2.8", "Earnings and reward history"),
-                               ("0.3.0", "Delegators and stakers")]:
+                               ("0.3.0", "Delegators and stakers"),
+                               ("0.3.1", "Protocol governance")]:
             notes = release.notes(version)
             self.assertIn(title, notes)
             for name in release.packages(version):
@@ -60,6 +61,7 @@ class ReleaseTests(unittest.TestCase):
         changes = release.updates(release.check_version())
         preview = changes.get(readme, readme.read_text())
         self.assertIn("**From 0.2.8**, open [Earnings]", preview)
+        self.assertIn("**From 0.3.1**, open [Governance]", preview)
         self.assertIn("**From 0.3.0**, open [Delegators]", preview)
 
     def test_only_tag_push_can_publish(self):

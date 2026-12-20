@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { version } from "../../package.json";
 import {
   Bell,
+  Vote,
   Users,
   HandCoins,
   ChartNoAxesCombined,
@@ -82,6 +83,8 @@ import {
 } from "./Diagnostics";
 import { Watchdog, WatchdogBanner } from "./Watchdog";
 import { Payouts, payoutTitle } from "./Payouts";
+import { Governance } from "./Governance";
+import { governanceLabels } from "./governanceLocales";
 import { Delegators } from "./Delegators";
 import { delegatorLabels } from "./delegatorLocales";
 import { Earnings } from "./Earnings";
@@ -158,6 +161,7 @@ const icons = [
   Stethoscope,
   ChartNoAxesCombined,
   Users,
+  Vote,
 ];
 function Tag({ status, text }: { status: string; text?: string }) {
   const { service } = React.useContext(DesktopContext);
@@ -551,6 +555,7 @@ function App() {
     diagnosticTitle(lang),
     earningsLabels(lang)("title"),
     delegatorLabels(lang).title,
+    governanceLabels(lang).title,
   ];
   const s = React.useMemo(
     () => (raw ? displayState(raw, lang) : undefined),
@@ -562,6 +567,7 @@ function App() {
   const dark = s?.Config.Theme
     ? s.Config.Theme === "dark"
     : matchMedia("(prefers-color-scheme: dark)").matches;
+  const showGovernance = page === 11 && raw?.Config.Wizard === "dashboard";
   const showPayouts = page === 5 && raw?.Config.Wizard === "dashboard";
   useEffect(() => {
     if (
@@ -582,7 +588,7 @@ function App() {
     async function check() {
       const n = ++issued.current;
       try {
-        const state = await request(undefined, "", showPayouts);
+        const state = await request(undefined, "", showPayouts, showGovernance);
         // Запоздалый опрос не должен отменять результат более свежего запроса.
         if (alive && n > applied.current) {
           applied.current = n;
@@ -609,7 +615,7 @@ function App() {
       window.removeEventListener("focus", refreshVisible);
       document.removeEventListener("visibilitychange", refreshVisible);
     };
-  }, [quit, switching, showPayouts]);
+  }, [quit, switching, showPayouts, showGovernance]);
   const policyRequested = useRef(false);
   useEffect(() => {
     document.querySelector("main")?.scrollTo(0, 0);
@@ -633,7 +639,7 @@ function App() {
     wait(true);
     notify("");
     try {
-      const next = await request(cmd, value, showPayouts);
+      const next = await request(cmd, value, showPayouts, showGovernance);
       if (n === applied.current) {
         set(next);
         offline(false);
@@ -1825,7 +1831,7 @@ function App() {
                 <span>Tezos Baker</span>
               </div>
               <nav>
-                {[0, 1, 2, 10, 9, 5, 6, 8, 7, 3, 4].map((i) => {
+                {[0, 1, 2, 10, 9, 5, 11, 6, 8, 7, 3, 4].map((i) => {
                   const label = titles[i];
                   const Icon = icons[i];
                   return (
@@ -1834,13 +1840,15 @@ function App() {
                       data-page={i}
                       aria-current={page === i ? "page" : undefined}
                       data-testid={
-                        i === 10
-                          ? "delegators-nav"
-                          : i === 8
-                            ? "diagnostic-nav"
-                            : i === 9
-                              ? "earnings-nav"
-                              : undefined
+                        i === 11
+                          ? "governance-nav"
+                          : i === 10
+                            ? "delegators-nav"
+                            : i === 8
+                              ? "diagnostic-nav"
+                              : i === 9
+                                ? "earnings-nav"
+                                : undefined
                       }
                       disabled={
                         i !== 7 &&
@@ -1925,7 +1933,15 @@ function App() {
                 {c.WatchOnly && page !== 2 && (
                   <Notice info>{t("monitoringHint")}</Notice>
                 )}
-                {page === 10 ? (
+                {page === 11 ? (
+                  <Governance
+                    key={c.Network + ":" + c.Address}
+                    s={s}
+                    busy={busy}
+                    send={send}
+                    go={go}
+                  />
+                ) : page === 10 ? (
                   <Delegators
                     key={c.Network + ":" + c.Address}
                     s={s}

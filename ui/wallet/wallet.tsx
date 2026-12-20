@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  vote,
+  voteEnvelope,
   type BindPlan,
   networkFor,
   bind,
@@ -29,6 +31,7 @@ import {
   payout,
   TempleError,
 } from "./temple";
+import { type Vote, type VoteDraft, validVote, voteDraft } from "./governance";
 import { type Payout, validPayout, payoutIdentity } from "./payout";
 import { type Policy, validPolicy, samePolicy, policyIdentity } from "./policy";
 import { mutez, xtz as displayAmount } from "./amount";
@@ -59,6 +62,7 @@ type Attempt = {
   Status: string;
 };
 type View = {
+  Vote?: Vote;
   Payout?: Payout;
   PayoutReadOnly?: boolean;
   Policy?: Policy;
@@ -69,7 +73,7 @@ type View = {
   PublicKey: string;
   Chain: string;
   RPC?: string;
-  Intent?: "" | Kind | "connect" | "payout";
+  Intent?: "" | Kind | "connect" | "payout" | "governance";
   Language?: string;
   Info: Info;
   Attempt: Attempt | null;
@@ -107,6 +111,21 @@ function validate(v: View, cmd: string) {
   const policy = v.Intent === "policy";
   const attempt = v.Attempt;
   const paying = v.Intent === "payout";
+  const voting = v.Intent === "governance";
+  if (voting) {
+    if (
+      !validVote(v.Vote, cmd === "prepareVote") ||
+      !v.RPC ||
+      v.KeyAddress !== "" ||
+      v.PublicKey !== "" ||
+      v.Bind != null ||
+      attempt != null ||
+      v.CanReset ||
+      typeof v.Connected !== "boolean" ||
+      typeof v.Busy !== "boolean"
+    )
+      invalidate();
+  } else if (v.Vote != null) invalidate();
   if (paying) {
     if (
       !validPayout(v.Address, v.Payout) ||
@@ -148,18 +167,30 @@ function validate(v: View, cmd: string) {
     v.PublicKey,
     v.Policy && policyIdentity(v.Policy),
     v.Payout && payoutIdentity(v.Payout),
+    v.Vote && voteDraft(v.Vote),
   ]);
   const select = v.Intent === "connect";
   if (
     (session ? session !== identity : cmd !== "info") ||
-    !["", "bind", "stake", "connect", "policy", "payout"].includes(
-      v.Intent ?? "",
-    ) ||
+    ![
+      "",
+      "bind",
+      "stake",
+      "connect",
+      "policy",
+      "payout",
+      "governance",
+    ].includes(v.Intent ?? "") ||
     (!select && !v.Address) ||
     (current && current !== v.Address) ||
     !!v.KeyAddress !== !!v.PublicKey ||
     (v.KeyAddress && v.Address === v.KeyAddress) ||
-    (!select && !policy && !paying && v.Intent !== "stake" && !v.KeyAddress)
+    (!voting &&
+      !select &&
+      !policy &&
+      !paying &&
+      v.Intent !== "stake" &&
+      !v.KeyAddress)
   )
     invalidate();
   if (!session) {
@@ -176,6 +207,7 @@ function validate(v: View, cmd: string) {
   return v;
 }
 class RequestError extends Error {}
+class RejectedRequest extends RequestError {}
 const message = (error: unknown) =>
   error instanceof TempleError || error instanceof RequestError
     ? error.message
@@ -183,7 +215,7 @@ const message = (error: unknown) =>
 
 async function call(
   Cmd: string,
-  params: Record<string, string | number | boolean | Policy> = {},
+  params: Record<string, string | number | boolean | Policy | VoteDraft> = {},
   keepalive = false,
 ): Promise<View> {
   if (blocked) invalidate();
@@ -204,10 +236,16 @@ async function call(
   if (response.status === 409) {
     const body = await response.json();
     if (!session) setLanguage(body.Language);
-    throw new RequestError(backend(body.error, language));
+    throw new RejectedRequest(backend(body.error, language));
   }
   if (!response.ok) throw new RequestError(t("reopen"));
-  return validate(await response.json(), Cmd);
+  const validated = validate(await response.json(), Cmd);
+  if (
+    validated.Vote &&
+    !(await voteEnvelope(validated.Address, validated.Vote))
+  )
+    invalidate();
+  return validated;
 }
 window.addEventListener("pagehide", () => {
   leaving = true;
@@ -487,6 +525,120 @@ function ReviewDialog({
   );
 }
 
+// В этой вкладке нет доступа к пополнению стейка или выплатам. Для
+// изменения голоса нужно вернуться к выбору периода и хеша в приложении.
+function VoteReview({
+  plan,
+  mainnet,
+  available,
+  used,
+  working,
+  send,
+}: {
+  plan: Vote;
+  mainnet: boolean;
+  available: boolean;
+  used: boolean;
+  working: boolean;
+  send: (confirmed: boolean) => void;
+}) {
+  const [checked, accept] = useState(false),
+    [confirmed, confirm] = useState(false);
+  const allowed = available && checked && (!mainnet || confirmed);
+  const draft = plan.Status === "draft" && !used;
+  const support = plan.Choice === "support";
+  const status =
+    plan.Status === "submitted"
+      ? t("voteSubmitted")
+      : plan.Status === "confirmed"
+        ? t("voteConfirmed")
+        : plan.Status === "unknown"
+          ? t("voteUnknown")
+          : working
+            ? t("keepOpen")
+            : t("voteClosed");
+  return (
+    <section className="result vote-review" data-testid="vote-review">
+      <dl className="payout-stats">
+        <div>
+          <dt>{t("votePeriod")}</dt>
+          <dd>{plan.Period}</dd>
+        </div>
+        <div>
+          <dt>{t("votePhase")}</dt>
+          <dd>{t(plan.Phase)}</dd>
+        </div>
+        <div>
+          <dt>{t("voteChoice")}</dt>
+          <dd data-testid="vote-choice">{t(plan.Choice)}</dd>
+        </div>
+      </dl>
+      <div className="detail">
+        <small>
+          {t("voteProposal")} · {support ? "proposals[0]" : "proposal"}
+        </small>
+        <Code value={plan.Proposal} />
+        <small>{support ? "proposals" : "ballot · " + plan.Choice}</small>
+      </div>
+      {draft ? (
+        <>
+          <div className="notice warning">
+            <TriangleAlert />
+            {t("voteRisk")}
+          </div>
+          <label className="check">
+            <input
+              type="checkbox"
+              data-testid="vote-confirm"
+              disabled={!available}
+              checked={checked}
+              onChange={(e) => accept(e.target.checked)}
+            />
+            {t("voteCheck")}
+          </label>
+          {mainnet && (
+            <label className="check warning">
+              <input
+                type="checkbox"
+                data-testid="mainnet-confirm"
+                disabled={!available}
+                checked={confirmed}
+                onChange={(e) => confirm(e.target.checked)}
+              />
+              {t("voteReal")}
+            </label>
+          )}
+          <button
+            data-testid="send"
+            disabled={!allowed}
+            onClick={() => {
+              if (allowed) send(confirmed);
+            }}
+          >
+            {t("signSend")}
+            <ArrowUpRight />
+          </button>
+        </>
+      ) : (
+        <div role="status" data-testid="vote-result">
+          <div
+            className={"notice" + (plan.Status === "unknown" ? " warning" : "")}
+          >
+            {plan.Status === "confirmed" ? <CheckCircle2 /> : <Clock3 />}
+            {status}
+          </div>
+          {plan.Hash && (
+            <>
+              <small>{t("hash")}</small>
+              <Code value={plan.Hash} />
+            </>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function App() {
   const [view, setView] = useState<View | null>(null);
   const [amount, change] = useState("");
@@ -497,12 +649,20 @@ function App() {
   const [offline, networkError] = useState("");
   const [checked, verify] = useState("");
   const [hash, setHash] = useState("");
+  const [voteUsed, closeVote] = useState(false);
   const [payoutUsed, closePayout] = useState(false);
   const lock = useRef(false);
   const reading = useRef(false);
   const generation = useRef(0);
 
   function update(v: View) {
+    if (v.Intent === "governance") {
+      if (!v.Connected) setConnected(false);
+      if (v.Vote?.Status !== "draft") closeVote(true);
+      setView(v);
+      networkError("");
+      return;
+    }
     if (v.Intent === "connect") {
       setView(v);
       networkError("");
@@ -692,6 +852,81 @@ function App() {
       throw new RequestError(t("lostHash"));
     }
   }
+  // Согласие на один ранее показанный голос. Параметры, сеть и адрес
+  // закреплены первым ответом. После начала инъекции нет отмены и повтора.
+  async function submitVote(v: View, confirmed: boolean) {
+    const Manager = v.Address,
+      plan = v.Vote;
+    if (
+      v.Intent !== "governance" ||
+      !plan ||
+      !v.RPC ||
+      !view?.Connected ||
+      !v.Connected ||
+      !connected ||
+      v.Busy ||
+      voteUsed ||
+      plan.Status !== "draft" ||
+      confirmed !== (networkFor(v.Chain, v.RPC).name === "Mainnet")
+    )
+      invalidate();
+    closeVote(true);
+    const draft = voteDraft(plan);
+    const fresh = await call("prepareVote", {
+      Manager,
+      Vote: draft,
+      MainnetConfirmed: confirmed,
+    });
+    const prepared = fresh.Vote;
+    if (
+      !prepared ||
+      !fresh.Connected ||
+      !fresh.Busy ||
+      prepared.Status !== "review" ||
+      leaving
+    )
+      throw new RequestError(t("changed"));
+    const { ID } = prepared;
+    update(fresh);
+    working(t("review"));
+    let Signature: string;
+    try {
+      Signature = await vote(
+        Manager,
+        v.Chain,
+        v.RPC,
+        draft,
+        prepared,
+        confirmed,
+      );
+    } catch (error) {
+      await call("cancelVote", { Manager, ID }).catch(() => {});
+      throw error;
+    }
+    if (leaving || blocked) throw new RequestError(t("voteClosed"));
+    working(t("inject"));
+    try {
+      const sent = await call("injectVote", { Manager, ID, Signature });
+      const result = sent.Vote;
+      if (
+        !result ||
+        result.ID !== ID ||
+        result.Branch !== prepared.Branch ||
+        result.Level !== prepared.Level ||
+        !result.Hash ||
+        sent.Busy ||
+        !["submitted", "unknown", "confirmed"].includes(result.Status)
+      )
+        throw new RequestError(t("voteUnknown"));
+      update(sent);
+    } catch (error) {
+      // 409 даёт точное пояснение от локального узла. При потере ответа
+      // нельзя утверждать, что операция не была отправлена.
+      if (error instanceof RejectedRequest) throw error;
+      throw new RequestError(t("voteUnknown"));
+    }
+  }
+
   async function send({ kind, amount, view: v }: Review, confirmed: boolean) {
     const mainnet = networkFor(v.Chain, v.RPC).name === "Mainnet";
     if (
@@ -798,9 +1033,12 @@ function App() {
   const v = view;
   const w = v?.Info;
   const batch = v?.Intent === "payout" ? v.Payout : undefined;
-  const readOnly = batch
-    ? v?.PayoutReadOnly || payoutUsed || !!hash
-    : v?.Intent === "policy" && (v.PolicyReadOnly || !!hash);
+  const voting = v?.Intent === "governance" ? v.Vote : undefined;
+  const readOnly = voting
+    ? voteUsed || voting.Status !== "draft"
+    : batch
+      ? v?.PayoutReadOnly || payoutUsed || !!hash
+      : v?.Intent === "policy" && (v.PolicyReadOnly || !!hash);
   const select = v?.Intent === "connect";
   const mainnet = v && networkFor(v.Chain, v.RPC).name === "Mainnet";
   const a = v?.Attempt;
@@ -833,7 +1071,7 @@ function App() {
           data-testid="mainnet-warning"
         >
           <TriangleAlert />
-          {t("warning")}
+          {voting ? t("voteMainnet") : t("warning")}
         </div>
       )}
       {((v && !select) || offline) && (
@@ -842,17 +1080,27 @@ function App() {
             {v && !select && (
               <>
                 <h1>
-                  {batch
-                    ? t("payout")
-                    : v.Intent === "policy"
-                      ? t("policy")
-                      : v.Intent === "stake"
-                        ? t("staking")
-                        : v.Intent === "bind"
-                          ? t("assignment")
-                          : t("setup")}
+                  {voting
+                    ? t("voteTitle")
+                    : batch
+                      ? t("payout")
+                      : v.Intent === "policy"
+                        ? t("policy")
+                        : v.Intent === "stake"
+                          ? t("staking")
+                          : v.Intent === "bind"
+                            ? t("assignment")
+                            : t("setup")}
                 </h1>
-                {!readOnly && <p>{batch ? t("payoutInfo") : t("separate")}</p>}
+                {!readOnly && (
+                  <p>
+                    {voting
+                      ? t("voteIntro")
+                      : batch
+                        ? t("payoutInfo")
+                        : t("separate")}
+                  </p>
+                )}
               </>
             )}
           </div>
@@ -951,22 +1199,36 @@ function App() {
                 </button>
               )}
             </div>
-            <div className="metrics">
-              <div>
-                {t("available")}
-                <strong>{xtz(w.Balance)}</strong>
+            {!voting && (
+              <div className="metrics">
+                <div>
+                  {t("available")}
+                  <strong>{xtz(w.Balance)}</strong>
+                </div>
+                <div>
+                  {t("staked")}
+                  <strong>{xtz(w.Staked)}</strong>
+                </div>
+                <div>
+                  {t("cycle")}
+                  <strong>{w.Cycle}</strong>
+                </div>
               </div>
-              <div>
-                {t("staked")}
-                <strong>{xtz(w.Staked)}</strong>
-              </div>
-              <div>
-                {t("cycle")}
-                <strong>{w.Cycle}</strong>
-              </div>
-            </div>
+            )}
           </section>
-          {a ? (
+          {voting ? (
+            <VoteReview
+              key={String(ready && !offline)}
+              plan={voting}
+              mainnet={!!mainnet}
+              available={!disabled}
+              used={voteUsed}
+              working={!!busy}
+              send={(confirmed) =>
+                void run(t("checkData"), () => submitVote(v, confirmed))
+              }
+            />
+          ) : a ? (
             <section className="result" aria-live="polite">
               <h3>
                 <Clock3 />
@@ -1245,7 +1507,7 @@ function App() {
         <footer>
           <span>
             <ShieldCheck />
-            {select
+            {voting || select
               ? t("network")
               : t("block") + " " + v.Info.Level.toLocaleString(language)}{" "}
             · {v.Chain}

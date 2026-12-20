@@ -61,6 +61,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Governance                          *GovernanceState `json:",omitempty"`
 	Delegators                          DirectoryStatus
 	Diagnostics                         DiagnosticState
 	Updates                             UpdateState
@@ -99,6 +100,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	governance                   governanceService
 	participants                 participantService
 	health                       diagnosticSession
 	updates                      updateSession
@@ -236,11 +238,15 @@ func (c *Controller) Close() {
 func (c *Controller) Read() State { return c.ReadState(false) }
 
 // История с адресами нужна только при открытой вкладке выплат.
-func (c *Controller) ReadState(withPayouts bool) State {
+func (c *Controller) ReadState(withPayouts bool) State { return c.ReadTabs(withPayouts, false) }
+func (c *Controller) ReadTabs(withPayouts, withGovernance bool) State {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
 	s := c.s
+	if withGovernance {
+		s.Governance = c.governanceViewLocked()
+	}
 	if withPayouts {
 		s.Payouts = c.payoutViewLocked()
 	}
@@ -313,6 +319,9 @@ func (c *Controller) save(cfg Config) error {
 	}
 	if changed || cfg.Payments != c.s.Config.Payments || cfg.PayoutFee != c.s.Config.PayoutFee || cfg.WatchOnly != c.s.Config.WatchOnly {
 		c.clearPayoutsLocked()
+	}
+	if changed || cfg.Root != c.s.Config.Root || cfg.WatchOnly != c.s.Config.WatchOnly {
+		c.clearGovernanceLocked()
 	}
 	if changed || cfg.ParticipantsAddress != c.s.Config.ParticipantsAddress {
 		c.clearParticipantsLocked()
@@ -538,6 +547,8 @@ func (c *Controller) Do(cmd, value string) error {
 		}
 		cfg.Advanced = value == "advanced"
 		return c.save(cfg)
+	case "governanceRefresh", "governanceReset":
+		return c.governanceCommandLocked(cmd, value)
 	case "delegators":
 		return c.participantCommandLocked(value)
 	case "rewards":
@@ -974,6 +985,10 @@ func (c *Controller) wakeLocked() {
 
 func (c *Controller) expireSigningLocked() {
 	if c.s.Wallet.Busy && time.Now().After(c.wallet.signingUntil) {
+		if c.wallet.intent == "governance" {
+			c.clearWalletLocked()
+			return
+		}
 		c.s.Wallet.Busy = false
 		c.s.Wallet.Message = "Проверьте результат запроса в Temple перед повторной попыткой."
 	}

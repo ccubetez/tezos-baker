@@ -18,9 +18,23 @@ type blockHeader struct {
 	Timestamp time.Time `json:"timestamp"`
 }
 
-// И интерфейс, и кошелёк, и подготовка операции читают контекст только по
-// хешу проверенного блока. При смене протокола блокируем подпись до обновления.
+var unsupportedProtocol = errors.New("Для работы с ключами нужен поддерживаемый протокол Ushuaia (026)")
+
+// Все операции с ключами по-прежнему требуют протокол 026.
 func (rpc localRPC) verifiedHead(ctx context.Context) (blockHeader, localRPC, error) {
+	h, block, err := rpc.protocolHead(ctx)
+	if err != nil {
+		return h, "", err
+	}
+	if h.Protocol != BindProtocol {
+		return h, "", unsupportedProtocol
+	}
+	return h, block, nil
+}
+
+// Для чтения допускаем и более новый протокол, но не блок его смены.
+// Все последующие запросы одного снимка идут по проверенному хешу.
+func (rpc localRPC) protocolHead(ctx context.Context) (blockHeader, localRPC, error) {
 	var h blockHeader
 	if err := rpc.verify(ctx); err != nil {
 		return h, "", err
@@ -39,8 +53,8 @@ func (rpc localRPC) verifiedHead(ctx context.Context) (blockHeader, localRPC, er
 	if err := block.get(ctx, "/protocols", &protocols); err != nil {
 		return h, "", err
 	}
-	if h.Protocol != BindProtocol || protocols.Protocol != BindProtocol || protocols.Next != BindProtocol {
-		return h, "", errors.New("Для работы с ключами нужен поддерживаемый протокол Ushuaia (026)")
+	if !ValidProtocolHash(h.Protocol) || protocols.Protocol != h.Protocol || protocols.Next != h.Protocol {
+		return h, "", unsupportedProtocol
 	}
 	return h, block, nil
 }

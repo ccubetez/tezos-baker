@@ -1,6 +1,42 @@
 // Localize only application-owned messages. Preserve system and Octez diagnostics.
 type Translations = readonly [en: string, es: string, fr: string, ja: string];
 const copy: Record<string, Translations> = {
+  "Данные голосования изменились. Обновите раздел «Голосования» и проверьте выбор заново": [
+    "Voting data changed. Refresh Governance and review your choice again.",
+    "Los datos de la votación han cambiado. Actualiza Gobernanza y revisa tu elección.",
+    "Les données du vote ont changé. Actualisez la rubrique Gouvernance et vérifiez à nouveau votre choix.",
+    "投票情報が変わりました。「ガバナンス」を更新し、選択内容をもう一度確認してください。",
+  ],
+  "Не удалось проверить журнал голосований. Отправка заблокирована": [
+    "Couldn’t verify the voting history. Vote submission is blocked.",
+    "No se pudo verificar el historial de votaciones. El envío de votos está bloqueado.",
+    "Impossible de vérifier l’historique des votes. L’envoi de votes est bloqué.",
+    "投票履歴を確認できないため、投票の送信を停止しています。",
+  ],
+  "Не удалось сверить операцию голосования с узлом. Голос не отправлен": [
+    "Couldn’t verify the voting operation with the node. Your vote was not sent.",
+    "No se pudo verificar la operación de voto con el nodo. No se envió tu voto.",
+    "Impossible de vérifier l’opération de vote auprès du nœud. Votre vote n’a pas été envoyé.",
+    "ノードで投票操作を検証できませんでした。投票は送信されていません。",
+  ],
+  "Подпись или предварительная проверка голоса не прошла. Голос не отправлен": [
+    "The signature check or vote precheck failed. Your vote was not sent.",
+    "Falló la verificación de la firma o la comprobación previa del voto. No se envió tu voto.",
+    "La vérification de la signature ou le contrôle préalable du vote a échoué. Votre vote n’a pas été envoyé.",
+    "署名の検証または投票の事前確認に失敗しました。投票は送信されていません。",
+  ],
+  "Узел не подтвердил отправку. Проверьте голос в разделе «Голосования» перед повторной попыткой": [
+    "The node didn’t confirm submission. Check your vote under Governance before trying again.",
+    "El nodo no confirmó el envío. Comprueba tu voto en Gobernanza antes de volver a intentarlo.",
+    "Le nœud n’a pas confirmé l’envoi. Vérifiez votre vote dans la rubrique Gouvernance avant de réessayer.",
+    "ノードから送信の確認がありません。再試行の前に「ガバナンス」で投票状況を確認してください。",
+  ],
+  "Сеанс голосования истёк. Откройте раздел «Голосования» ещё раз": [
+    "Your voting session expired. Reopen Governance.",
+    "La sesión de votación ha caducado. Vuelve a abrir Gobernanza.",
+    "La session de vote a expiré. Rouvrez la rubrique Gouvernance.",
+    "投票セッションの有効期限が切れました。「ガバナンス」をもう一度開いてください。",
+  ],
   "Награды изменились или недоступны. Проверьте период и повторите экспорт": [
     "Reward data changed or is unavailable. Check the period and export again.",
     "Los datos han cambiado o no están disponibles. Revisa el periodo y repite la exportación.",
