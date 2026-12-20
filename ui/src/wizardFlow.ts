@@ -1,5 +1,8 @@
 import type { Report, State } from "./wire";
 
+export const MAINNET = "NetXdQprcVkpaWU";
+export const SHADOWNET = "NetXsqzbfFenSTS";
+
 // Источником переходов служат проверенные данные узла. Таймер не включает подпись.
 export function fresh(time: string, now: number) {
   const age = now - Date.parse(time);

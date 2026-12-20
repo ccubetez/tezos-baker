@@ -103,7 +103,7 @@ func TestStateAndExclusiveLock(t *testing.T) {
 		t.Fatal("повторная блокировка")
 	}
 	keys := []key{consensus, companion}
-	p, err := profile(dir, keys)
+	p, err := profile(t.Context(), dir, keys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,7 +114,7 @@ func TestStateAndExclusiveLock(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(p, "nonces"), []byte("preserve"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = profile(dir, keys); err != nil {
+	if _, err = profile(t.Context(), dir, keys); err != nil {
 		t.Fatal(err)
 	}
 	if b, e := os.ReadFile(filepath.Join(p, "nonces")); e != nil || string(b) != "preserve" {
@@ -123,7 +123,7 @@ func TestStateAndExclusiveLock(t *testing.T) {
 	if err = os.WriteFile(filepath.Join(p, "secret_keys"), []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = profile(dir, keys); !errors.Is(err, errState) {
+	if _, err = profile(t.Context(), dir, keys); !errors.Is(err, errState) {
 		t.Fatal("повреждённое состояние принято")
 	}
 }
@@ -213,7 +213,7 @@ func TestOctezCLI(t *testing.T) {
 	if err := verifyPublic(t.Context(), client, dir, port, bad); err == nil {
 		t.Fatal("клиент принял чужой публичный ключ")
 	}
-	p, err := profile(dir, []key{consensus, companion})
+	p, err := profile(t.Context(), dir, []key{consensus, companion})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,7 +248,7 @@ func TestGuardTracksChangesBetweenRuns(t *testing.T) {
 	if err := validateJournal(guard, path); err != nil {
 		t.Fatal(err)
 	}
-	wallet, e := profile(dir, []key{consensus, companion})
+	wallet, e := profile(t.Context(), dir, []key{consensus, companion})
 	if e != nil {
 		t.Fatal(e)
 	}

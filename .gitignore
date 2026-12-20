@@ -24,4 +24,6 @@ __pycache__/
 **/wallet_lock
 **/guards/
 **/*-signer/
+**/*-ledger/
+**/.ledger-*/
 **/daily_logs/

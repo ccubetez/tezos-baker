@@ -13,6 +13,7 @@ import (
 )
 
 type managedProcess struct {
+	done   <-chan struct{}
 	cancel context.CancelFunc
 	prompt func(context.Context) (*os.File, error)
 }
@@ -22,6 +23,9 @@ type managedProcess struct {
 func (c *Controller) signerEligibleLocked(addr string, key account.LocalKey) bool {
 	st := &c.s
 	rep := st.Report
+	if c.ledgerActiveLocked() || st.Ledger.Selected && !ledgerActive(st, rep) {
+		return false
+	}
 	age := time.Since(st.Node.HeadTime)
 	return !st.Config.WatchOnly && (st.Config.Network != "mainnet" || (rep != nil && rep.Ready && !rep.Forbidden && time.Since(rep.HeadTime) <= time.Minute && time.Since(rep.HeadTime) >= -15*time.Second && rep.Consensus == key.Address && rep.PendingCount == 0 && rep.Pending == "" && st.Node.Protocol == account.BindProtocol)) && c.stop != nil && st.Task == "node" && st.Phase == "ready" && st.Node.Synced &&
 		st.Node.ChainID == octez.ChainID && age <= time.Minute && age >= -15*time.Second &&
@@ -52,23 +56,35 @@ func (c *Controller) manageSigner(cmd, value string) error {
 	if c.unlock.busy {
 		return busy
 	}
+	hardware, ref, network := c.s.Ledger.Selected, c.s.Config.Hardware, c.s.NetworkName
+	if hardware {
+		if ref == (ledgerRef{}) || c.selectedKeyLocked() != key {
+			c.resetLedgerLocked("storage")
+			return notReady
+		}
+		c.resetLedgerLocked("")
+		c.s.Ledger.Stage = "check"
+	}
 	c.unlock.issue = ""
 	prompt := c.managed.prompt
 	if prompt == nil {
 		prompt = desktop.UnlockPassword
 	}
 	ctx, cancel := context.WithCancel(c.ctx)
-	c.managed.cancel = cancel
+	c.managed.cancel, c.managed.done = cancel, ctx.Done()
 	c.s.ManagedSigner = "starting"
 	c.s.Signer = "unknown"
 	c.s.ManagedSignerInfo = "Проверяем Octez Signer и локальный ключ…"
+	if hardware {
+		c.s.ManagedSignerInfo = "Ledger · USB"
+	}
 	c.spawn(func() {
 		defer cancel()
 		// За время диалога или работы статус сети и профиль могли измениться.
 		valid := func(ready bool) bool {
 			c.mu.Lock()
 			defer c.mu.Unlock()
-			if ctx.Err() != nil || !c.signerEligibleLocked(addr, key) {
+			if ctx.Err() != nil || !c.signerEligibleLocked(addr, key) || hardware && c.s.Config.Hardware != ref {
 				return false
 			}
 			if ready && c.s.ManagedSigner != "ready" {
@@ -76,6 +92,10 @@ func (c *Controller) manageSigner(cmd, value string) error {
 				c.s.ManagedSignerInfo = "Локальный подписант подтвердил публичный ключ. Адрес 127.0.0.1:6732."
 				if c.s.NetworkName == "mainnet" {
 					c.s.ManagedSignerInfo = "Octez Signer · Mainnet · UNIX"
+				}
+				if hardware {
+					c.s.ManagedSignerInfo = "Ledger · Octez Signer · USB"
+					c.s.Ledger.Verified, c.s.Ledger.Authorized, c.s.Ledger.Stage = true, true, "ready"
 				}
 				c.event(c.s.ManagedSignerInfo)
 				c.advanceLaunchLocked(nil)
@@ -85,7 +105,44 @@ func (c *Controller) manageSigner(cmd, value string) error {
 			}
 			return true
 		}
-		err := c.unlockSigner(ctx, key, prompt, valid)
+		var err error
+		problem := ""
+		if hardware {
+			problem = c.withUSB(ctx, func(op context.Context) error {
+				// Немедленно отзываем доступ к подписанту при потере USB, ещё
+				// до завершения дочернего процесса и освобождения его сокета.
+				c.mu.Lock()
+				c.managed.done = op.Done()
+				c.mu.Unlock()
+				stop := context.AfterFunc(op, func() {
+					c.mu.Lock()
+					defer c.mu.Unlock()
+					if c.managed.done == op.Done() && c.stopSigning != nil {
+						c.stopSigning()
+					}
+				})
+				defer stop()
+				if err := c.ledger.check(op, c.home, network, ref.device()); err != nil {
+					return err
+				}
+				guarded := func(ready bool) bool { return op.Err() == nil && valid(ready) }
+				if !guarded(false) {
+					return notReady
+				}
+				return c.ledger.run(op, c.home, key, ref.URI, guarded)
+			})
+			if ctx.Err() != nil {
+				problem = ""
+				err = ctx.Err()
+			} else {
+				if problem == "" {
+					problem = "lost"
+				}
+				err = errors.New("Ledger · " + problem)
+			}
+		} else {
+			err = c.unlockSigner(ctx, key, prompt, valid)
+		}
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		if c.stopSigning != nil {
@@ -100,7 +157,10 @@ func (c *Controller) manageSigner(cmd, value string) error {
 			c.cancelLaunchLocked("signer")
 		}
 		c.s.Signer = "unknown"
-		c.managed.cancel = nil
+		c.managed.cancel, c.managed.done = nil, nil
+		if hardware {
+			c.resetLedgerLocked(problem)
+		}
 		c.s.ManagedSigner = "off"
 		switch {
 		case errors.Is(err, desktop.ErrPasswordCancelled):

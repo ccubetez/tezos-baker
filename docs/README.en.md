@@ -33,6 +33,19 @@ For a manual update, choose **Stop and quit** in the old version first. Keep you
 - **Set up a local baker** starts the wizard. You can try the first two steps without a wallet.
 - **I already run a baker** lets you monitor a public address. Your current baker can stay online. Monitoring does not import signing keys, sign operations or transfer signing history.
 
+## Ledger hardware signer
+
+**From 0.3.3** · Experimental. We have not tested this feature on a physical Ledger. Start on Shadownet. Use these instructions for the key and signer at steps 5 and 6. Password storage and automatic signing at login apply only to keys on this computer.
+
+This version recognizes Nano X, Nano S Plus, Stax and Flex with Tezos Baking 2.x and a USB-enabled Octez build. Ledger’s main chain stays set to Mainnet even on Shadownet, which uses a separate signing history. **Only one baking path can be authorized at a time.** Switching to Mainnet never overwrites a Shadownet authorization, or vice versa.
+
+Before connecting or checking the Ledger, stop the baker and signer and finish any pending operations in Temple. The app closes the idle wallet session automatically. If switching from a local key, keep your backup, disable automatic signing and forget the saved signer password in Settings.
+
+1. Connect **one Ledger by USB**. Enter the PIN only on the device and open **Tezos Baking**. At step 5 or under **Baker**, choose **Connect Ledger**. The private key stays on the device. Never enter a recovery phrase in Tezos Baker.
+2. Verify the full `tz1` address on the Ledger and the network and path in the app. Use a dedicated Ed25519 key at `m/44'/1729'/2'/0'` for Shadownet or `m/44'/1729'/1'/0'` for Mainnet. Stop any other signer for this delegate. Check the box and choose **Authorize baking on Ledger** or **Use Ledger** if already authorized. Confirm any prompt on the device only if the details match. Never reset its signing history (high water marks).
+3. Keep your delegate address. Use Temple to assign the public key if needed, manage the account and vote on protocol upgrades. Wait until your node reports that exact key as active. Select **Check Ledger**, then **Start baker** when the other checks pass.
+4. Keep Tezos Baking open. A USB disconnect stops signing. Reconnect the same device, repeat the check and restart manually. Never run two signers for one delegate.
+
 ## Automatic setup
 
 **Requires 0.2.0 or later.** For an older build, follow all seven steps below.
@@ -178,7 +191,7 @@ Keep **Monitoring** on for automatic alerts. The app stores both values in macOS
 
 1. Select **Check now** or enable **Check daily** to check GitHub Releases on startup and every 24 hours while the app runs. Background downloads and preview releases are optional. Try previews on Shadownet first.
 2. Select **Download** if needed. Once the package passes verification, finish any pending Temple operation and stop the baker and node. Select **Install…**, check the version and confirm. On Linux, approve the system prompt. Quit and reopen Tezos Baker from Finder or the applications menu. If manual installation is required, use **Show package** before quitting.
-3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.2 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
+3. Choose **Update Octez** or enable **Update Octez automatically**. This only updates the copy managed by the active profile while its services are stopped. Tezos Baker versions 0.2.6–0.3.3 support Octez 26.1. Each app version specifies which Octez release it supports. External installations are left alone.
 
 The app compares the package SHA-256 with GitHub’s release metadata and the release’s `SHA256SUMS.txt`. Both come from the same repository and provide no independent publisher signature. The macOS build has no Apple Developer ID signature. After updating, check the installed versions and start the node when ready.
 

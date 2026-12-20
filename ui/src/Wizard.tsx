@@ -37,7 +37,13 @@ import { es } from "./wizardEs";
 import { fr } from "./wizardFr";
 import { ja } from "./wizardJa";
 import { StakingPolicy } from "./StakingPolicy";
-import { QuickLaunch, canQuickLaunch, launchErrors } from "./QuickLaunch";
+import { LedgerPanel, ledgerInProgress, ledgerProblem } from "./Ledger";
+import {
+  QuickLaunch,
+  canQuickLaunch,
+  launchErrors,
+  PROTOCOL_026,
+} from "./QuickLaunch";
 import { setupLabels } from "./SetupPlan";
 import { UnlockSettings, unlockPrompt } from "./UnlockSettings";
 import { updateTitle } from "./updateLocales";
@@ -177,6 +183,12 @@ export function Wizard({
   } = desktopFormat(lang, net);
   const xtz = (v: string) => (v ? coin(v) + " XTZ" : "—");
   const labels = setupLabels[lang];
+  const ledger = !!s.Ledger?.Selected;
+  const deviceBusy = ledgerInProgress(s.Ledger);
+  const deviceProblem = ledger && ledgerProblem(s.Ledger);
+  const hardwareMismatch =
+    ledger && (s.Node.Protocol !== PROTOCOL_026 || !!r?.companion);
+  const signerTitle = ledger ? "Ledger · " + tr("signer") : t.signer;
   const updateNeeded =
     s.LocalNode && !s.LocalServices && s.Updates?.Octez === "available";
   const mode = deriveStep(s, now),
@@ -202,6 +214,7 @@ export function Wizard({
   const welcome = mode === "welcome",
     key = k.Address;
   const blocked =
+    deviceBusy ||
     busy ||
     !!s.Offer ||
     !!s.LaunchStage ||
@@ -233,7 +246,8 @@ export function Wizard({
   );
   const addrRow = (
     <Row icon={Wallet} label={t.address} sub={c.Address}>
-      {!s.Wallet.Busy &&
+      {!ledger &&
+        !s.Wallet.Busy &&
         s.DAL === "off" &&
         s.Baker === "off" &&
         s.ManagedSigner !== "ready" &&
@@ -264,7 +278,7 @@ export function Wizard({
     </>
   );
   const keyRow = (
-    <Row icon={KeyRound} label={t.key} sub={key}>
+    <Row icon={KeyRound} label={ledger ? t.key + " · Ledger" : t.key} sub={key}>
       {mode === "countdown"
         ? badge(t.assigned)
         : r?.consensus === key && key
@@ -282,7 +296,7 @@ export function Wizard({
       >
         {s.DAL === "ready" ? badge(t.ready) : service[s.DAL]}
       </Row>
-      <Row icon={KeyRound} label={t.signer}>
+      <Row icon={KeyRound} label={signerTitle}>
         {s.Signer === "ready" && s.ManagedSigner === "ready"
           ? badge(t.ready)
           : s.ManagedSigner === "ready"
@@ -607,8 +621,8 @@ export function Wizard({
             : showDetails;
       break;
     case "create":
-      title = t.create;
-      text = t.createText;
+      title = s.Ledger ? tr("ledgerChoose") : t.create;
+      text = s.Ledger ? tr("ledgerChoice") : t.createText;
       rows = (
         <>
           {addrRow}
@@ -627,7 +641,7 @@ export function Wizard({
       );
       break;
     case "bind":
-      title = t.bind;
+      title = ledger ? tr("ledgerBind") : t.bind;
       text = t.bindText;
       rows = (
         <>
@@ -639,7 +653,12 @@ export function Wizard({
         </>
       );
       note = s.Wallet.Message;
-      action = act(t.bindBtn, () => send("openTemple", "bind"), Wallet);
+      action = act(
+        t.bindBtn,
+        () => send("openTemple", "bind"),
+        Wallet,
+        !!deviceProblem || hardwareMismatch,
+      );
       break;
     case "countdown": {
       const rep = r!,
@@ -681,11 +700,11 @@ export function Wizard({
     }
     case "dal":
     case "signer":
-      title = mode === "dal" ? t.dal : t.signer;
+      title = mode === "dal" ? t.dal : signerTitle;
       text =
         mode === "dal"
           ? t.dalText
-          : s.Unlock?.Saved
+          : ledger || s.Unlock?.Saved
             ? unlockPrompt(s)
             : t.signerText;
       rows = serviceRows;
@@ -711,7 +730,12 @@ export function Wizard({
         action =
           s.Signer === "ready"
             ? showDetails
-            : act(t.signerStart, () => open("signer"), KeyRound);
+            : act(
+                ledger ? tr("ledgerSign") : t.signerStart,
+                () => open("signer"),
+                KeyRound,
+                !!deviceProblem || hardwareMismatch,
+              );
       break;
     case "launch":
       title = s.ServiceError ? tr("bakerStopped") : t.final;
@@ -769,7 +793,11 @@ export function Wizard({
   if (quick) {
     title = labels.launchTitle;
     const cold = mode === "start" || s.LaunchStage === "node";
-    text = cold ? labels.resume : labels.launchHint;
+    text = cold
+      ? labels.resume
+      : ledger
+        ? tr("ledgerQuick")
+        : labels.launchHint;
     rows = (
       <>
         <Row icon={Wallet} label={t.address} sub={c.Address}>
@@ -798,6 +826,25 @@ export function Wizard({
         </button>
       ) : null;
   }
+  const showLedger =
+    !welcome &&
+    !watch &&
+    !!s.Ledger &&
+    (deviceBusy ||
+      !!deviceProblem ||
+      [
+        "create",
+        "bind",
+        "countdown",
+        "foreign",
+        "blocked",
+        "dal",
+        "signer",
+        "launch",
+      ].includes(mode) ||
+      (ledger && mode === "start"));
+  const chooseKey = mode === "create" && showLedger;
+  const showChoices = chooseKey && !deviceBusy && !ledger;
   const screen = quick ? "quick" : mode;
   useEffect(() => {
     document.querySelector(".wizMain")?.scrollTo(0, 0);
@@ -857,7 +904,11 @@ export function Wizard({
                 <CheckCheck />
                 {t.saved}
               </div>
-              <button className="wizLink" onClick={() => go(3)}>
+              <button
+                className="wizLink"
+                disabled={deviceBusy}
+                onClick={() => go(3)}
+              >
                 <ScrollText />
                 {t.logs}
               </button>
@@ -897,7 +948,11 @@ export function Wizard({
               s.Baker === "off" && (
                 <div role="status" className="wizNote">
                   <Info />
-                  {tr(launchErrors[s.LaunchError])}
+                  {tr(
+                    ledger && s.LaunchError === "signer"
+                      ? "ledgerFailed"
+                      : launchErrors[s.LaunchError],
+                  )}
                 </div>
               )}
             {s.Problem && (
@@ -921,7 +976,7 @@ export function Wizard({
             {s.Notification && r?.consensus === key && key && (
               <div className="wizNote">
                 <Check />
-                {t.activated}
+                {ledger ? tr("ledgerActive") : t.activated}
               </div>
             )}
             <div className="wizHero">
@@ -953,7 +1008,7 @@ export function Wizard({
                 ).map(([m, label, hint, Icon]) => (
                   <button
                     key={m}
-                    disabled={busy}
+                    disabled={busy || (ledger && m === "existing")}
                     onClick={async () => {
                       setManual(false);
                       if (
@@ -971,7 +1026,11 @@ export function Wizard({
                     <Icon />
                     <span>
                       <b>{label}</b>
-                      <small>{hint}</small>
+                      <small>
+                        {ledger && m === "existing"
+                          ? tr("ledgerAddressLocked")
+                          : hint}
+                      </small>
                     </span>
                     <ChevronRight />
                   </button>
@@ -979,6 +1038,29 @@ export function Wizard({
               </div>
             ) : (
               <div className="wizRows">{rows}</div>
+            )}
+            {showLedger && (
+              <div className={showChoices ? "ledgerChoices" : undefined}>
+                {showChoices && (
+                  <section className="panel consensus">
+                    <h3 className="flex">
+                      <span className="rowIcon">
+                        <KeyRound aria-hidden />
+                      </span>
+                      {tr("ledgerLocalKey")}
+                    </h3>
+                    <p>{t.createText}</p>
+                    {action}
+                  </section>
+                )}
+                <LedgerPanel s={s} busy={busy} send={send} go={go} />
+              </div>
+            )}
+            {hardwareMismatch && showLedger && !deviceBusy && (
+              <div role="alert" className="wizAlert">
+                <AlertTriangle />
+                {tr("ledgerRequirements")}
+              </div>
             )}
             {note && (
               <div className="wizNote">
@@ -991,6 +1073,7 @@ export function Wizard({
               c.Wizard === "new" &&
               c.Address &&
               !s.PendingAction &&
+              !deviceBusy &&
               !s.LaunchStage &&
               r?.address === c.Address &&
               r.delegate === "active" &&
@@ -1033,7 +1116,11 @@ export function Wizard({
               </div>
             )}
             <div className="wizFoot">
-              <button className="wizLink" onClick={() => go(0)} disabled={busy}>
+              <button
+                className="wizLink"
+                onClick={() => go(0)}
+                disabled={busy || deviceBusy}
+              >
                 {t.overview}
               </button>
               {welcome ? (
@@ -1055,7 +1142,7 @@ export function Wizard({
                   </button>
                 )
               )}
-              {action}
+              {!chooseKey && !deviceBusy && action}
             </div>
             {!welcome && s.Task && (
               <button

@@ -2,12 +2,12 @@ import { useId, useRef, useState } from "react";
 import { Power, ShieldAlert, Zap } from "lucide-react";
 import { desktopFormat } from "./ru";
 import type { State } from "./wire";
-import { fresh } from "./wizardFlow";
+import { fresh, MAINNET, SHADOWNET } from "./wizardFlow";
+import { ledgerInProgress, ledgerProblem } from "./Ledger";
 import { UnlockSettings } from "./UnlockSettings";
 import "./quickLaunch.css";
 
-export const MAINNET = "NetXdQprcVkpaWU";
-export const SHADOWNET = "NetXsqzbfFenSTS";
+export { MAINNET, SHADOWNET } from "./wizardFlow";
 export const PROTOCOL_026 =
   "PtUSHuaiA2pg9vB3Lruk6qkuvu55J41qxECxUuNRXj3HDFmykQy";
 
@@ -35,6 +35,11 @@ function hasLaunchProfile(s: State): boolean {
   return (
     !!s.LaunchNonce &&
     !s.LaunchStage &&
+    !ledgerInProgress(s.Ledger) &&
+    (!s.Ledger?.Selected ||
+      (!ledgerProblem(s.Ledger) &&
+        s.Ledger.Address === key?.Address &&
+        s.Ledger.PublicKey === key?.PublicKey)) &&
     !c.WatchOnly &&
     !s.PendingAction &&
     !wallet?.Busy &&
@@ -78,7 +83,9 @@ export function canQuickLaunch(s: State, now: number): boolean {
     s.ManagedSigner !== "starting" &&
     (s.Signer !== "ready" || s.ManagedSigner === "ready") &&
     syncedNetwork(s) &&
-    (s.NetworkName !== "mainnet" || s.Node.Protocol === PROTOCOL_026) &&
+    (!s.Ledger?.Selected || !r?.companion) &&
+    ((s.NetworkName !== "mainnet" && !s.Ledger?.Selected) ||
+      s.Node.Protocol === PROTOCOL_026) &&
     fresh(s.Node.HeadTime, now) &&
     !!r &&
     r.address === c.Address &&
@@ -130,11 +137,22 @@ export function QuickLaunch(props: Props) {
   const error = s.LaunchError && launchErrors[s.LaunchError];
   const progressText =
     stage &&
-    (s.LaunchStage === "signer" && s.Unlock?.Saved
-      ? t(s.Unlock.Mode === "touch" ? "unlockVerifyTouch" : "unlockVerifyAuto")
-      : t(stage[1]));
+    (s.LaunchStage === "signer" && s.Ledger?.Selected
+      ? t("ledgerChecking")
+      : s.LaunchStage === "signer" && s.Unlock?.Saved
+        ? t(
+            s.Unlock.Mode === "touch"
+              ? "unlockVerifyTouch"
+              : "unlockVerifyAuto",
+          )
+        : t(stage[1]));
   const identity = [
     s.LaunchNonce,
+    s.Ledger?.Selected,
+    s.Ledger?.Scope,
+    s.Ledger?.Stage,
+    s.Ledger?.Problem,
+    s.Ledger?.Verified,
     s.Unlock?.Mode,
     s.Unlock?.Saved,
     s.Task,
@@ -181,7 +199,11 @@ export function QuickLaunch(props: Props) {
         <>
           {error && !s.Unlock?.Error && (
             <p className="quickFeedback" role="status">
-              {t(error)}
+              {t(
+                s.Ledger?.Selected && s.LaunchError === "signer"
+                  ? "ledgerFailed"
+                  : error,
+              )}
             </p>
           )}
           <UnlockSettings s={s} send={send} busy={props.busy} compact />
@@ -243,12 +265,31 @@ function LaunchApproval({
 
   return (
     <>
-      <p>{t(cold ? "quickColdHint" : "quickHint")}</p>
+      <p>
+        {t(
+          cold
+            ? "quickColdHint"
+            : s.Ledger?.Selected
+              ? "ledgerQuick"
+              : "quickHint",
+        )}
+      </p>
+      {s.Ledger?.Selected && (
+        <p>
+          {t("ledgerLaunch")} {t("ledgerKeep")}
+        </p>
+      )}
       <p className="quickWarning">
         <ShieldAlert aria-hidden="true" />
         <span>
           {mainnet && t("mainnetWarning") + " "}
-          {t(mainnet ? "mainnetBakingWarning" : "bakingWarning")}
+          {t(
+            s.Ledger?.Selected
+              ? "ledgerBakingWarning"
+              : mainnet
+                ? "mainnetBakingWarning"
+                : "bakingWarning",
+          )}
         </span>
       </p>
       <div>
@@ -258,7 +299,7 @@ function LaunchApproval({
             checked={approved}
             onChange={(event) => approve(event.target.checked)}
           />
-          {t("quickConsent")}
+          {t(s.Ledger?.Selected ? "ledgerLaunchConsent" : "quickConsent")}
         </label>
         {mainnet && (
           <label>

@@ -47,7 +47,23 @@ export type Report = {
   missed: number;
   dal: string;
 };
+export type LedgerState = {
+  Scope: string;
+  Selected: boolean;
+  Busy: boolean;
+  Stage: "idle" | "scan" | "review" | "authorize" | "check" | "ready" | "lost";
+  Problem: string;
+  Block: string;
+  Index: number;
+  Model: string;
+  Version: string;
+  Address: string;
+  PublicKey: string;
+  Authorized: boolean;
+  Verified: boolean;
+};
 export type State = {
+  Ledger?: LedgerState;
   Center?: import("./eventTypes").EventState;
   Governance?: import("./governanceTypes").GovernanceState;
   Delegators?: import("./delegatorTypes").DirectoryStatus;

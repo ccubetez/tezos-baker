@@ -27,7 +27,7 @@ func (c *Controller) submitBind(ctx context.Context, id string, d WalletAction) 
 	key, plan, expected := c.s.LocalKey, c.wallet.plan, c.wallet.expected
 	a, err := c.attemptLocked()
 	if err != nil || a == nil || a.Kind != "bind" || a.Status != "review" || a.ID != d.ID || a.KeyAddress != key.Address ||
-		account.ReadLocalKey(c.keyDir()) != key || plan.Payload == "" {
+		c.selectedKeyLocked() != key || plan.Payload == "" {
 		c.mu.Unlock()
 		return empty, attemptError
 	}
@@ -48,7 +48,7 @@ func (c *Controller) submitBind(ctx context.Context, id string, d WalletAction) 
 		c.mu.Lock()
 		defer c.mu.Unlock()
 		if ctx.Err() != nil || !c.walletValidLocked(id) || !c.s.Wallet.Connected || !c.s.Wallet.Busy || c.stopSigning != nil ||
-			c.s.LocalKey != key || account.ReadLocalKey(c.keyDir()) != key || time.Now().After(c.wallet.signingUntil) {
+			c.s.LocalKey != key || c.selectedKeyLocked() != key || time.Now().After(c.wallet.signingUntil) {
 			return false
 		}
 		cur, e := c.attemptLocked()

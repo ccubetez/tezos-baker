@@ -232,6 +232,50 @@ func (c *Controller) session(ctx context.Context, exe, root string) error {
 		}
 	}
 }
+
+// Проверяем именно ключ выбранного Ledger в свежем состоянии этой сети.
+// До запуска подписанта эта проверка не требует открытого USB-соединения.
+func ledgerActive(s *State, r *account.Report) bool {
+	n := chain.Current()
+	if !s.Ledger.Selected || s.Ledger.Busy || s.Config.WatchOnly ||
+		s.Config.Network != n.Name || s.NetworkName != n.Name || s.NetworkID != n.ID ||
+		s.Task != "node" || s.Phase != "ready" || !s.Node.Synced || s.Node.ChainID != n.ID || s.Node.Protocol != account.BindProtocol ||
+		r == nil || !r.Ready || r.Forbidden || r.Delegate != "active" || r.Address != s.Config.Address ||
+		!account.Valid(r.Address) || r.Consensus == r.Address || r.Companion != "" ||
+		r.Pending != "" || r.PendingCount != 0 || r.PendingCycle != 0 ||
+		s.LocalKey.State != "ready" || s.LocalKey.Address != r.Consensus {
+		return false
+	}
+	for _, stamp := range []time.Time{r.HeadTime, s.Node.HeadTime} {
+		if age := time.Since(stamp); age < -15*time.Second || age > time.Minute {
+			return false
+		}
+	}
+	_, _, ok := account.Ed25519Public(s.LocalKey.Address, s.LocalKey.PublicKey)
+	return ok
+}
+
+func ledgerSignerExpected(s *State, r *account.Report) bool {
+	d := s.Ledger
+	return s.ManagedSigner == "ready" && d.Stage == "ready" && d.Verified && d.Authorized &&
+		d.Address == s.LocalKey.Address && d.PublicKey == s.LocalKey.PublicKey && ledgerActive(s, r)
+}
+
+// Ответ от завершённой сессии устройства непригоден даже при повторном
+// подключении Ledger с тем же адресом.
+func (c *Controller) ledgerReadyLocked(r *account.Report, done <-chan struct{}) bool {
+	if done == nil || done != c.managed.done || c.managed.cancel == nil ||
+		c.stop == nil || !ledgerSignerExpected(&c.s, r) {
+		return false
+	}
+	select {
+	case <-done:
+		return false
+	default:
+		return true
+	}
+}
+
 func (c *Controller) review(parent context.Context, addr, root, exe string) {
 	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
 	defer cancel()
@@ -245,10 +289,15 @@ func (c *Controller) review(parent context.Context, addr, root, exe string) {
 	signer := "unknown"
 	var warning string
 	c.mu.Lock()
-	managedReady := c.s.ManagedSigner == "ready" && c.s.LocalKey.Address == rep.Consensus
-	watch := c.s.Config.WatchOnly
+	ledger, session := c.s.Ledger.Selected, c.managed.done
+	allowed := chain.Current().Name != "mainnet" || c.s.ManagedSigner == "ready" && c.s.LocalKey.Address == rep.Consensus
+	if ledger {
+		allowed = c.ledgerReadyLocked(&rep, session)
+		ctx = services.WithLedger(ctx)
+	}
+	allowed = allowed && !c.ledgerActiveLocked() && !c.s.Config.WatchOnly
 	c.mu.Unlock()
-	if err == nil && rep.Ready && !watch && (chain.Current().Name != "mainnet" || managedReady) {
+	if err == nil && rep.Ready && allowed {
 		signer = "unavailable"
 		if rep.Consensus == addr || rep.Companion == addr || !account.Valid(rep.Consensus) {
 			warning = "Нужен отдельный активный ключ консенсуса."
@@ -262,6 +311,9 @@ func (c *Controller) review(parent context.Context, addr, root, exe string) {
 	defer c.mu.Unlock()
 	if c.s.Config.Address != addr || !c.s.Node.Synced || c.s.Phase != "ready" {
 		return
+	}
+	if ledger != c.s.Ledger.Selected || c.ledgerActiveLocked() || c.s.Config.WatchOnly || ledger && !c.ledgerReadyLocked(&rep, session) {
+		signer, warning = "unknown", ""
 	}
 	prev := c.s.Report
 	c.s.Report = nil
@@ -435,6 +487,9 @@ func (c *Controller) services(cmd, value string) error {
 		})
 		return nil
 	}
+	if c.ledgerActiveLocked() || st.Ledger.Selected && !c.ledgerReadyLocked(rep, c.managed.done) {
+		return notReady
+	}
 	if chain.Current().Name == "mainnet" && (time.Since(rep.HeadTime) > time.Minute || time.Since(rep.HeadTime) < -15*time.Second || rep.Forbidden || c.managed.cancel == nil || st.ManagedSigner != "ready" || st.LocalKey.Address != rep.Consensus || st.LocalKey.State != "ready" || rep.Pending != "" || rep.PendingCount != 0 || st.Node.Protocol != account.BindProtocol || time.Since(st.Node.HeadTime) < -15*time.Second) {
 		return errors.New("Mainnet требует отдельного активного локального подписанта и актуальной проверки сети")
 	}
@@ -449,6 +504,9 @@ func (c *Controller) services(cmd, value string) error {
 	}
 	vote := value[len("confirmed:"):]
 	ctx, cancel := context.WithCancel(c.ctx)
+	if st.Ledger.Selected {
+		ctx = services.WithLedger(ctx)
+	}
 	if c.launch == nil {
 		c.watchDisarmLocked("disarmed")
 	}

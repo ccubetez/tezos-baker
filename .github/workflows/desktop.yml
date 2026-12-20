@@ -76,6 +76,7 @@ jobs:
           python scripts/earnings-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/governance-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/events-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
+          python scripts/ledger-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/delegators-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/policy-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"
           python scripts/payout-smoke.py "$RUNNER_TEMP/app/usr/bin/tezos-baker"

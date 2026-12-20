@@ -63,6 +63,7 @@ import "./desktop.css";
 import { LanguagePicker } from "./LanguagePicker";
 import { Wizard, ActivationStatus } from "./Wizard";
 import { SetupPlan, setupLabels } from "./SetupPlan";
+import { LedgerPanel, ledgerInProgress, ledgerProblem } from "./Ledger";
 import { UnlockSettings, unlockError, unlockPrompt } from "./UnlockSettings";
 import {
   QuickLaunch,
@@ -261,6 +262,7 @@ function ConsensusKey({
   go: (page: number) => void;
 }) {
   const { t, count } = React.useContext(DesktopContext);
+  const ledger = s.Ledger?.Selected;
   const key = s.LocalKey;
   const valid = validLocalKey(key);
   const active =
@@ -303,7 +305,10 @@ function ConsensusKey({
           {valid && awaitingActivation ? (
             <Tag status="waiting" text={t("pendingActivation")} />
           ) : valid ? (
-            <Tag status="active" text={t("createdLocally")} />
+            <Tag
+              status="active"
+              text={ledger ? "Ledger" : t("createdLocally")}
+            />
           ) : blocked || failed ? (
             <Tag
               status="failed"
@@ -339,10 +344,12 @@ function ConsensusKey({
           </p>
           <PublicValue label={t("publicKey")} value={key.PublicKey} />
           <PublicValue label={t("keyAddress")} value={key.Address} />
-          <small>{t("keyEncrypted")}</small>
+          <small>{t(ledger ? "ledgerPaired" : "keyEncrypted")}</small>
         </>
-      ) : blocked ? (
-        <Notice>{key?.Message || t("keyBlocked")}</Notice>
+      ) : blocked || ledger ? (
+        <Notice>
+          {key?.Message || t(ledger ? "ledgerStorage" : "keyBlocked")}
+        </Notice>
       ) : (
         <>
           <p>{t("keyPurpose")}</p>
@@ -718,12 +725,17 @@ function App() {
           : c.Address === s.LocalKey.Address
             ? t("requireSeparateKey")
             : "";
+  const ledger = !!s.Ledger?.Selected;
+  const deviceBusy = ledgerInProgress(s.Ledger);
+  const deviceProblem = ledger && ledgerProblem(s.Ledger);
   const managed = s.ManagedSigner || "off";
   const managing = managed === "ready" || managed === "starting";
   const unlockLocksAddress =
     !!s.Unlock &&
     (s.Unlock.Mode !== "manual" || s.Unlock.Saved || s.Unlock.RetryDelete);
   const lockAddress =
+    ledger ||
+    deviceBusy ||
     busy ||
     unlockLocksAddress ||
     !!s.Unlock?.Busy ||
@@ -732,7 +744,7 @@ function App() {
     managing ||
     !!s.Wallet?.Busy;
   const showAddressEditor = !c.Address || editingAddress;
-  const mainnetKeyReady =
+  const activeKeyReady =
     !!rep?.ready &&
     !rep.forbidden &&
     validLocalKey(s.LocalKey) &&
@@ -742,21 +754,38 @@ function App() {
     node.Protocol === PROTOCOL_026 &&
     recent(node.HeadTime) &&
     recent(rep.headTime);
+  const ledgerReady =
+    ledger &&
+    !deviceBusy &&
+    !deviceProblem &&
+    activeKeyReady &&
+    !rep?.companion &&
+    s.Ledger?.Address === s.LocalKey?.Address &&
+    s.Ledger?.PublicKey === s.LocalKey?.PublicKey;
   const signerHint = c.WatchOnly
     ? t("monitoringHint")
     : s.Baker !== "off"
       ? t("stopTheBakerFirst")
-      : mainnet && !managing
-        ? setupHint || (!mainnetKeyReady ? t("mainnetSignerRequirements") : "")
-        : !managing && s.Signer === "ready"
-          ? t("externalSignerReady")
-          : managing
-            ? ""
-            : setupHint;
+      : deviceBusy
+        ? t("ledgerChecking")
+        : ledger
+          ? deviceProblem
+            ? t(deviceProblem)
+            : setupHint || (ledgerReady ? "" : t("ledgerRequirements"))
+          : mainnet && !managing
+            ? setupHint ||
+              (!activeKeyReady ? t("mainnetSignerRequirements") : "")
+            : !managing && s.Signer === "ready"
+              ? t("externalSignerReady")
+              : managing
+                ? ""
+                : setupHint;
   const canBake =
+    !deviceBusy &&
+    (!ledger || (ledgerReady && managed === "ready")) &&
     !s.LaunchStage &&
     !c.WatchOnly &&
-    (!mainnet || (mainnetKeyReady && managed === "ready")) &&
+    (!mainnet || (activeKeyReady && managed === "ready")) &&
     delegateReady &&
     rep.ready &&
     !!rep.consensus &&
@@ -767,6 +796,7 @@ function App() {
     (!managing ||
       (managed === "ready" && rep.consensus === s.LocalKey?.Address));
   const identity =
+    (ledger ? `ledger/${s.Ledger?.Scope}/${s.Ledger?.Stage}/` : "") +
     s.NetworkID +
     "/" +
     (pop === "signer"
@@ -1015,7 +1045,7 @@ function App() {
         </Row>
         <Row
           icon={<KeyRound />}
-          name={t("consensusKey")}
+          name={ledger ? t("consensusKey") + " · Ledger" : t("consensusKey")}
           sub={s.LocalKey.Address}
         >
           {rep?.consensus === s.LocalKey.Address ? (
@@ -1029,12 +1059,23 @@ function App() {
   const launchNotice =
     !quickLaunch && !c.WatchOnly && s.LaunchError && s.Baker === "off" ? (
       <Notice info={s.LaunchError === "cancelled"}>
-        {unlockError(s) || t(launchErrors[s.LaunchError])}
+        {unlockError(s) ||
+          t(
+            ledger && s.LaunchError === "signer"
+              ? "ledgerFailed"
+              : launchErrors[s.LaunchError],
+          )}
       </Notice>
     ) : null;
   const home = (
     <>
       {hero}
+      {ledger && !c.WatchOnly && (deviceProblem || deviceBusy) && (
+        <Notice>
+          {t(deviceProblem || "ledgerChecking")}{" "}
+          {right(t("details"), () => go(2))}
+        </Notice>
+      )}
       {quickLaunch}
       {launchNotice}
       <ActivationStatus
@@ -1121,7 +1162,7 @@ function App() {
             <Tag status={s.DAL} />
           </Row>
           {managed !== "off" && (
-            <Row icon={<KeyRound />} name={t("signer")}>
+            <Row icon={<KeyRound />} name={ledger ? "Ledger" : t("signer")}>
               <Tag status={managed} />
             </Row>
           )}
@@ -1335,6 +1376,7 @@ function App() {
         )}
         {s.PendingAction && <Notice>{t("addressLocked")}</Notice>}
         {unlockLocksAddress && <small>{t("unlockAddressHint")}</small>}
+        {ledger && <small>{t("ledgerAddressLocked")}</small>}
         {showAddressEditor && (
           <>
             <form
@@ -1385,19 +1427,27 @@ function App() {
       )}
       {!c.WatchOnly && (
         <>
-          <ConsensusKey
-            s={s}
-            busy={busy}
-            create={() => send("createConsensusKey")}
-            go={go}
-          />
+          <LedgerPanel s={s} busy={busy} go={go} send={send} />
+          {!deviceBusy && (
+            <ConsensusKey
+              s={s}
+              busy={busy || ledger}
+              create={() => send("createConsensusKey")}
+              go={go}
+            />
+          )}
           <div className="setupGrid">
             <Temple
               key={lang + c.Address}
               wallet={s.Wallet}
               address={c.Address}
               hint={setupHint}
-              busy={busy || s.PendingAction === "policy"}
+              busy={
+                busy ||
+                deviceBusy ||
+                !!deviceProblem ||
+                s.PendingAction === "policy"
+              }
               launch={(onError) => send("openTemple", "", onError)}
             />
             <section className="panel" aria-labelledby="signer-heading">
@@ -1406,21 +1456,26 @@ function App() {
                   <span className="rowIcon">
                     <KeyRound />
                   </span>
-                  {t("signer")}
+                  {ledger ? "Ledger · " + t("signer") : t("signer")}
                 </h3>
                 <div role="status">
                   <Tag status={managed} />
                 </div>
               </div>
               <p>
-                {mainnet
-                  ? t("mainnetSigner")
-                  : managing
-                    ? t("signerAccessHint")
-                    : t("signerStartupHint")}
+                {ledger
+                  ? t("ledgerKeep")
+                  : mainnet
+                    ? t("mainnetSigner")
+                    : managing
+                      ? t("signerAccessHint")
+                      : t("signerStartupHint")}
               </p>
               {managed === "failed" ? (
-                <Notice>{s.ManagedSignerInfo || t("signerFailure")}</Notice>
+                <Notice>
+                  {s.ManagedSignerInfo ||
+                    t(ledger ? "ledgerFailed" : "signerFailure")}
+                </Notice>
               ) : s.ManagedSignerInfo ? (
                 <small role="status">{s.ManagedSignerInfo}</small>
               ) : null}
@@ -1448,7 +1503,7 @@ function App() {
                     open("signer");
                   }}
                 >
-                  <Play /> {t("startSigner")}
+                  <Play /> {t(ledger ? "ledgerSign" : "startSigner")}
                 </button>
               )}
             </section>
@@ -1510,10 +1565,12 @@ function App() {
                 !rep?.ready
                   ? t("checkSignerWhenReady")
                   : managing && rep.consensus !== s.LocalKey?.Address
-                    ? t("keyNotActive")
-                    : mainnet
-                      ? t("privateSigner")
-                      : "Octez Signer · 127.0.0.1:6732"
+                    ? t(ledger ? "ledgerInactive" : "keyNotActive")
+                    : ledger
+                      ? "Ledger · " + t("privateSigner")
+                      : mainnet
+                        ? t("privateSigner")
+                        : "Octez Signer · 127.0.0.1:6732"
               }
             >
               <Tag
@@ -1610,9 +1667,11 @@ function App() {
       <Notice info>
         {c.WatchOnly
           ? t("monitoring")
-          : mainnet
-            ? t("mainnetSigner")
-            : t("testAccountWarning")}{" "}
+          : ledger
+            ? t("ledgerKeep")
+            : mainnet
+              ? t("mainnetSigner")
+              : t("testAccountWarning")}{" "}
         <button className="text" onClick={() => send("link", "docs")}>
           {t("tezosGuide")} <ArrowUpRight />
         </button>
@@ -1700,13 +1759,19 @@ function App() {
       </section>
       <section className="panel">
         <h3>{t("application")}</h3>
-        <Row icon={<Power />} name={t("openAtLogin")} sub={t("autoStartHint")}>
+        <Row
+          icon={<Power />}
+          name={t("openAtLogin")}
+          sub={t(ledger ? "ledgerNoAuto" : "autoStartHint")}
+        >
           <button
             className="switch"
             aria-label={t("autoStart")}
             role="switch"
             aria-checked={c.Login}
-            disabled={busy || !!s.Unlock?.Busy}
+            disabled={
+              busy || deviceBusy || (ledger && !c.Login) || !!s.Unlock?.Busy
+            }
             onClick={() => send("login", c.Login ? "off" : "on")}
           >
             <i />
@@ -1824,6 +1889,7 @@ function App() {
   const serviceActive =
     working || managing || s.Baker !== "off" || s.DAL !== "off";
   const canSwitch =
+    !deviceBusy &&
     !s.Updates?.Task &&
     !s.Updates?.Restart &&
     !operationPending &&
@@ -1911,6 +1977,7 @@ function App() {
                   className="setupGuide"
                   disabled={
                     busy ||
+                    deviceBusy ||
                     !!s.Updates?.Restart ||
                     s.Updates?.Task === "apply" ||
                     s.Updates?.Task === "octez"
@@ -2077,7 +2144,7 @@ function App() {
                           : t("cancelTheTask"),
                       exit: t("stopAndQuitLabel"),
                       copy: t("sessionLog"),
-                      signer: t("startOctezSigner"),
+                      signer: t(ledger ? "ledgerSign" : "startOctezSigner"),
                       bake: t("startTheBaker"),
                       stopBaker: t("stopBaker"),
                     } as Record<string, string>
@@ -2318,7 +2385,11 @@ function App() {
                 </p>
                 <div className="publicValue">
                   <div>
-                    <small>{t("localConsensusKeyAddress")}</small>
+                    <small>
+                      {ledger
+                        ? "Ledger · " + t("keyAddress")
+                        : t("localConsensusKeyAddress")}
+                    </small>
                     <code>
                       {validLocalKey(s.LocalKey)
                         ? s.LocalKey.Address
@@ -2327,9 +2398,17 @@ function App() {
                   </div>
                 </div>
                 <Notice>
-                  {mainnet ? t("mainnetWarning") : t("signerWarning")}
+                  {mainnet
+                    ? t("mainnetWarning")
+                    : ledger
+                      ? t("ledgerBakingWarning")
+                      : t("signerWarning")}
                 </Notice>
-                {mainnet && <p>{t("mainnetSigner")}</p>}
+                {ledger ? (
+                  <p>{t("ledgerKeep")}</p>
+                ) : (
+                  mainnet && <p>{t("mainnetSigner")}</p>
+                )}
                 <p>{unlockPrompt(s)}</p>
                 <label>
                   <input
@@ -2337,7 +2416,11 @@ function App() {
                     checked={checked}
                     onChange={(e) => setChecked(e.target.checked)}
                   />
-                  {mainnet ? t("mainnetSignerConsent") : t("signerConsent")}
+                  {ledger
+                    ? t("ledgerLaunchConsent")
+                    : mainnet
+                      ? t("mainnetSignerConsent")
+                      : t("signerConsent")}
                 </label>
                 {signerHint && <Notice>{signerHint}</Notice>}
                 <button
@@ -2353,7 +2436,7 @@ function App() {
                     if (await send("startSigner", "confirmed")) open("");
                   }}
                 >
-                  {t("startOctezSignerLabel")}
+                  {t(ledger ? "ledgerSign" : "startOctezSignerLabel")}
                 </button>
               </>
             ) : pop === "bake" ? (
@@ -2369,7 +2452,11 @@ function App() {
                 </div>
                 {mainnet && <Notice>{t("mainnetWarning")}</Notice>}
                 <p>
-                  {mainnet ? t("mainnetBakingWarning") : t("bakingWarning")}
+                  {ledger
+                    ? t("ledgerBakingWarning")
+                    : mainnet
+                      ? t("mainnetBakingWarning")
+                      : t("bakingWarning")}
                 </p>
                 <p>{t("liquidityBakingVote")}</p>
                 <select
@@ -2429,7 +2516,9 @@ function App() {
                 </p>
                 {s.Task === "node" && (
                   <p>
-                    {mainnet ? t("stopLocalSignerHint") : t("stopSignerHint")}
+                    {mainnet || ledger
+                      ? t("stopLocalSignerHint")
+                      : t("stopSignerHint")}
                   </p>
                 )}
                 <div className="actions">

@@ -131,7 +131,7 @@ func (c *Controller) updateBlockLocked() string {
 	if c.updates.view.Restart {
 		return "restart"
 	}
-	if c.switching || c.ctx.Err() != nil || s.Config.Network != chain.Current().Name || s.NetworkName != s.Config.Network || s.NetworkID != chain.Current().ID {
+	if c.ledgerActiveLocked() || c.switching || c.ctx.Err() != nil || s.Config.Network != chain.Current().Name || s.NetworkName != s.Config.Network || s.NetworkID != chain.Current().ID {
 		return "busy"
 	}
 	if s.Wallet.Busy || s.Wallet.Pending != "" || c.wallet.id != "" {

@@ -33,6 +33,19 @@ Para una actualización manual, pulsa **Detener y salir** en la versión anterio
 - **Configurar un baker local** abre el asistente. Puedes probar los dos primeros pasos sin tener un monedero.
 - **Ya tengo un baker en marcha** te permite supervisar una dirección pública mientras tu baker sigue funcionando. Este modo no importa claves, no firma operaciones ni transfiere el historial de firmas.
 
+## Firmante físico Ledger
+
+**Desde la versión 0.3.3** · Función experimental sin probar en un Ledger físico. Empieza en Shadownet. Sigue estas instrucciones para la clave y el firmante de los pasos 5 y 6. Solo las claves del equipo permiten guardar la contraseña e iniciar la firma automáticamente al iniciar sesión.
+
+Esta versión reconoce Nano X, Nano S Plus, Stax y Flex con Tezos Baking 2.x y una compilación de Octez con soporte USB. En el Ledger, la red principal sigue siendo Mainnet incluso al usar Shadownet, que tiene un historial de firmas independiente. **Solo puede haber una ruta de baking autorizada a la vez.** Al cambiar a Mainnet, la aplicación nunca sustituye la autorización de Shadownet, ni viceversa.
+
+Antes de conectar o verificar el Ledger, detén el baker y el firmante y termina las operaciones pendientes en Temple. La aplicación cierra automáticamente la sesión inactiva del monedero. Si antes usabas una clave local, conserva la copia de seguridad, desactiva la firma automática y elimina la contraseña del firmante guardada en Ajustes.
+
+1. Conecta **un solo Ledger por USB**. Introduce el PIN únicamente en el dispositivo y abre **Tezos Baking**. En el paso 5 o en **Baker**, pulsa **Conectar Ledger**. La clave privada permanece en el dispositivo. Nunca escribas la frase de recuperación en Tezos Baker.
+2. Comprueba la dirección `tz1` completa en el Ledger, la red y la ruta en la aplicación. Usa una clave Ed25519 exclusiva en `m/44'/1729'/2'/0'` para Shadownet o `m/44'/1729'/1'/0'` para Mainnet. Detén cualquier otro firmante del delegado. Marca la casilla y elige **Autorizar baking en Ledger** o **Usar Ledger** si ya lo autorizaste. Confirma en el dispositivo solo si los datos coinciden. Nunca restablezcas los límites de protección contra la doble firma.
+3. Conserva la dirección del delegado. Usa Temple para asignar la clave pública si hace falta, gestionar la cuenta y votar cambios del protocolo. Espera a que el nodo muestre esa misma clave como activa. Pulsa **Verificar Ledger** y, cuando todo esté listo, **Iniciar baker**.
+4. Mantén Tezos Baking abierto. Si se desconecta el USB, la firma se detiene. Vuelve a conectar el mismo Ledger, repite la verificación y reinicia manualmente. Nunca uses dos firmantes a la vez para el mismo delegado.
+
 ## Configuración automática
 
 **Disponible a partir de la versión 0.2.0.** Si usas una versión anterior, sigue los siete pasos que se indican más abajo.
@@ -173,7 +186,7 @@ Deja **Supervisión** activada para recibir avisos automáticos. El token y el I
 
 1. Pulsa **Comprobar ahora** o activa **Comprobar a diario** para consultar GitHub Releases al iniciar la aplicación y cada 24 horas mientras esté abierta. Las descargas en segundo plano y las versiones de prueba se activan por separado. Prueba estas versiones primero en Shadownet.
 2. Si hace falta, pulsa **Descargar**. Cuando el paquete pase la verificación, espera a que se confirmen las operaciones pendientes en Temple y detén el baker y el nodo. Pulsa **Instalar…**, revisa la versión y confirma. En Linux, autoriza la instalación en el diálogo del sistema. Sal y vuelve a abrir la aplicación desde Finder o el menú de aplicaciones. Si necesitas instalar el paquete manualmente, pulsa **Ver paquete** antes de salir.
-3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.2 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
+3. Pulsa **Actualizar Octez** o activa **Actualizar Octez automáticamente**. Solo se actualiza la copia gestionada por el perfil activo cuando los servicios están detenidos. Las versiones 0.2.6 a 0.3.3 de Tezos Baker permiten actualizar a Octez 26.1. Cada versión de la aplicación especifica la versión de Octez compatible. Las instalaciones externas se conservan.
 
 La aplicación coteja la suma SHA-256 del paquete con los metadatos de GitHub y con `SHA256SUMS.txt`. Ambos proceden del mismo repositorio y no acreditan de forma independiente la identidad del editor. La versión para macOS carece de firma de Apple Developer ID. Tras actualizar, comprueba las versiones instaladas e inicia el nodo cuando quieras.
 

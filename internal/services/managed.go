@@ -15,6 +15,7 @@ import (
 )
 
 var (
+	errSignerBinary   = errors.New("Не удалось проверить Octez Signer. Проверьте установку служб бейкера.")
 	errLocalProfile   = errors.New("Локальный ключ изменился или недоступен. Проверьте профиль подписанта и перезапустите приложение.")
 	errManagedExit    = errors.New("Octez Signer завершил работу или перестал подтверждать ключ. Проверьте журнал подписанта.")
 	errManagedNetwork = errors.New("Не удалось подтвердить состояние узла и делегата. Проверьте синхронизацию.")
@@ -24,7 +25,7 @@ var (
 // Существующий TCP-сервер не останавливаем и не считаем своим.
 func CheckManaged(home string, expected account.LocalKey) error {
 	if !filepath.IsAbs(home) || !install.VerifiedSigner(filepath.Join(home, "bin", "octez-signer")) {
-		return errors.New("Не удалось проверить Octez Signer. Проверьте установку служб бейкера.")
+		return errSignerBinary
 	}
 	if expected.State != "ready" || account.ReadLocalKey(filepath.Join(home, chain.Current().Name+"-signer")) != expected {
 		return errLocalProfile
@@ -46,10 +47,20 @@ func CheckManaged(home string, expected account.LocalKey) error {
 // RunManaged запускает только существующий профиль выбранной сети. valid(false)
 // перепроверяет условия запуска, valid(true) сообщает о проверенной готовности.
 func RunManaged(ctx context.Context, home string, expected account.LocalKey, input *os.File, valid func(bool) bool) error {
+	if wantsLedger(ctx) {
+		return errLocalProfile
+	}
 	if err := CheckManaged(home, expected); err != nil {
 		return err
 	}
 	dir := filepath.Join(home, chain.Current().Name+"-signer")
+	matches := func() bool { return input != nil && account.ReadLocalKey(dir) == expected }
+	return runManaged(ctx, home, dir, expected, input, false, matches, valid)
+}
+
+// В обоих режимах используются одна блокировка на сеть и один журнал
+// на адрес. Смена устройства не даёт начать историю подписи заново.
+func runManaged(ctx context.Context, home, dir string, expected account.LocalKey, input *os.File, ledger bool, matches func() bool, valid func(bool) bool) error {
 	guards := filepath.Join(home, "guards")
 	if platform.PrivateDir(guards) != nil {
 		return errManagedJournal
@@ -65,7 +76,7 @@ func RunManaged(ctx context.Context, home string, expected account.LocalKey, inp
 	if !valid(false) {
 		return errManagedNetwork
 	}
-	if input == nil || account.ReadLocalKey(dir) != expected {
+	if !matches() {
 		return errLocalProfile
 	}
 	if err = beginManagedJournal(guards, dir, expected.Address); err != nil {
@@ -76,14 +87,19 @@ func RunManaged(ctx context.Context, home string, expected account.LocalKey, inp
 	defer stop()
 	// Фильтр magic-bytes разрешает только консенсусные сообщения.
 	// Он не ограничивает сеть, поэтому каждой сети выделен свой профиль.
-	args := managedArgs(expected.Address)
+	private := ledger || chain.Current().Name == "mainnet"
+	args := managedArgs(expected.Address, private)
 	cmd := command(run, filepath.Join(home, "bin", "octez-signer"), dir, args...)
-	cmd.Stdin = input
+	if input != nil {
+		cmd.Stdin = input
+	}
 	cmd.ExtraFiles = []*os.File{lock}
 	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
-	// stdout и stderr не перехватываются. В stdin ровно один ответ и EOF.
+	// Для Ledger stdin остаётся закрытым для ввода. Программный ключ получает один ответ и EOF.
 	err = cmd.Start()
-	input.Close()
+	if input != nil {
+		input.Close()
+	}
 	finish := func() error { return finishManagedJournal(guards, dir, expected.Address) }
 	if err != nil {
 		if finish() != nil {
@@ -98,8 +114,8 @@ func RunManaged(ctx context.Context, home string, expected account.LocalKey, inp
 	go func() { _ = cmd.Wait(); close(done) }()
 	started := false
 	var sock *managedSocket
-	if chain.Current().Name == "mainnet" {
-		sock = &managedSocket{k: key{Alias: "consensus", Address: expected.Address, Public: expected.PublicKey}, pid: cmd.Process.Pid}
+	if private {
+		sock = &managedSocket{k: key{Alias: "consensus", Address: expected.Address, Public: expected.PublicKey}, pid: cmd.Process.Pid, ledger: ledger}
 	}
 	ready := func() bool {
 		if sock != nil {
@@ -120,12 +136,12 @@ func RunManaged(ctx context.Context, home string, expected account.LocalKey, inp
 			case <-ctx.Done():
 				return ctx.Err()
 			case <-done:
-				if !started {
+				if !started && !ledger {
 					return errors.New("Octez Signer не смог открыть ключ. Проверьте пароль ключа и доступность локального соединения.")
 				}
 				return errManagedExit
 			case <-timer.C:
-				if account.ReadLocalKey(dir) != expected {
+				if !matches() {
 					return errLocalProfile
 				}
 				if !valid(false) {
@@ -173,9 +189,9 @@ func RunManaged(ctx context.Context, home string, expected account.LocalKey, inp
 	return err
 }
 
-func managedArgs(address string) []string {
+func managedArgs(address string, private bool) []string {
 	args := []string{"--base-dir", ".", "launch"}
-	if chain.Current().Name == "mainnet" {
+	if private {
 		args = append(args, "local", "signer", "--socket", socketPath(address))
 	} else {
 		args = append(args, "http", "signer", "--address", "127.0.0.1", "--port", "6732")

@@ -84,7 +84,17 @@ def notes(version):
                         for lang, label in LANGUAGES.items())
     mac, alt, x86, arm, sums = packages(version)
     highlights = ""
-    if version == "0.3.2":
+    if version == "0.3.3":
+        highlights = """
+### Ledger hardware signing
+
+- Experimental USB support for a separate Ed25519 consensus key. Connect a single compatible Ledger, unlock it on the device and open **Tezos Baking**.
+- Review the public address in the setup guide or Baker panel. The app keeps the existing software profile separate. Pairing never changes your on-chain consensus key by itself.
+- Confirm any required key change separately in your wallet. Start only after activation, with any other baker for this delegate stopped.
+- Each manual launch checks the authorized device and network. Losing the USB connection stops signing. Reconnect and launch manually.
+- Test on Shadownet first. Hardware was simulated during development. Physical-device validation is still required.
+"""
+    elif version == "0.3.2":
         highlights = """
 ### Events and notifications
 

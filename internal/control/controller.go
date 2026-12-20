@@ -28,6 +28,7 @@ const dalPort = 18733
 const reserve int64 = 2 << 30
 
 type Config struct {
+	Hardware            ledgerRef     `json:",omitzero"`
 	Watchdog            bool          `json:",omitempty"`
 	Recovery            bool          `json:",omitempty"`
 	Telegram            telegramRef   `json:",omitzero"`
@@ -61,6 +62,7 @@ type Offer struct {
 }
 type Entry struct{ Time, Message string }
 type State struct {
+	Ledger                              LedgerState
 	Center                              EventState
 	Governance                          *GovernanceState `json:",omitempty"`
 	Delegators                          DirectoryStatus
@@ -101,6 +103,7 @@ type State struct {
 	Events                              []Entry
 }
 type Controller struct {
+	ledger                       ledgerSession
 	center                       *eventSession
 	centerRead                   func(context.Context, int, string) (account.Schedule, error)
 	centerNotify                 func(string, string, string) error
@@ -175,7 +178,7 @@ func New(home string) (*Controller, error) {
 	// Автозапуск принадлежит приложению, оба профиля используют одну запись ОС.
 	cfg.Login = power.LoginEnabled()
 	c.s = State{LaunchNonce: rand.Text(), Config: cfg, NetworkName: cfg.Network, Language: "ru", NetworkID: octez.ChainID, Port: rpcPort, Machine: platform.Local(cfg.Root), Battery: power.Read(), Phase: "idle", Protection: "off", DAL: "off", Baker: "off", Signer: "unknown"}
-	c.s.LocalKey = account.ReadLocalKey(c.keyDir())
+	c.initLedgerLocked()
 	c.unlock.store = vault.System()
 	c.initAlerts()
 	c.keyPrompt = desktop.KeyPassword
@@ -252,6 +255,7 @@ func (c *Controller) ReadTabs(withPayouts, withGovernance bool) State {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
+	c.expireLedgerLocked()
 	s := c.s
 	if !c.switching {
 		s.Center = c.centerViewLocked(time.Now())
@@ -262,6 +266,8 @@ func (c *Controller) ReadTabs(withPayouts, withGovernance bool) State {
 	if withPayouts {
 		s.Payouts = c.payoutViewLocked()
 	}
+	s.Config.Hardware = ledgerRef{}
+	s.Ledger.Block = c.ledgerBlockLocked(false)
 	s.Config.Payments = payoutProfile{}
 	s.Config.Telegram = telegramRef{}
 	s.Telegram = c.telegramStateLocked()
@@ -317,7 +323,7 @@ func (c *Controller) save(cfg Config) error {
 		return errors.New("Сначала отключите сохранение пароля в настройках подписанта")
 	}
 	changed := cfg.Address != c.s.Config.Address || cfg.Network != c.s.Config.Network
-	if cfg.WatchOnly || !cfg.Watchdog {
+	if cfg.WatchOnly || !cfg.Watchdog || cfg.Hardware != (ledgerRef{}) {
 		cfg.Recovery = false
 	}
 	if changed {
@@ -357,6 +363,17 @@ func (c *Controller) save(cfg Config) error {
 		}
 	}
 	c.s.Config = cfg
+	if cfg.Hardware != prev.Hardware {
+		c.s.Ledger.Selected = cfg.Hardware != (ledgerRef{})
+		c.s.LocalKey = c.selectedKeyLocked()
+		c.s.LaunchNonce, c.s.LaunchError = rand.Text(), ""
+		c.s.Signer, c.s.ManagedSigner, c.s.ManagedSignerInfo = "unknown", "off", ""
+		c.s.Notification, c.s.ServiceError, c.unlock.vote = "", "", ""
+		c.watchResetLocked()
+	}
+	if changed || cfg.Hardware != prev.Hardware || cfg.WatchOnly != prev.WatchOnly {
+		c.resetLedgerLocked("")
+	}
 	if prev.Watchdog && !cfg.Watchdog {
 		c.stopAlertsLocked()
 	}
@@ -473,6 +490,20 @@ func (c *Controller) Do(cmd, value string) error {
 	defer c.mu.Unlock()
 	if c.ctx.Err() != nil || c.switching {
 		return errors.New("Приложение завершает работу")
+	}
+	c.expireLedgerLocked()
+	if strings.HasPrefix(cmd, "ledger") {
+		return c.ledgerCommandLocked(cmd, value)
+	}
+	if c.ledgerActiveLocked() {
+		switch cmd {
+		case "stop", "stopSigner", "bakeStop", "dalStop", "cancelLaunch", "theme", "language", "check":
+		default:
+			return busy
+		}
+	}
+	if c.s.Ledger.Selected && (cmd == "address" && strings.TrimSpace(value) != c.s.Config.Address || cmd == "wizard" && value == "existing") {
+		return busy
 	}
 	if (cmd == "planServices" || cmd == "confirm" && value == "planServices" || cmd == "planSetup") && c.incompatibleServicesLocked() {
 		return errServiceVersion

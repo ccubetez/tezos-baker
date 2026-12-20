@@ -201,7 +201,7 @@ func inspect(ctx context.Context, node, dir, consensus, companion string, port i
 	if platform.PrivateDir(dir) != nil {
 		return tools{}, nil, errState
 	}
-	if err := confirmKeys(ctx, signerBase(consensus), keys); err != nil {
+	if err := confirmKeys(ctx, signerBase(ctx, consensus), keys); err != nil {
 		return tools{}, nil, err
 	}
 	for i := range keys {
@@ -277,11 +277,11 @@ func Run(ctx context.Context, nodeExe, dir, nodeDir, consensus, companion, vote 
 	if count, e := account.ProbeDAL(ctx, dalPort); e != nil || count <= 0 {
 		return errors.New("Нет соединений DAL")
 	}
-	base := signerBase(consensus)
+	base := signerBase(ctx, consensus)
 	if err = healthy(ctx, base, keys, port); err != nil {
 		return err
 	}
-	wallet, err := profile(dir, keys)
+	wallet, err := profile(ctx, dir, keys)
 	if err != nil {
 		return err
 	}
@@ -296,13 +296,16 @@ func Run(ctx context.Context, nodeExe, dir, nodeDir, consensus, companion, vote 
 }
 
 func confirmKeys(ctx context.Context, base string, keys []key) error {
-	if chain.Current().Name == "mainnet" {
-		s, err := mainnetSigner(keys)
-		if err != nil || base != signerBase(s.k.Address) || s.check(ctx) != nil || activeSocket.Load() != s {
+	if needSocket(ctx) {
+		s, err := socketSigner(ctx, keys)
+		if err != nil || base != signerBase(ctx, s.k.Address) || s.check(ctx) != nil || activeSocket.Load() != s {
 			return errSigner
 		}
 		keys[0].Public = s.k.Public
 		return nil
+	}
+	if activeSocket.Load() != nil {
+		return errSigner
 	}
 	if err := signerMode(ctx, base); err != nil {
 		return err
@@ -356,12 +359,12 @@ func reserve(dir, id string) (*os.File, error) {
 
 // Сохранённые ссылки на подписанта сверяются перед каждым запуском.
 // Ключи и nonces никогда не заменяются автоматически.
-func profile(dir string, keys []key) (string, error) {
-	if len(keys) == 0 {
+func profile(ctx context.Context, dir string, keys []key) (string, error) {
+	if len(keys) == 0 || (!needSocket(ctx) && activeSocket.Load() != nil) {
 		return "", errSigner
 	}
-	if chain.Current().Name == "mainnet" {
-		if s, err := mainnetSigner(keys); err != nil || keys[0] != s.k {
+	if needSocket(ctx) {
+		if s, err := socketSigner(ctx, keys); err != nil || keys[0] != s.k {
 			return "", errSigner
 		}
 	}
@@ -369,7 +372,7 @@ func profile(dir string, keys []key) (string, error) {
 	var ids, locators []item
 	var pubs []any
 	for _, k := range keys {
-		uri := signerLocator(k.Address)
+		uri := signerLocator(ctx, k.Address)
 		ids = append(ids, item{k.Alias, k.Address})
 		locators = append(locators, item{k.Alias, uri})
 		pubs = append(pubs, map[string]any{"name": k.Alias, "value": map[string]string{"locator": uri, "key": k.Public}})

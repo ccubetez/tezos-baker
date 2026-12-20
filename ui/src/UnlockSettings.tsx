@@ -7,6 +7,7 @@ import {
   Power,
 } from "lucide-react";
 import { desktopFormat } from "./ru";
+import { ledgerInProgress } from "./Ledger";
 import type { State } from "./wire";
 import "./unlock.css";
 
@@ -43,7 +44,7 @@ function labels(s: State) {
 export function unlockError(s: State) {
   const { t, store } = labels(s);
   const error = s.Unlock?.Error;
-  if (!error) return "";
+  if (!error || s.Ledger?.Selected) return "";
   return t(
     Object.prototype.hasOwnProperty.call(errors, error)
       ? errors[error as keyof typeof errors]
@@ -54,6 +55,7 @@ export function unlockError(s: State) {
 
 export function unlockPrompt(s: State) {
   const { t } = labels(s);
+  if (s.Ledger?.Selected) return t("ledgerLaunch");
   if (!s.Unlock?.Saved) return t("unlockPrompt");
   return t(s.Unlock.Mode === "touch" ? "unlockTouchHint" : "unlockAutoHint");
 }
@@ -62,6 +64,7 @@ export function unlockPrompt(s: State) {
 export function UnlockSettings(props: Props) {
   const { s } = props;
   const u = s.Unlock;
+  if (s.Ledger?.Selected || ledgerInProgress(s.Ledger)) return null;
   if (!u || (s.Config.WatchOnly && !u.Saved && !u.RetryDelete)) return null;
   const identity = [
     s.LaunchNonce,

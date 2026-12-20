@@ -1,8 +1,10 @@
+import { ledgerLocales } from "./ledgerLocales";
 import { unlockLocales } from "./unlockLocales";
 
 // Each entry has Russian, English, Spanish, French and Japanese translations.
 export const messages = {
   ...unlockLocales,
+  ...ledgerLocales,
   quickTitle: [
     "Запуск одной кнопкой · {net}",
     "One-click start · {net}",

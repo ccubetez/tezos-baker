@@ -111,7 +111,8 @@ func (c *Controller) StartWalletFor(id, intent string) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
-	if c.s.Wallet.Busy && c.wallet.intent == "governance" {
+	c.expireLedgerLocked()
+	if c.ledgerActiveLocked() || (c.s.Wallet.Busy && c.wallet.intent == "governance") {
 		return busy
 	}
 	if strings.HasPrefix(intent, "governance:") {
@@ -443,7 +444,7 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 		c.mu.Lock()
 		key := c.s.LocalKey
 		prior, readErr := c.attemptLocked()
-		ready := c.walletValidLocked(id) && c.s.Wallet.Connected && !c.s.Wallet.Busy && c.stopSigning == nil && prior == nil && account.ReadLocalKey(c.keyDir()) == key
+		ready := c.walletValidLocked(id) && c.s.Wallet.Connected && !c.s.Wallet.Busy && c.stopSigning == nil && prior == nil && c.selectedKeyLocked() == key
 		c.mu.Unlock()
 		if readErr != nil {
 			return empty, readErr
@@ -512,7 +513,7 @@ func (c *Controller) walletOperation(ctx context.Context, id string, d WalletAct
 			copyDraft := c.wallet.policy
 			policy = &copyDraft
 			key = ""
-		} else if account.ReadLocalKey(c.keyDir()) != c.s.LocalKey {
+		} else if c.selectedKeyLocked() != c.s.LocalKey {
 			return empty, errors.New("Профиль локального ключа изменился. Откройте Tezos Baker заново")
 		}
 		if err := validatePrepare(w, d, key); err != nil {

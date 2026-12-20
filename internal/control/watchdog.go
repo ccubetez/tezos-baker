@@ -46,8 +46,8 @@ type watchSession struct {
 func (c *Controller) watchStateLocked() WatchdogState {
 	w, cfg := &c.watch, c.s.Config
 	v := w.view
-	v.Enabled, v.Recovery = cfg.Watchdog, cfg.Watchdog && cfg.Recovery && !cfg.WatchOnly
-	v.Armed = w.grant != nil
+	v.Enabled, v.Recovery = cfg.Watchdog, cfg.Watchdog && cfg.Recovery && !cfg.WatchOnly && !c.s.Ledger.Selected
+	v.Armed = w.grant != nil && v.Recovery
 	v.CanArm = !v.Armed && c.watchCanArmLocked()
 	v.Vote = c.unlock.vote
 	if v.Armed {
@@ -122,7 +122,7 @@ func (c *Controller) watchCommandLocked(cmd, value string) error {
 			cfg.Recovery = false
 		}
 	case "watchRecovery":
-		if on && (!cfg.Watchdog || cfg.WatchOnly) {
+		if on && (!cfg.Watchdog || cfg.WatchOnly || c.s.Ledger.Selected || c.ledgerActiveLocked()) {
 			return notReady
 		}
 		if cfg.Recovery == on {

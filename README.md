@@ -44,7 +44,7 @@ The dashboard shows your node’s block height, network height, sync speed and d
 
 ## Keep Tezos Baker and Octez up to date
 
-**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.2 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
+**From 0.2.6**, open [Updates](docs/README.en.md#updates) to check GitHub Releases or enable daily checks and background downloads. You approve each app installation. A separate switch lets Tezos Baker update its own copy of Octez when services are stopped. Versions 0.2.6–0.3.3 support upgrading to Octez 26.1. The updater never stops a running baker or resumes signing.
 
 ## Find and fix a problem
 
@@ -65,6 +65,10 @@ The dashboard shows your node’s block height, network height, sync speed and d
 **From 0.3.2**, open [Events](docs/README.en.md#events-and-notifications) to see upcoming duties, cycle boundaries and voting deadlines. When the network schedules an upgrade, check whether your version of Octez supports it. Review today’s or yesterday’s activity, choose which alerts appear on your desktop and set a reminder to review payouts. Reminders never transfer funds.
 
 > **Start on Shadownet**, the default test network. Mainnet support is experimental. The 0.2.4 payout tests use a simulated wallet. No end-to-end payment with real funds was made. Never enter your wallet recovery phrase or private key in the app. Make sure only one baker can sign for a given delegate.
+
+## Use a Ledger for baking
+
+**From 0.3.3**, [use a Ledger](docs/README.en.md#ledger-hardware-signer) to sign blocks and attestations. This option is experimental and has not been tested on physical hardware. Start on Shadownet. Connect one Ledger by USB, open **Tezos Baking** and select **Connect Ledger** at step 5. The device authorizes one baking path at a time. Switching networks leaves that authorization unchanged. Your wallet still handles account management and governance. If the Ledger disconnects, signing stops and you must restart it manually.
 
 ## About this repository
 

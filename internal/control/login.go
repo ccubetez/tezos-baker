@@ -99,7 +99,7 @@ func (c *Controller) loginAllowedLocked(r vaultRef) bool {
 // и старый --background не получают права подписи.
 func (c *Controller) startAtLoginLocked(start func(string, string) error) bool {
 	s, r := &c.s, c.s.Config.Vault
-	if r.Grant == "" || r.Disabled || !s.Config.Login || !s.Config.Resume {
+	if s.Ledger.Selected || s.Ledger.Busy || r.Grant == "" || r.Disabled || !s.Config.Login || !s.Config.Resume {
 		return false
 	}
 	request := strings.Join([]string{"confirmed", s.NetworkID, s.Config.Address, s.LocalKey.Address, "", r.Vote, s.NetworkName, s.LaunchNonce}, ":")

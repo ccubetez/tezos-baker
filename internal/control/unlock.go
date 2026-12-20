@@ -55,7 +55,7 @@ func (r vaultRef) grantID() string {
 
 func (r vaultRef) matches(s *State) bool {
 	n := chain.Current()
-	return !r.Disabled && r.Token != "" && (r.Mode == "touch" || r.Mode == "auto") &&
+	return !s.Ledger.Selected && !s.Ledger.Busy && !r.Disabled && r.Token != "" && (r.Mode == "touch" || r.Mode == "auto") &&
 		s.Config.Network == n.Name && s.NetworkID == n.ID && s.NetworkName == n.Name && !s.Config.WatchOnly &&
 		account.Valid(r.Manager) && r.Manager == s.Config.Address && account.Valid(r.Key) && r.Key == s.LocalKey.Address &&
 		r.Manager != r.Key && s.LocalKey.State == "ready" && s.LocalKey.PublicKey != ""
@@ -67,6 +67,9 @@ func (c *Controller) hasUnlockLocked() bool {
 
 func (c *Controller) unlockStateLocked() UnlockState {
 	s, u := &c.s, &c.unlock
+	if s.Ledger.Selected || c.ledgerActiveLocked() {
+		return UnlockState{Mode: "manual", Busy: c.ledgerActiveLocked() || s.ManagedSigner == "starting" || c.launch != nil}
+	}
 	var caps vault.Caps
 	if u.store != nil {
 		caps = u.store.Capabilities()
@@ -103,6 +106,9 @@ func (c *Controller) unlockStateLocked() UnlockState {
 
 func (c *Controller) unlockCommandLocked(cmd, value string) error {
 	s, u := &c.s, &c.unlock
+	if s.Ledger.Selected || c.ledgerActiveLocked() {
+		return notReady
+	}
 	view := c.unlockStateLocked()
 	if view.Busy {
 		return busy
@@ -240,8 +246,11 @@ func (c *Controller) unlockError(err error) error {
 }
 
 func (c *Controller) loadPassword(ctx context.Context, r vaultRef, login bool) (*os.File, error) {
+	c.mu.Lock()
 	store := c.unlock.store
-	if store == nil {
+	allowed := r == c.s.Config.Vault && r.matches(&c.s)
+	c.mu.Unlock()
+	if store == nil || !allowed {
 		return nil, vault.ErrUnavailable
 	}
 	if login {

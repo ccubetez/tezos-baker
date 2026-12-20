@@ -23,7 +23,7 @@ func (c *Controller) startKey(value string) error {
 	if value != "" {
 		return errors.New("Создание ключа не принимает параметры")
 	}
-	if c.s.Wallet.Busy {
+	if c.s.Ledger.Selected || c.ledgerActiveLocked() || c.s.Wallet.Busy {
 		return busy
 	}
 	if c.s.LocalKey.State == "creating" {

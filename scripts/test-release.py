@@ -53,7 +53,8 @@ class ReleaseTests(unittest.TestCase):
         for version, title in [("0.2.8", "Earnings and reward history"),
                                ("0.3.0", "Delegators and stakers"),
                                ("0.3.1", "Protocol governance"),
-                               ("0.3.2", "Events and notifications")]:
+                               ("0.3.2", "Events and notifications"),
+                               ("0.3.3", "Ledger hardware signing")]:
             notes = release.notes(version)
             self.assertIn(title, notes)
             for name in release.packages(version):
@@ -65,7 +66,9 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("**From 0.3.0**, open [Delegators]", preview)
         self.assertIn("**From 0.3.1**, open [Governance]", preview)
         self.assertIn("**From 0.3.2**, open [Events](docs/README.en.md#events-and-notifications)", preview)
+        self.assertIn("**From 0.3.3**, [use a Ledger](docs/README.en.md#ledger-hardware-signer)", preview)
         guide = release.ROOT / "docs/README.en.md"
+        self.assertIn("## Ledger hardware signer", changes.get(guide, guide.read_text()).splitlines())
         self.assertIn("## Events and notifications", changes.get(guide, guide.read_text()).splitlines())
 
     def test_only_tag_push_can_publish(self):

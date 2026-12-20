@@ -23,12 +23,28 @@ import (
 // между запусками и помещаться в ограничение sockaddr_un на macOS.
 // В /tmp хранится только сокет. Ключ и уровни подписи остаются в профиле.
 func socketPath(address string) string {
-	id := sha256.Sum256([]byte("mainnet/" + address))
+	id := sha256.Sum256([]byte(chain.Current().Name + "/" + address))
 	return fmt.Sprintf("/tmp/tezos-baker-%d-%x/signer.sock", os.Geteuid(), id[:16])
 }
 
-func signerBase(address string) string {
-	if chain.Current().Name == "mainnet" {
+type ledgerContext struct{}
+
+// WithLedger фиксирует выбор аппаратного подписанта для Check и Run.
+// Даже если сокет исчезнет до проверки, HTTP-подписант не подойдёт.
+func WithLedger(ctx context.Context) context.Context {
+	return context.WithValue(ctx, ledgerContext{}, true)
+}
+
+func wantsLedger(ctx context.Context) bool {
+	return ctx.Value(ledgerContext{}) == true
+}
+
+func needSocket(ctx context.Context) bool {
+	return wantsLedger(ctx) || chain.Current().Name == "mainnet"
+}
+
+func signerBase(ctx context.Context, address string) string {
+	if needSocket(ctx) {
 		return "unix://" + socketPath(address)
 	}
 	return signer
@@ -36,11 +52,11 @@ func signerBase(address string) string {
 
 // В Octez 26 Unix-бэкенд принимает pkh только в query. Путь
 // /<адрес> работает для HTTP, а в Unix считается частью имени сокета.
-func signerLocator(address string) string {
-	if chain.Current().Name == "mainnet" {
-		return signerBase(address) + "?pkh=" + address
+func signerLocator(ctx context.Context, address string) string {
+	if needSocket(ctx) {
+		return signerBase(ctx, address) + "?pkh=" + address
 	}
-	return signerBase(address) + "/" + address
+	return signerBase(ctx, address) + "/" + address
 }
 
 func checkSocketPath(path string) error {
@@ -55,8 +71,9 @@ func checkSocketPath(path string) error {
 }
 
 type managedSocket struct {
-	k   key
-	pid int
+	k      key
+	pid    int
+	ledger bool
 }
 
 var activeSocket atomic.Pointer[managedSocket]
@@ -113,9 +130,9 @@ func checkPublicFrame(c io.ReadWriter, k key) error {
 	return nil
 }
 
-func mainnetSigner(keys []key) (*managedSocket, error) {
+func socketSigner(ctx context.Context, keys []key) (*managedSocket, error) {
 	s := activeSocket.Load()
-	if s == nil || len(keys) != 1 || keys[0].Address != s.k.Address || (keys[0].Public != "" && keys[0].Public != s.k.Public) {
+	if s == nil || s.ledger != wantsLedger(ctx) || len(keys) != 1 || keys[0].Address != s.k.Address || (keys[0].Public != "" && keys[0].Public != s.k.Public) {
 		return nil, errSigner
 	}
 	return s, nil

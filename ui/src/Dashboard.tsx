@@ -24,6 +24,7 @@ import { PolicyOverview } from "./BakerFees";
 import { Layers } from "./Layers";
 import { syncedNetwork } from "./QuickLaunch";
 import { fresh } from "./wizardFlow";
+import { ledgerProblem } from "./Ledger";
 import { desktopFormat } from "./ru";
 import type { State } from "./wire";
 import { labels } from "./dashboardLocales";
@@ -194,7 +195,13 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
       : r?.nextLevel && r.nextLevel <= n.Level
         ? l("computing")
         : t("unavailable");
-  const signReady = !!r && r.ready && s.Signer === "ready";
+  const ledger = s.Ledger?.Selected;
+  const deviceProblem = ledger && ledgerProblem(s.Ledger);
+  const signReady =
+    !!r &&
+    r.ready &&
+    s.Signer === "ready" &&
+    (!ledger || (!deviceProblem && s.ManagedSigner === "ready"));
   const dalReady = s.DAL === "ready" && s.DALPeers > 0;
   const services = [
     {
@@ -221,16 +228,23 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
         t("connections") + " · " + (s.DAL === "off" ? "—" : count(s.DALPeers)),
     },
     {
-      name: t("signer"),
+      name: ledger ? "Ledger" : t("signer"),
       icon: <KeyRound />,
       ok: signReady,
-      status: signReady
-        ? t("ready")
-        : s.Signer === "ready"
-          ? t("notChecked")
-          : service[s.Signer],
-      sub:
-        s.ManagedSigner === "ready" ? l("key") : signReady ? l("remote") : "—",
+      status: deviceProblem
+        ? t("unavailable")
+        : signReady
+          ? t("ready")
+          : s.Signer === "ready"
+            ? t("notChecked")
+            : service[s.Signer],
+      sub: ledger
+        ? s.Ledger?.Model || t("ledgerHardware")
+        : s.ManagedSigner === "ready"
+          ? l("key")
+          : signReady
+            ? l("remote")
+            : "—",
     },
     {
       name: t("baker"),
@@ -241,6 +255,7 @@ export function Dashboard({ s, busy, send, go, stop, nodePanel }: Props) {
     },
   ];
   const issues =
+    (deviceProblem && t(deviceProblem)) ||
     s.ServiceError ||
     s.Problem ||
     s.DALFailure ||

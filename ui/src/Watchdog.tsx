@@ -385,7 +385,13 @@ function Recovery(props: Props & { watch: WatchdogState }) {
           id="watch-recover"
           active={w.Recovery}
           label={l("recovery")}
-          disabled={busy || !w.Enabled || s.Config.WatchOnly}
+          disabled={
+            busy ||
+            !w.Enabled ||
+            s.Config.WatchOnly ||
+            !!s.Ledger?.Selected ||
+            !!s.Ledger?.Busy
+          }
           toggle={() =>
             send(
               "watchRecovery",
@@ -396,6 +402,8 @@ function Recovery(props: Props & { watch: WatchdogState }) {
       </div>
       {s.Config.WatchOnly ? (
         <p>{l("observeOnly")}</p>
+      ) : s.Ledger?.Selected ? (
+        <p>{format(s).t("ledgerNoAuto")}</p>
       ) : (
         <>
           <p>{l("recoveryHelp")}</p>

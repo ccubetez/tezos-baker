@@ -54,7 +54,7 @@ func loadConfig(home, name string) (Config, error) {
 	if cfg.Address == "" || !localPercent.MatchString(cfg.PayoutFee) {
 		cfg.PayoutFee = ""
 	}
-	if !cfg.Watchdog || cfg.WatchOnly {
+	if !cfg.Watchdog || cfg.WatchOnly || cfg.Hardware != (ledgerRef{}) {
 		cfg.Recovery = false
 	}
 	if cfg.Network != name || cfg.ParticipantsAddress != cfg.Address {
@@ -75,7 +75,7 @@ func (c *Controller) SwitchProfile(persist func() error) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.expireSigningLocked()
-	if c.updates.view.Task != "" || c.updates.view.Restart || c.alerts.busy || c.unlock.busy || c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
+	if c.ledgerActiveLocked() || c.updates.view.Task != "" || c.updates.view.Restart || c.alerts.busy || c.unlock.busy || c.switching || c.ctx.Err() != nil || c.stop != nil || c.stopSigning != nil || c.stopAux != nil || c.managed.cancel != nil || c.s.Phase != "idle" || c.s.Task != "" || c.s.Offer != nil || c.s.Wallet.Busy || c.s.LocalKey.State == "creating" || c.s.Baker != "off" || c.s.DAL != "off" {
 		return busy
 	}
 	if !c.walletSettledLocked() {

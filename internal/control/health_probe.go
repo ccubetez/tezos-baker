@@ -59,6 +59,9 @@ func healthDALPorts(ctx context.Context, primary, fallback int) string {
 // он работает только с локальным сокетом своего процесса. Подпись не нужна.
 func healthSignerExpected(s State) bool {
 	r := s.Report
+	if s.Ledger.Busy || s.Ledger.Selected {
+		return ledgerSignerExpected(&s, r)
+	}
 	if s.Config.WatchOnly || s.Phase != "ready" || !s.Node.Synced || s.Node.ChainID != s.NetworkID ||
 		s.Config.Network != chain.Current().Name || s.NetworkID != octez.ChainID ||
 		r == nil || !r.Ready || r.Forbidden || r.Delegate != "active" || r.Address != s.Config.Address ||
@@ -117,7 +120,11 @@ func probeHealthAt(ctx context.Context, s State, exe string, rpc, dal, primary, 
 				if st.Synced && v.Binary == "ok" && healthSignerExpected(s) && ctx.Err() == nil {
 					r := s.Report
 					v.Signer = "unavailable"
-					if services.Check(ctx, exe, filepath.Join(s.Config.Root, "baker"), r.Consensus, r.Companion, rpc) == nil {
+					checkCtx := ctx
+					if s.Ledger.Selected {
+						checkCtx = services.WithLedger(ctx)
+					}
+					if services.Check(checkCtx, exe, filepath.Join(s.Config.Root, "baker"), r.Consensus, r.Companion, rpc) == nil {
 						v.Signer = "ok"
 					}
 				}

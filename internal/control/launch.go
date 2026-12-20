@@ -18,6 +18,7 @@ import (
 type launchAttempt struct {
 	watch                             *watchGrant
 	login                             vaultRef
+	ledger                            bool
 	network, address, companion, vote string
 	key                               account.LocalKey
 	deadline                          time.Time
@@ -67,6 +68,7 @@ func (c *Controller) launchProfileLocked(a *launchAttempt) bool {
 	s := &c.s
 	w, n := s.Wallet, chain.Current()
 	if c.ctx.Err() != nil || c.switching || n.Name != a.network || n.ID != s.NetworkID ||
+		c.ledgerActiveLocked() || s.Ledger.Selected != a.ledger || (a.ledger && (a.watch != nil || a.login != (vaultRef{}) || a.companion != "")) ||
 		s.NetworkName != n.Name || s.Config.Network != n.Name || s.Config.WatchOnly ||
 		s.Config.Address != a.address || !account.Valid(a.address) || a.key != s.LocalKey ||
 		a.key.State != "ready" || a.key.Address == a.address || w.Busy || w.Pending != "" ||
@@ -128,7 +130,7 @@ func (c *Controller) openLaunchLocked(value string, cold bool, start func(string
 		(fields[5] != "pass" && fields[5] != "on" && fields[5] != "off") {
 		return notReady
 	}
-	a := &launchAttempt{watch: grant, network: fields[6], address: fields[2], key: s.LocalKey, companion: fields[4], vote: fields[5],
+	a := &launchAttempt{watch: grant, ledger: s.Ledger.Selected, network: fields[6], address: fields[2], key: s.LocalKey, companion: fields[4], vote: fields[5],
 		deadline: time.Now().Add(8 * time.Minute), done: make(chan struct{}), start: start}
 	if cold {
 		if err := c.coldLaunchLocked(a); err != nil {
@@ -230,7 +232,7 @@ func (c *Controller) advanceLaunchLocked(verified *launchAttempt) {
 	if verified != a {
 		return
 	}
-	if s.Signer != "ready" {
+	if s.Signer != "ready" || a.ledger && !c.ledgerReadyLocked(s.Report, c.managed.done) {
 		c.cancelLaunchLocked("signer")
 		return
 	}

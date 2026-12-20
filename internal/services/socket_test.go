@@ -53,7 +53,7 @@ func TestPublicFrame(t *testing.T) {
 
 func TestMainnetManagedOnly(t *testing.T) {
 	if os.Getenv("TEST_MAINNET_SERVICES_CHILD") != "1" {
-		if signerBase(socketKey.Address) != signer || !strings.Contains(strings.Join(managedArgs(socketKey.Address), " "), "launch http signer --address 127.0.0.1 --port 6732") {
+		if signerBase(t.Context(), socketKey.Address) != signer || !strings.Contains(strings.Join(managedArgs(socketKey.Address, needSocket(t.Context())), " "), "launch http signer --address 127.0.0.1 --port 6732") {
 			t.Fatal("изменён профиль Shadownet")
 		}
 		c := exec.CommandContext(t.Context(), os.Args[0], "-test.run=^TestMainnetManagedOnly$")
@@ -80,8 +80,8 @@ func TestMainnetManagedOnly(t *testing.T) {
 		}
 	}
 	sock := socketPath(socketKey.Address)
-	base := signerBase(socketKey.Address)
-	args := strings.Join(managedArgs(socketKey.Address), " ")
+	base := signerBase(t.Context(), socketKey.Address)
+	args := strings.Join(managedArgs(socketKey.Address, needSocket(t.Context())), " ")
 	if len(sock) > 103 || base != "unix://"+sock || strings.Contains(args, "6732") || !strings.Contains(args, "launch local signer --socket "+sock+" --check-high-watermark --magic-bytes 0x11,0x12,0x13") {
 		t.Fatal("небезопасный профиль", args)
 	}
@@ -99,12 +99,12 @@ func TestMainnetManagedOnly(t *testing.T) {
 		t.Fatal("разрешён внешний подписант")
 	}
 	for _, ks := range [][]key{{consensus, companion}, {consensus}, {{"consensus", socketKey.Address, consensus.Public}}} {
-		if _, err := mainnetSigner(ks); err == nil {
+		if _, err := socketSigner(t.Context(), ks); err == nil {
 			t.Fatal("неверный ключ")
 		}
 	}
 	dir := t.TempDir()
-	w, err := profile(dir, keys)
+	w, err := profile(t.Context(), dir, keys)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestMainnetManagedOnly(t *testing.T) {
 		// show address может пользоваться кэшем. Отдельно проверяем
 		// разбор локатора без ключа в кэше и без настоящего подписанта.
 		probe := t.TempDir()
-		missing := "unix://" + filepath.Join(probe, "missing.sock") + strings.TrimPrefix(signerLocator(socketKey.Address), base)
+		missing := "unix://" + filepath.Join(probe, "missing.sock") + strings.TrimPrefix(signerLocator(t.Context(), socketKey.Address), base)
 		resp, e := command(t.Context(), filepath.Join(bin, "octez-client"), probe, append(global(probe, port), "import", "secret", "key", "consensus", missing)...).CombinedOutput()
 		if e == nil || bytes.Contains(resp, []byte("Cannot parse")) || bytes.Contains(resp, []byte("Missing the query parameter")) {
 			t.Fatalf("CLI Unix URI: %v %s", e, resp)
