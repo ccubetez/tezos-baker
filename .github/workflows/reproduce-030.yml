@@ -1,0 +1,56 @@
+name: Reproduce the 0.3.0 updater for the 0.3.1 release check
+on:
+  push:
+    branches: ['release/verify-0.3.1']
+    paths: ['.github/workflows/reproduce-030.yml']
+permissions:
+  contents: read
+jobs:
+  previous:
+    if: github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: d24d79530bd170325769c06df01cf371994fdb68
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '24'
+          cache: npm
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+      - name: Build from the original 0.3.0 tree
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^{tree})" = "223c656c16daf2b670dc3480fa2db58631969bb8"
+          python3 scripts/release.py --tag v0.3.0
+          npm ci --no-fund --no-audit
+          npm run build
+          go mod verify
+          python3 scripts/package.py
+          python3 scripts/verify-release.py
+          (cd release && sha256sum --check SHA256SUMS.txt)
+      - name: Require each executable to match the distributed 0.3.0 build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          unzip -p "$GITHUB_WORKSPACE/release/Tezos-Baker-0.3.0-macOS.zip" '*MacOS/tezos-baker' > macos
+          for arch in amd64 arm64; do
+            dpkg-deb --fsys-tarfile "$GITHUB_WORKSPACE/release/tezos-baker_0.3.0_${arch}.deb" | tar -xO ./usr/bin/tezos-baker > "$arch"
+          done
+          sha256sum --check <<'DIGESTS'
+          419294b9116c4278c3be6ba375b409ab5e6d989b6099a8240bd77e68b2ee05f2  macos
+          d1dacbe1103d33a6e10a91ad9cf417335a4a8258a956b5556fffcab6aee7a38a  amd64
+          a7220709d5246fc2492056ad45d18a038cc890c8b3032b91b4ea83b91079ca3e  arm64
+          DIGESTS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: updater-030
+          path: release/
+          if-no-files-found: error
+          overwrite: true
+          compression-level: 0
+          retention-days: 2
