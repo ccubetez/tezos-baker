@@ -1,0 +1,112 @@
+name: Publish tested Tezos Baker 0.3.1
+on:
+  push:
+    branches: ['release/verify-0.3.1']
+    paths: ['.github/workflows/publish-tested-031.yml']
+
+permissions: {}
+jobs:
+  publish:
+    if: github.event.before == '1d072c5a1f165610a84d8bbe87215f5d73eccd25' && github.repository == 'ccubetez/tezos-baker' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: desktop-publication
+    permissions:
+      contents: write
+      actions: read
+    env:
+      TARGET: c95ca201cd7ff5c0f96631adc2e34e6eb1e736f4
+      RUN_ID: '50621019382'
+      ART_ID: '17364655443'
+      ART_SHA: 70fa1b814201e3cbd1bd85b415d3d7077b8a794e05dd1cd3cec7d33ba45ad05d
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ env.TARGET }}
+      - name: Require successful desktop checks on the exact tip of main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$TARGET"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -e '
+            .conclusion == "success" and .head_branch == "main" and .event == "push" and
+            .head_sha == env.TARGET and .path == ".github/workflows/desktop.yml"'
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/jobs" | jq -e '
+            [.jobs[] | select(.conclusion == "success") | .name] | sort ==
+            (["build","Start controller on macos-15","Start controller on macos-15-intel","Start controller on ubuntu-24.04-arm"] | sort)'
+          python3 scripts/release.py --tag v0.3.1
+          python3 scripts/test-release.py
+      - name: Verify the exact artifact from the tested build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID" | jq -e '
+            .expired == false and .name == ("desktop-" + env.RUN_ID) and
+            .workflow_run.head_sha == env.TARGET and (.workflow_run.id | tostring) == env.RUN_ID and
+            .digest == ("sha256:" + env.ART_SHA)'
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ART_ID/zip" > "$RUNNER_TEMP/tested.zip"
+          echo "$ART_SHA  $RUNNER_TEMP/tested.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/tested.zip" -d release
+          python3 scripts/verify-release.py --check
+      - name: Tag the tested commit, verify the draft and publish the pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
+          from scripts.release import (REPO, ROOT, OUT, check_version, command, notes,
+                                       packages, require, updates, verify_upload)
+
+          tag = 'v0.3.1'
+          sha = os.environ['TARGET']
+          version = check_version(tag)
+          require(os.environ["GITHUB_REPOSITORY"] == REPO and os.environ["GITHUB_EVENT_NAME"] == "push"
+                  and os.environ["GITHUB_REF"] == "refs/heads/release/verify-0.3.1", "Wrong event")
+          require(command('git', 'rev-parse', 'HEAD') == sha and not command('git', 'status', '--porcelain'),
+                  'Expected a clean checkout of the tested commit')
+          changes = updates(version)
+          require(changes, 'Links already updated')
+          history = ROOT / 'docs/SHA256SUMS.txt'
+          require(not any(name in history.read_text() for name in packages(version)[:-1]), 'Already recorded')
+          changes[history] = history.read_text().rstrip() + '\n' + (OUT / 'SHA256SUMS.txt').read_text()
+          for path, data in changes.items():
+              path.write_text(data)
+          command('git', 'add', '--', *changes)
+          command('git', 'diff', '--cached', '--check')
+          command('git', '-c', 'user.name=github-actions[bot]', '-c',
+                  'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+                  'commit', '-m', 'Link verified desktop downloads for ' + tag)
+
+          ref = 'refs/tags/' + tag
+          def check_refs(created):
+              lines = command('git', 'ls-remote', 'origin', 'refs/heads/main', ref).splitlines()
+              expected = {'refs/heads/main': sha}
+              if created:
+                  expected[ref] = sha
+              require({r: s for s, r in map(str.split, lines)} == expected, 'Unexpected main or tag')
+
+          tags = command('gh', 'api', f'repos/{REPO}/releases', '--paginate', '--jq', '.[].tag_name')
+          require(tag not in tags.splitlines(), 'Draft or release exists')
+          check_refs(False)
+          command('gh', 'api', '--method', 'POST', f'repos/{REPO}/git/refs', '-f', 'ref=' + ref, '-f', 'sha=' + sha)
+          check_refs(True)
+          command('gh', 'release', 'create', tag, '--verify-tag', '--draft', '--prerelease',
+                  '--title', f'Tezos Baker {version} · macOS and Linux', '--generate-notes',
+                  '--notes', notes(version) + '\nFrom 0.3.0, enable **Include preview releases** and **Download Tezos Baker updates** in **Updates**. The app asks before installation.\n', *(OUT / name for name in packages(version)))
+          api = command('gh', 'release', 'view', tag, '--json', 'apiUrl', '--jq', '.apiUrl')
+          draft = json.loads(command('gh', 'api', api))
+          require(draft['draft'], 'Expected draft')
+          verify_upload(draft, tag)
+          check_refs(True)
+          command('gh', 'api', '--method', 'PATCH', api, '-F', 'draft=false', '-F', 'prerelease=true')
+          public = json.loads(command('gh', 'api', f'repos/{REPO}/releases/tags/{tag}'))
+          require(not public['draft'] and public['id'] == draft['id'], 'Release is not public')
+          verify_upload(public, tag)
+          print(public['html_url'])
+          check_refs(True)
+          command('git', 'push', 'origin', 'HEAD:refs/heads/main')
+          PY
